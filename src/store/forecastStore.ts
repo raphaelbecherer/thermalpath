@@ -55,7 +55,7 @@ const f = config.forecast;
 
 export const HOURS = hourRange(f.firstHour, f.lastHour);
 
-const loadConfig: LoadConfig = {
+export const loadConfig: LoadConfig = {
   baseUrl: f.openMeteoBaseUrl,
   primaryModel: f.primaryModel,
   fallbackModel: f.fallbackModel,
@@ -68,8 +68,9 @@ const loadConfig: LoadConfig = {
   hours: HOURS,
 };
 
-function makeCache(): ForecastCache<ForecastGrid> {
-  let store: KeyValueStore<CacheEntry<ForecastGrid>>;
+/** IndexedDB-backed forecast cache (memory if IndexedDB is unavailable). */
+export function makeCache<T>(): ForecastCache<T> {
+  let store: KeyValueStore<CacheEntry<T>>;
   try {
     store =
       typeof indexedDB !== 'undefined'
@@ -84,7 +85,7 @@ function makeCache(): ForecastCache<ForecastGrid> {
 let cache: ForecastCache<ForecastGrid> | null = null;
 function getCache() {
   if (!cache) {
-    cache = makeCache();
+    cache = makeCache<ForecastGrid>();
     void cache.prune().catch(() => {
       // IndexedDB unavailable (private mode etc.): fall back to memory.
       cache = new ForecastCache(new MemoryStore(), f.cacheTtlMs);
@@ -93,7 +94,7 @@ function getCache() {
   return cache;
 }
 
-const fetchJson = (url: string) => fetch(url);
+export const fetchJson = (url: string) => fetch(url);
 
 /** Incremented per load so a slow response never overwrites a newer one. */
 let loadSeq = 0;

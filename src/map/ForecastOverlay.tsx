@@ -6,6 +6,7 @@ import { useTerrainStore } from '../store/terrainStore';
 import { timeIndex, type BBox } from '../lib/forecast';
 import { updateForecastLayers } from './forecastLayers';
 import { loadTerrain } from './terrainLoader';
+import { SITES_HIT_LAYER } from './SitesLayer';
 
 declare global {
   interface Window {
@@ -52,8 +53,15 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
 
   // Tap anywhere → info card for that point.
   useEffect(() => {
-    const onClick = (e: MapMouseEvent) =>
+    const onClick = (e: MapMouseEvent) => {
+      // Taps on a launch site open its best-window chart instead (SitesLayer).
+      if (
+        map.getLayer(SITES_HIT_LAYER) &&
+        map.queryRenderedFeatures(e.point, { layers: [SITES_HIT_LAYER] }).length > 0
+      )
+        return;
       useForecastStore.getState().setSelected({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+    };
     map.on('click', onClick);
     return () => {
       map.off('click', onClick);

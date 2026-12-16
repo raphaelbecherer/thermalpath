@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
+import sitesJson from '../../public/data/sites.json';
 import { assembleGrid, asLocationArray } from '../../src/lib/forecast/openMeteo';
 import { pointGrid } from '../../src/lib/forecast/points';
 import type { ForecastGrid } from '../../src/lib/forecast/types';
 import { DEFAULT_SCORE_CONFIG as CFG } from '../../src/lib/scoring';
 import {
   angleDiff,
+  compass16,
   bestWindow,
   launchAspect,
   parseSites,
@@ -14,13 +14,10 @@ import {
   siteHourlyScores,
   siteRating,
   windFit,
+  filterAndSortSites,
   type LaunchSite,
   type WindowHour,
 } from '../../src/lib/sites';
-
-const sitesJson: unknown = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'public/data/sites.json'), 'utf8'),
-);
 
 describe('sites.json', () => {
   it('is valid and marked approximate', () => {
@@ -106,6 +103,13 @@ describe('wind fit', () => {
     expect(windFit(3, 0, ['S'])).toBe('calm');
     expect(windFit(30, 180, ['S'])).toBe('strong');
     expect(windFit(NaN, 180, ['S'])).toBe('unknown');
+  });
+
+  it('names 16-point directions', () => {
+    expect(compass16(0)).toBe('N');
+    expect(compass16(65)).toBe('ENE');
+    expect(compass16(350)).toBe('N');
+    expect(compass16(-90)).toBe('W');
   });
 
   it('derives the launch facing from its wind directions', () => {
@@ -247,5 +251,53 @@ describe('siteHourlyScores', () => {
     });
     expect(x!.score).toBeNaN();
     expect(x!.fit).toBe('unknown');
+  });
+});
+
+describe('filterAndSortSites', () => {
+  const mk = (id: string, name: string, elevation: number, region = 'R'): LaunchSite => ({
+    id,
+    name,
+    region,
+    lat: 47,
+    lon: 13,
+    elevation,
+    wind: ['S'],
+    note: { en: '', de: '' },
+  });
+  const sites = [
+    mk('a', 'Zwölferhorn', 1500),
+    mk('b', 'Loser', 1600, 'Ausseerland'),
+    mk('c', 'Katrin', 1400),
+  ];
+  const ratings = {
+    a: siteRating([h(12, 40)]),
+    b: siteRating([h(12, 70, 'off')]),
+    c: siteRating([h(12, 60)]),
+  };
+
+  it('sorts by rating (unrated last), name and elevation', () => {
+    expect(filterAndSortSites(sites, ratings, '', 'rating').map((s) => s.id)).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
+    expect(filterAndSortSites(sites, {}, '', 'rating').map((s) => s.id)).toEqual(['c', 'b', 'a']);
+    expect(filterAndSortSites(sites, ratings, '', 'name').map((s) => s.id)).toEqual([
+      'c',
+      'b',
+      'a',
+    ]);
+    expect(filterAndSortSites(sites, ratings, '', 'elevation').map((s) => s.id)).toEqual([
+      'b',
+      'a',
+      'c',
+    ]);
+  });
+
+  it('searches name and region, ignoring case and accents', () => {
+    expect(filterAndSortSites(sites, ratings, 'zwolf', 'name').map((s) => s.id)).toEqual(['a']);
+    expect(filterAndSortSites(sites, ratings, 'AUSSEER', 'name').map((s) => s.id)).toEqual(['b']);
+    expect(filterAndSortSites(sites, ratings, 'xyz', 'name')).toEqual([]);
   });
 });

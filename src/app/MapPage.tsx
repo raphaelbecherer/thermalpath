@@ -4,6 +4,8 @@ import { useUiStore } from '../store/uiStore';
 import { ForecastPanel } from '../components/ForecastPanel';
 import { WeatherWarnings } from '../components/WeatherWarnings';
 import { InfoCard } from '../components/InfoCard';
+import { SitesPanel } from '../components/sites/SitesPanel';
+import { useSitesStore } from '../store/sitesStore';
 
 // MapLibre is large; load it in its own chunk so the app shell renders first.
 const MapView = lazy(() => import('../map/MapView'));
@@ -13,6 +15,8 @@ export function MapPage() {
   const terrain3d = useUiStore((s) => s.terrain3d);
   const toggleTerrain3d = useUiStore((s) => s.toggleTerrain3d);
   const setAboutOpen = useUiStore((s) => s.setAboutOpen);
+  const sitesOpen = useSitesStore((s) => s.panelOpen);
+  const setSitesOpen = useSitesStore((s) => s.setPanelOpen);
 
   return (
     <div className="absolute inset-0">
@@ -34,6 +38,14 @@ export function MapPage() {
         </button>
         <button
           type="button"
+          aria-expanded={sitesOpen}
+          onClick={() => setSitesOpen(!sitesOpen)}
+          className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
+        >
+          {t('sites.button')}
+        </button>
+        <button
+          type="button"
           onClick={() => setAboutOpen(true)}
           className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
         >
@@ -49,6 +61,7 @@ export function MapPage() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-2 sm:inset-x-auto sm:right-3 sm:bottom-3 sm:w-96 sm:p-0">
         <InfoCard />
       </div>
+      <SitesPanel />
     </div>
   );
 }

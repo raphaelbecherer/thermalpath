@@ -89,6 +89,16 @@ export const config = {
     rasterMin: 256,
     rasterMax: 1024,
   },
+  sites: {
+    /** Hand-curated launch sites, relative to the app's base URL. */
+    dataPath: 'data/sites.json',
+    /** Slope (degrees) assumed around a launch for the sun factor, unless the site gives one. */
+    defaultSlope: 25,
+    /** Surface wind fit for a launch (km/h, degrees). */
+    windFit: { calmKmh: 5, strongKmh: 25, sectorHalfWidth: 22.5, crossMargin: 30 },
+    /** Best window: a day needs a launchable hour ≥ minScore; window hours ≥ relative · peak. */
+    bestWindow: { minScore: 20, relative: 0.75 },
+  },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',
     apiKey: import.meta.env.VITE_OPENAIP_KEY ?? '',

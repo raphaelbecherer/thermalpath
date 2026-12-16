@@ -75,3 +75,9 @@ export function launchAspect(usable: readonly Compass16[]): number {
   if (Math.hypot(x, y) < 1e-9) return NaN;
   return ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360;
 }
+
+/** Nearest 16-point compass direction for a bearing (degrees). */
+export function compass16(deg: number): Compass16 {
+  const i = Math.round((((deg % 360) + 360) % 360) / 22.5) % 16;
+  return COMPASS_16[i]!;
+}

@@ -8,6 +8,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
 import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
+import { SitesLayer } from './SitesLayer';
 
 const DEM_SOURCE = 'terrain-dem';
 
@@ -70,6 +71,7 @@ export function MapView() {
         <div ref={containerRef} data-testid="map" className="h-full w-full" />
       </div>
       {loadedMap && <ForecastOverlay map={loadedMap} />}
+      {loadedMap && <SitesLayer map={loadedMap} />}
     </>
   );
 }
