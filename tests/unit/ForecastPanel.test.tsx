@@ -1,0 +1,82 @@
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import i18n from '../../src/i18n';
+import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
+import { ForecastPanel } from '../../src/components/ForecastPanel';
+import { WeatherWarnings } from '../../src/components/WeatherWarnings';
+import { useForecastStore } from '../../src/store/forecastStore';
+import { assembleGrid, asLocationArray } from '../../src/lib/forecast';
+
+const forecast = assembleGrid(
+  { lonMin: 13.55, latMin: 47.75, step: 0.05, nLon: 3, nLat: 3 },
+  asLocationArray(fixture),
+  'icon_d2',
+  0,
+);
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
+  useForecastStore.setState({
+    dates: ['2026-06-15', '2026-06-16', '2026-06-17'],
+    date: '2026-06-15',
+    hour: 10,
+    layers: { ceiling: true, cloud: false, wind: true },
+    windLevel: '850hPa',
+    status: 'ready',
+    forecast,
+    fromCache: true,
+    error: null,
+  });
+});
+
+describe('ForecastPanel', () => {
+  it('shows three days, the hour and model status', () => {
+    render(<ForecastPanel />);
+    const days = screen.getByRole('group', { name: 'Day' }).querySelectorAll('button');
+    expect(days).toHaveLength(3);
+    expect(days[0]).toHaveTextContent('Today');
+    expect(screen.getByRole('slider')).toHaveValue('10');
+    expect(screen.getByTestId('forecast-status')).toHaveTextContent('Model: ICON-D2 · cached');
+    expect(screen.getByText(/Estimated from cloud base/)).toBeInTheDocument();
+  });
+
+  it('moves the hour slider and toggles layers and wind levels', () => {
+    render(<ForecastPanel />);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });
+    expect(useForecastStore.getState().hour).toBe(15);
+    fireEvent.click(screen.getByRole('button', { name: 'Clouds' }));
+    expect(useForecastStore.getState().layers.cloud).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '700 hPa' }));
+    expect(useForecastStore.getState().windLevel).toBe('700hPa');
+    fireEvent.click(screen.getByRole('button', { name: 'Wind' }));
+    expect(screen.queryByRole('group', { name: 'Wind level' })).toBeNull();
+  });
+
+  it('reports a missing hour and errors', () => {
+    useForecastStore.setState({ hour: 7 });
+    const { rerender } = render(<ForecastPanel />);
+    expect(screen.getByTestId('forecast-status')).toHaveTextContent('No forecast for this hour');
+    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
+    rerender(<ForecastPanel />);
+    expect(screen.getByTestId('forecast-status')).toHaveTextContent(
+      'Forecast unavailable: HTTP 500',
+    );
+  });
+
+  it('is translated to German', async () => {
+    await i18n.changeLanguage('de');
+    render(<ForecastPanel />);
+    expect(screen.getByRole('button', { name: 'Heute' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wolken' })).toBeInTheDocument();
+  });
+});
+
+describe('WeatherWarnings', () => {
+  it('stays hidden on a calm morning and warns in the evening', () => {
+    const { rerender } = render(<WeatherWarnings />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => useForecastStore.setState({ hour: 19 }));
+    rerender(<WeatherWarnings />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Precipitation');
+    expect(screen.getByRole('alert')).toHaveTextContent('Overdevelopment');
+  });
+});

@@ -136,7 +136,7 @@ export function renderRaster(
   height: number,
   valueAt: (lat: number, lon: number) => number,
   colorOf: (x: number) => Rgba,
-): Uint8ClampedArray {
+): Uint8ClampedArray<ArrayBuffer> {
   const [w, s, e, n] = bbox;
   const px = new Uint8ClampedArray(width * height * 4);
   for (let row = 0; row < height; row++) {

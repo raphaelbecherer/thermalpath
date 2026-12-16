@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
 import { useUiStore } from '../store/uiStore';
+import { ForecastOverlay } from './ForecastOverlay';
 
 const DEM_SOURCE = 'terrain-dem';
 
@@ -15,6 +16,7 @@ maplibregl.setWorkerUrl(workerUrl);
 export function MapView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
+  const [loadedMap, setLoadedMap] = useState<MlMap | null>(null);
   const terrain3d = useUiStore((s) => s.terrain3d);
 
   useEffect(() => {
@@ -43,11 +45,13 @@ export function MapView() {
         attribution: 'Terrain: Mapzen / AWS Terrain Tiles',
       });
       applyTerrain(map, useUiStore.getState().terrain3d);
+      setLoadedMap(map);
     });
     mapRef.current = map;
     // Exposed for the E2E smoke test and debugging.
     (window as unknown as { __thermalpathMap?: MlMap }).__thermalpathMap = map;
     return () => {
+      setLoadedMap(null);
       map.remove();
       mapRef.current = null;
     };
@@ -65,6 +69,7 @@ export function MapView() {
       <div className="absolute inset-0">
         <div ref={containerRef} data-testid="map" className="h-full w-full" />
       </div>
+      {loadedMap && <ForecastOverlay map={loadedMap} />}
     </>
   );
 }

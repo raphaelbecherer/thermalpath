@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/uiStore';
+import { ForecastPanel } from '../components/ForecastPanel';
+import { WeatherWarnings } from '../components/WeatherWarnings';
 
 // MapLibre is large; load it in its own chunk so the app shell renders first.
 const MapView = lazy(() => import('../map/MapView'));
@@ -36,6 +38,10 @@ export function MapPage() {
         >
           {t('map.about')}
         </button>
+        <WeatherWarnings />
+      </div>
+      <div className="pointer-events-none absolute right-0 bottom-0 left-0">
+        <ForecastPanel />
       </div>
     </div>
   );
