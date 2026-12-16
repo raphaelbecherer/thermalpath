@@ -29,32 +29,92 @@ export function isFresh(entry: { storedAt: number }, now: number, ttlMs: number)
   return now - entry.storedAt >= 0 && now - entry.storedAt < ttlMs;
 }
 
+export interface Cached<T> {
+  data: T;
+  fromCache: boolean;
+  /** Fetch time of an expired entry used because fetching failed; undefined when current. */
+  staleSince?: number;
+}
+
+/**
+ * Forecast cache with a TTL. Expired entries are kept up to `staleMaxAgeMs` (default: the TTL)
+ * so they can be shown, clearly marked, when the network is unavailable.
+ */
 export class ForecastCache<T> {
+  private readonly staleMaxAgeMs: number;
+
   constructor(
     private readonly store: KeyValueStore<CacheEntry<T>>,
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
-  ) {}
+    staleMaxAgeMs?: number,
+  ) {
+    this.staleMaxAgeMs = Math.max(ttlMs, staleMaxAgeMs ?? ttlMs);
+  }
 
+  /** Fresh data only. */
   async get(key: string): Promise<T | undefined> {
     const entry = await this.store.get(key);
     if (!entry) return undefined;
-    if (isFresh(entry, this.now(), this.ttlMs)) return entry.data;
-    await this.store.delete(key);
+    const now = this.now();
+    if (isFresh(entry, now, this.ttlMs)) return entry.data;
+    if (!isFresh(entry, now, this.staleMaxAgeMs)) await this.store.delete(key);
     return undefined;
+  }
+
+  /** Any entry younger than the stale max age, with its fetch time (for offline use). */
+  async getStale(key: string): Promise<CacheEntry<T> | undefined> {
+    const entry = await this.store.get(key);
+    if (!entry) return undefined;
+    return isFresh(entry, this.now(), this.staleMaxAgeMs) ? entry : undefined;
   }
 
   async set(key: string, data: T): Promise<void> {
     await this.store.set(key, { storedAt: this.now(), data });
   }
 
-  /** Remove every expired entry. */
+  /**
+   * Fresh cache hit, else `fetcher()` (stored on success). When `offline()` says so, or the
+   * fetch fails, fall back to an expired entry and report its fetch time as `staleSince`.
+   */
+  async getOrFetch(
+    key: string,
+    fetcher: () => Promise<T>,
+    offline: () => boolean = () => false,
+  ): Promise<Cached<T>> {
+    const hit = await this.get(key);
+    if (hit !== undefined) return { data: hit, fromCache: true };
+    const stale = async (err: unknown): Promise<Cached<T>> => {
+      const e = await this.getStale(key);
+      if (!e) throw err;
+      return { data: e.data, fromCache: true, staleSince: e.storedAt };
+    };
+    if (offline()) return stale(new OfflineError());
+    let data: T;
+    try {
+      data = await fetcher();
+    } catch (err) {
+      return stale(err);
+    }
+    await this.set(key, data);
+    return { data, fromCache: false };
+  }
+
+  /** Remove every entry older than the stale max age. */
   async prune(): Promise<void> {
     const now = this.now();
     for (const key of await this.store.keys()) {
       const entry = await this.store.get(key);
-      if (entry && !isFresh(entry, now, this.ttlMs)) await this.store.delete(key);
+      if (entry && !isFresh(entry, now, this.staleMaxAgeMs)) await this.store.delete(key);
     }
+  }
+}
+
+/** Thrown when there is no network and nothing saved to fall back to. */
+export class OfflineError extends Error {
+  constructor() {
+    super('offline');
+    this.name = 'OfflineError';
   }
 }
 

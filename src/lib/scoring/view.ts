@@ -1,6 +1,7 @@
 import { forecastTimeToDate, gridBBox, type ForecastGrid } from '../forecast';
 import { cellIndexAt, type TerrainGrid } from '../terrain/grid';
 import { sunPosition } from '../terrain/sun';
+import { forecastAgeHours } from '../offline/stale';
 import type { ScoreConfig } from './config';
 import {
   createScoreContext,
@@ -16,6 +17,8 @@ export interface ViewContextInput {
   now: Date;
   config: ScoreConfig;
   hotspots?: HotspotProvider;
+  /** Fetch time (ms) of a saved forecast shown because fresh data was unavailable. */
+  staleSince?: number | null;
 }
 
 /**
@@ -34,6 +37,7 @@ export function viewScoreContext(i: ViewContextInput): ScoreContext {
     t: i.t,
     sun,
     leadHours,
+    staleHours: i.staleSince ? forecastAgeHours(i.staleSince, i.now.getTime()) : 0,
     hotspots: i.hotspots,
     config: i.config,
   });

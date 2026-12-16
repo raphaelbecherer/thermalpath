@@ -3,6 +3,7 @@ import { cacheKey, type ForecastCache } from './cache';
 import { fetchForecastGrid, type FetchLike } from './openMeteo';
 import { mergeForecasts, missingHours } from './merge';
 import type { BBox, ForecastGrid, ForecastModel } from './types';
+import { oldestStale } from '../offline/stale';
 
 export interface LoadConfig {
   baseUrl: string;
@@ -24,10 +25,19 @@ export interface LoadDeps {
   cache: ForecastCache<ForecastGrid>;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** True when the device is offline: skip fetching and use saved (expired) data, if any. */
+  offline?: () => boolean;
 }
 
 export type LoadResult =
-  { status: 'ok'; forecast: ForecastGrid; fromCache: boolean } | { status: 'tooLarge' };
+  | {
+      status: 'ok';
+      forecast: ForecastGrid;
+      fromCache: boolean;
+      /** Set when expired cached data was used (fetch failed/offline): its fetch time. */
+      staleSince?: number;
+    }
+  | { status: 'tooLarge' };
 
 /**
  * Load the forecast for a bbox and date: choose a grid, read the cache, otherwise fetch the
@@ -57,19 +67,20 @@ export async function loadForecast(
     });
   const cached = async (model: ForecastModel) => {
     const key = cacheKey(model, snapped, grid.step, date);
-    const hit = await deps.cache.get(key);
-    if (hit) return { fc: hit, fromCache: true };
-    const fc = await fetchModel(model);
-    await deps.cache.set(key, fc);
-    return { fc, fromCache: false };
+    const r = await deps.cache.getOrFetch(key, () => fetchModel(model), deps.offline);
+    return { fc: r.data, fromCache: r.fromCache, staleSince: r.staleSince };
   };
+  const ok = (forecast: ForecastGrid, fromCache: boolean, staleSince?: number): LoadResult =>
+    staleSince === undefined
+      ? { status: 'ok', forecast, fromCache }
+      : { status: 'ok', forecast, fromCache, staleSince };
 
   if (!usePrimary) {
     const r = await cached(cfg.fallbackModel);
-    return { status: 'ok', forecast: r.fc, fromCache: r.fromCache };
+    return ok(r.fc, r.fromCache, r.staleSince);
   }
 
-  let primary: { fc: ForecastGrid; fromCache: boolean };
+  let primary: Awaited<ReturnType<typeof cached>>;
   try {
     primary = await cached(cfg.primaryModel);
   } catch (e) {
@@ -77,18 +88,20 @@ export async function loadForecast(
     const r = await cached(cfg.fallbackModel).catch(() => {
       throw e;
     });
-    return { status: 'ok', forecast: r.fc, fromCache: r.fromCache };
+    return ok(r.fc, r.fromCache, r.staleSince);
   }
   if (missingHours(primary.fc, cfg.hours).length === 0) {
-    return { status: 'ok', forecast: primary.fc, fromCache: primary.fromCache };
+    return ok(primary.fc, primary.fromCache, primary.staleSince);
   }
-  const fallback = await cached(cfg.fallbackModel);
+  // Missing hours stay missing when the fallback can't be had (e.g. offline, nothing saved).
+  const fallback = await cached(cfg.fallbackModel).catch(() => null);
+  if (!fallback) return ok(primary.fc, primary.fromCache, primary.staleSince);
   if (primary.fc.times.length === 0) {
-    return { status: 'ok', forecast: fallback.fc, fromCache: fallback.fromCache };
+    return ok(fallback.fc, fallback.fromCache, fallback.staleSince);
   }
-  return {
-    status: 'ok',
-    forecast: mergeForecasts(primary.fc, fallback.fc),
-    fromCache: primary.fromCache && fallback.fromCache,
-  };
+  return ok(
+    mergeForecasts(primary.fc, fallback.fc),
+    primary.fromCache && fallback.fromCache,
+    oldestStale(primary.staleSince, fallback.staleSince),
+  );
 }

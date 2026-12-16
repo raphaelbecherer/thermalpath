@@ -8,6 +8,7 @@ import {
   type ScoreConfig,
 } from '../scoring';
 import { sunPosition } from '../terrain/sun';
+import { forecastAgeHours } from '../offline/stale';
 import type { LaunchSite } from './types';
 import { DEFAULT_WIND_FIT, launchAspect, windFit, type WindFit, type WindFitConfig } from './wind';
 
@@ -41,6 +42,8 @@ export interface SiteHourlyInput {
   defaultSlope: number;
   windFit?: WindFitConfig;
   hotspots?: HotspotProvider;
+  /** Fetch time (ms) of a saved forecast shown because fresh data was unavailable. */
+  staleSince?: number | null;
 }
 
 function emptyHour(hour: number): SiteHour {
@@ -81,6 +84,7 @@ export function siteHourlyScores(i: SiteHourlyInput): SiteHour[] {
       t,
       sun: sunPosition(when, site.lat, site.lon),
       leadHours: Math.max(0, (when.getTime() - i.now.getTime()) / 3_600_000),
+      staleHours: i.staleSince ? forecastAgeHours(i.staleSince, i.now.getTime()) : 0,
       hotspots: i.hotspots,
       config: i.config,
     });

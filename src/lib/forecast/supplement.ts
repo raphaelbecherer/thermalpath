@@ -36,27 +36,26 @@ export async function loadSupplement(
   spec: SupplementSpec,
   cfg: SupplementLoadConfig,
   deps: LoadDeps,
-): Promise<{ forecast: ForecastGrid; fromCache: boolean } | null> {
+): Promise<{ forecast: ForecastGrid; fromCache: boolean; staleSince?: number } | null> {
   try {
     const grid = chooseGrid(gridBBox(target.grid), spec.gridSteps, spec.maxGridPoints);
     if (!grid) return null;
     const key = cacheKey(spec.model, gridBBox(grid), grid.step, date, spec.tag);
-    const hit = await deps.cache.get(key);
-    if (hit) return { forecast: hit, fromCache: true };
-    const fc = await fetchForecastGrid(grid, {
-      baseUrl: cfg.baseUrl,
-      model: spec.model,
-      date,
-      timezone: cfg.timezone,
-      fetch: deps.fetch,
-      maxLocationsPerRequest: cfg.maxLocationsPerRequest,
-      delayMs: cfg.requestDelayMs,
-      sleep: deps.sleep,
-      now: deps.now,
-      variables: spec.variables,
-    });
-    await deps.cache.set(key, fc);
-    return { forecast: fc, fromCache: false };
+    const fetchIt = () =>
+      fetchForecastGrid(grid, {
+        baseUrl: cfg.baseUrl,
+        model: spec.model,
+        date,
+        timezone: cfg.timezone,
+        fetch: deps.fetch,
+        maxLocationsPerRequest: cfg.maxLocationsPerRequest,
+        delayMs: cfg.requestDelayMs,
+        sleep: deps.sleep,
+        now: deps.now,
+        variables: spec.variables,
+      });
+    const r = await deps.cache.getOrFetch(key, fetchIt, deps.offline);
+    return { forecast: r.data, fromCache: r.fromCache, staleSince: r.staleSince };
   } catch {
     return null;
   }

@@ -1,5 +1,6 @@
 import type { ScoreConfig } from './config';
 import { clamp, finite, normalize } from './math';
+import { staleConfidenceFactor } from '../offline/stale';
 
 export interface ModelSample {
   /** Climb estimate (m/s) computed the same way for both models. */
@@ -43,9 +44,14 @@ export interface ConfidenceInput {
   /** Hotspot data density 0..1, undefined until hotspot layers exist. */
   hotspotDensity?: number;
   blhEstimated: boolean;
+  /** Age (h) of a saved forecast shown because fresh data was unavailable; 0/undefined = current. */
+  staleHours?: number;
 }
 
-/** Confidence 0..1: weighted model agreement, lead time and hotspot density (SPEC §4.2). */
+/**
+ * Confidence 0..1: weighted model agreement, lead time and hotspot density (SPEC §4.2), reduced
+ * for estimated BLH and for saved forecasts shown offline.
+ */
 export function confidence(i: ConfidenceInput, cfg: ScoreConfig['confidence']): number {
   const w = cfg.weights;
   const agreement = finite(i.agreement) ? clamp(i.agreement, 0, 1) : cfg.unknown;
@@ -56,5 +62,6 @@ export function confidence(i: ConfidenceInput, cfg: ScoreConfig['confidence']): 
       w.leadTime * leadTimeFactor(i.leadHours, cfg) +
       w.hotspot * density) /
     total;
-  return clamp(c * (i.blhEstimated ? cfg.blhEstimateFactor : 1), 0, 1);
+  const stale = i.staleHours ? staleConfidenceFactor(i.staleHours, cfg.stale) : 1;
+  return clamp(c * (i.blhEstimated ? cfg.blhEstimateFactor : 1) * stale, 0, 1);
 }

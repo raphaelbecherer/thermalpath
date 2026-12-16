@@ -5,6 +5,7 @@ import { mergeForecasts, missingHours } from './merge';
 import { assembleGrid, fetchLocations, type FetchLike } from './openMeteo';
 import { resampleInto, type SupplementSpec } from './supplement';
 import type { BBox, ForecastGrid, ForecastModel, GridSpec } from './types';
+import { oldestStale } from '../offline/stale';
 
 /**
  * A degenerate 1 × 1 grid at a point, so point forecasts work with everything built for grids
@@ -39,6 +40,8 @@ export interface PointLoadDeps {
   cache: ForecastCache<ForecastGrid[]>;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** True when offline: use saved (expired) forecasts instead of fetching. */
+  offline?: () => boolean;
 }
 
 export interface PointSupplements {
@@ -54,6 +57,8 @@ export interface PointForecasts {
   /** Comparison model per point, or null if not loaded. */
   comparison: ForecastGrid[] | null;
   fromCache: boolean;
+  /** Fetch time of the oldest expired (saved) part used because fetching failed. */
+  staleSince?: number;
 }
 
 /**
@@ -71,11 +76,15 @@ export async function loadPointForecasts(
   const bbox = pointsBBox(points);
   const tag = `pts-${pointsHash(points)}`;
   let fromCache = true;
+  let staleSince: number | undefined;
   const load = async (model: ForecastModel, spec?: SupplementSpec): Promise<ForecastGrid[]> => {
     const key = cacheKey(model, bbox, 0, date, spec ? `${tag}-${spec.tag}` : tag);
-    const hit = await deps.cache.get(key);
-    if (hit) return hit;
-    fromCache = false;
+    const r = await deps.cache.getOrFetch(key, () => fetchIt(model, spec), deps.offline);
+    if (!r.fromCache) fromCache = false;
+    staleSince = oldestStale(staleSince, r.staleSince);
+    return r.data;
+  };
+  const fetchIt = async (model: ForecastModel, spec?: SupplementSpec) => {
     const locations = await fetchLocations(points, {
       baseUrl: cfg.baseUrl,
       model,
@@ -89,11 +98,7 @@ export async function loadPointForecasts(
       ...(spec ? { variables: spec.variables } : {}),
     });
     const at = (deps.now ?? Date.now)();
-    const fcs = points.map((p, i) =>
-      assembleGrid(pointGrid(p[0], p[1]), [locations[i]!], model, at),
-    );
-    await deps.cache.set(key, fcs);
-    return fcs;
+    return points.map((p, i) => assembleGrid(pointGrid(p[0], p[1]), [locations[i]!], model, at));
   };
 
   const usePrimary = bboxWithin(bbox, cfg.primaryDomain);
@@ -104,10 +109,13 @@ export async function loadPointForecasts(
     try {
       forecasts = await load(cfg.primaryModel);
       if (forecasts.some((f) => missingHours(f, cfg.hours).length > 0)) {
-        const fb = await load(cfg.fallbackModel);
-        forecasts = forecasts.map((f, i) =>
-          f.times.length === 0 ? fb[i]! : mergeForecasts(f, fb[i]!),
-        );
+        // Offline with nothing saved for the fallback: keep the primary's hours.
+        const fb = await load(cfg.fallbackModel).catch(() => null);
+        if (fb) {
+          forecasts = forecasts.map((f, i) =>
+            f.times.length === 0 ? fb[i]! : mergeForecasts(f, fb[i]!),
+          );
+        }
       }
     } catch (e) {
       forecasts = await load(cfg.fallbackModel).catch(() => {
@@ -127,5 +135,7 @@ export async function loadPointForecasts(
   if (cmp && forecasts.some((f) => f.modelByTime.includes(cfg.primaryModel))) {
     comparison = await load(cmp.model, cmp).catch(() => null);
   }
-  return { forecasts, comparison, fromCache };
+  return staleSince === undefined
+    ? { forecasts, comparison, fromCache }
+    : { forecasts, comparison, fromCache, staleSince };
 }

@@ -49,6 +49,8 @@ export interface ScoreContext {
   hour: number;
   sun: SunPosition;
   leadHours: number;
+  /** Age (h) of a saved forecast used offline; 0 when current. */
+  staleHours: number;
   hotspots: HotspotProvider;
   config: ScoreConfig;
 }
@@ -59,6 +61,7 @@ export interface ContextInput {
   comparison?: ForecastGrid | null;
   sun: SunPosition;
   leadHours: number;
+  staleHours?: number;
   hotspots?: HotspotProvider;
   config: ScoreConfig;
 }
@@ -84,6 +87,7 @@ export function createScoreContext(i: ContextInput): ScoreContext {
     hour: Number(time?.slice(11, 13) ?? 12),
     sun: i.sun,
     leadHours: i.leadHours,
+    staleHours: i.staleHours ?? 0,
     hotspots: i.hotspots ?? NO_HOTSPOTS,
     config: i.config,
   };
@@ -170,6 +174,7 @@ export function evaluatePoint(
       leadHours: ctx.leadHours,
       hotspotDensity: ctx.hotspots.densityAt(lat, lon),
       blhEstimated: cell.blhSource !== 'model',
+      staleHours: ctx.staleHours,
     },
     ctx.config.confidence,
   );

@@ -113,6 +113,40 @@ describe('loadForecast', () => {
     expect(calls).toEqual(['icon_eu']);
   });
 
+  it('shows a saved forecast (marked stale) when offline, and never fetches', async () => {
+    let now = 1_000_000;
+    const { calls, deps } = setup({ icon_d2: fixture });
+    const cache = new ForecastCache<ForecastGrid>(
+      new MemoryStore<CacheEntry<ForecastGrid>>(),
+      3_600_000,
+      () => now,
+      48 * 3_600_000,
+    );
+    const online = { ...deps, cache };
+    await loadForecast(bbox, '2026-06-15', cfg, online);
+    now += 5 * 3_600_000; // expired
+    let offline = true;
+    const r = await loadForecast(bbox, '2026-06-15', cfg, { ...online, offline: () => offline });
+    expect(r).toMatchObject({ status: 'ok', fromCache: true, staleSince: 1_000_000 });
+    expect(calls).toEqual(['icon_d2']);
+    // Back online: fetched again, no longer stale.
+    offline = false;
+    const again = await loadForecast(bbox, '2026-06-15', cfg, {
+      ...online,
+      offline: () => offline,
+    });
+    expect(again).toMatchObject({ status: 'ok', fromCache: false });
+    expect(again).not.toHaveProperty('staleSince');
+  });
+
+  it('fails offline when nothing is saved', async () => {
+    const { calls, deps } = setup({ icon_d2: fixture });
+    await expect(
+      loadForecast(bbox, '2026-06-15', cfg, { ...deps, offline: () => true }),
+    ).rejects.toThrow('offline');
+    expect(calls).toEqual([]);
+  });
+
   it('reports areas too large for the request budget', async () => {
     const { deps } = setup({});
     expect(await loadForecast([10, 45, 16, 49], '2026-06-15', cfg, deps)).toEqual({

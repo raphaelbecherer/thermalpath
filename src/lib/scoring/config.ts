@@ -1,3 +1,4 @@
+import type { StaleConfidenceConfig } from '../offline/stale';
 /**
  * Tunable parameters of the v1 thermal score (SPEC §4.2). Everything the heuristic uses is
  * here so it can be calibrated later (e.g. against IGC flights in Learn mode).
@@ -58,6 +59,8 @@ export interface ScoreConfig {
     blhEstimateFactor: number;
     /** Below this, the heatmap is drawn hatched and faded. */
     lowThreshold: number;
+    /** Saved (expired) forecast used offline: multiplier 1 → min between these ages (h). */
+    stale: StaleConfidenceConfig;
   };
 }
 
@@ -89,5 +92,6 @@ export const DEFAULT_SCORE_CONFIG: ScoreConfig = {
     unknown: 0.5,
     blhEstimateFactor: 0.9,
     lowThreshold: 0.5,
+    stale: { fullHours: 1, zeroHours: 24, min: 0.4 },
   },
 };
