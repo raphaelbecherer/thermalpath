@@ -132,6 +132,8 @@ export interface FetchGridOptions extends Omit<RequestOptions, 'variables'> {
   delayMs: number;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** Variables to request; defaults to the full SPEC list (with a core-set retry on HTTP 400). */
+  variables?: readonly HourlyVariable[];
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -173,7 +175,7 @@ export async function fetchForecastGrid(
 ): Promise<ForecastGrid> {
   const batches = chunk(gridPoints(grid), opts.maxLocationsPerRequest);
   const sleep = opts.sleep ?? defaultSleep;
-  let variables: readonly HourlyVariable[] = HOURLY_VARIABLES;
+  let variables: readonly HourlyVariable[] = opts.variables ?? HOURLY_VARIABLES;
   const locations: OpenMeteoLocation[] = [];
   for (let i = 0; i < batches.length; i++) {
     if (i > 0) await sleep(opts.delayMs);
@@ -181,7 +183,7 @@ export async function fetchForecastGrid(
     try {
       locations.push(...(await fetchBatch(batch, opts, variables)));
     } catch (e) {
-      if (e instanceof ForecastApiError && e.status === 400 && variables !== CORE_VARIABLES) {
+      if (e instanceof ForecastApiError && e.status === 400 && variables === HOURLY_VARIABLES) {
         variables = CORE_VARIABLES;
         locations.length = 0;
         i = -1; // restart all batches with the reduced set

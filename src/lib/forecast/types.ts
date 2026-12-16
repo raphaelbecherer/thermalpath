@@ -1,6 +1,10 @@
 /** Shared forecast types. Everything here is plain data (structured-clone safe for IndexedDB). */
 
-export type ForecastModel = 'icon_d2' | 'icon_eu';
+/**
+ * icon_d2 / icon_eu are the main models; gfs_seamless is only used as a coarse supplementary
+ * source for variables ICON lacks (boundary_layer_height, lifted_index).
+ */
+export type ForecastModel = 'icon_d2' | 'icon_eu' | 'gfs_seamless';
 
 /** Hourly Open-Meteo variables we request (SPEC §3). Not every model provides every one. */
 export const HOURLY_VARIABLES = [
@@ -71,6 +75,8 @@ export interface ForecastGrid {
   /** Variables that have at least one value. */
   available: HourlyVariable[];
   fetchedAt: number;
+  /** Variables filled in from a supplementary model (resampled onto this grid). */
+  supplements?: Partial<Record<HourlyVariable, ForecastModel>>;
 }
 
 export type WindLevel = '10m' | '850hPa' | '700hPa';

@@ -11,7 +11,11 @@ import {
 
 const LAYERS: ForecastLayer[] = ['ceiling', 'cloud', 'wind'];
 const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
-const MODEL_NAMES: Record<ForecastModel, string> = { icon_d2: 'ICON-D2', icon_eu: 'ICON-EU' };
+const MODEL_NAMES: Record<ForecastModel, string> = {
+  icon_d2: 'ICON-D2',
+  icon_eu: 'ICON-EU',
+  gfs_seamless: 'GFS',
+};
 
 function gradient(stops: ReadonlyArray<{ color: readonly number[] }>): string {
   const cols = stops.map(({ color: [r, g, b, a] }) => `rgba(${r},${g},${b},${(a ?? 255) / 255})`);

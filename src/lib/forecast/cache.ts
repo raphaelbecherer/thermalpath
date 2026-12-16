@@ -14,8 +14,15 @@ export interface CacheEntry<T> {
 }
 
 /** Cache key: model + bbox + date (CLAUDE.md). The bbox is already snapped to the grid step. */
-export function cacheKey(model: ForecastModel, bbox: BBox, step: number, date: string): string {
-  return `${model}|${bbox.join(',')}|${step}|${date}`;
+export function cacheKey(
+  model: ForecastModel,
+  bbox: BBox,
+  step: number,
+  date: string,
+  tag?: string,
+): string {
+  const key = `${model}|${bbox.join(',')}|${step}|${date}`;
+  return tag ? `${key}|${tag}` : key;
 }
 
 export function isFresh(entry: { storedAt: number }, now: number, ttlMs: number): boolean {
