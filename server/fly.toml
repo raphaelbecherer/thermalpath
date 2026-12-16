@@ -1,0 +1,31 @@
+# Fly.io config for the relay (see README.md). `fly launch --copy-config --no-deploy` first.
+app = "thermalpath-relay"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  OGN_FILTER_LAT = "47.8"
+  OGN_FILTER_LON = "13.6"
+  OGN_FILTER_RADIUS_KM = "250"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # One always-on machine: the OGN feed and in-memory state must keep running.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

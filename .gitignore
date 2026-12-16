@@ -6,3 +6,10 @@ dist
 test-results
 playwright-report
 coverage
+
+# Python (server/)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
