@@ -49,6 +49,45 @@ export const config = {
     maxWindArrows: 220,
     /** Minimum zoom for loading forecasts (wider views exceed the rate-limit budget). */
     minZoom: 6.5,
+    /**
+     * Cheap supplementary requests on coarse grids (few points, few variables). Failures are
+     * ignored. ICON on Open-Meteo has no boundary_layer_height / lifted_index; GFS does.
+     */
+    supplements: {
+      blh: {
+        model: 'gfs_seamless',
+        variables: ['boundary_layer_height', 'lifted_index'],
+        gridSteps: [0.25, 0.5, 1],
+        maxGridPoints: 25,
+        tag: 'blh',
+      },
+      /** ICON-EU next to ICON-D2: model agreement feeds the confidence value. */
+      comparison: {
+        model: 'icon_eu',
+        variables: [
+          'temperature_2m',
+          'dew_point_2m',
+          'shortwave_radiation',
+          'cloud_cover_low',
+          'wind_speed_850hPa',
+        ],
+        gridSteps: [0.1, 0.15, 0.2, 0.25, 0.5],
+        maxGridPoints: 30,
+        tag: 'cmp',
+      },
+    },
+  },
+  scoring: {
+    /** Thermal score grid resolution (SPEC §4: ~500 m), coarsened to stay within maxCells. */
+    cellSizeM: 500,
+    maxCells: 40_000,
+    /** Terrarium tiles fetched for slope/aspect; zoom drops until the view fits the budget. */
+    maxTerrainTiles: 16,
+    terrainMaxZoom: 12,
+    /** Heatmap raster: about this many pixels per cell, clamped to [min, max] per side. */
+    rasterPxPerCell: 3,
+    rasterMin: 256,
+    rasterMax: 1024,
   },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',

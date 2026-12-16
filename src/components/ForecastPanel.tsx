@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { HOURS, useForecastStore, type ForecastLayer } from '../store/forecastStore';
+import { useTerrainStore } from '../store/terrainStore';
+import { SCORE_STOPS } from '../lib/scoring';
 import {
   CEILING_STOPS,
   CLOUD_STOPS,
@@ -9,7 +11,7 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-const LAYERS: ForecastLayer[] = ['ceiling', 'cloud', 'wind'];
+const LAYERS: ForecastLayer[] = ['score', 'ceiling', 'cloud', 'wind'];
 const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
 const MODEL_NAMES: Record<ForecastModel, string> = {
   icon_d2: 'ICON-D2',
@@ -37,13 +39,16 @@ const chip = (active: boolean) =>
 export function ForecastPanel() {
   const { t, i18n } = useTranslation();
   const s = useForecastStore();
+  const terrainSource = useTerrainStore((st) => st.source);
   const tIdx = s.forecast ? timeIndex(s.forecast.times, s.date, s.hour) : -1;
   const models = s.forecast
     ? [...new Set(s.forecast.modelByTime.map((m) => MODEL_NAMES[m]))].join(' + ')
     : '';
-  const ceilingSource = s.forecast?.available.includes('boundary_layer_height')
-    ? 'ceilingFromBlh'
-    : 'ceilingFromCloudbase';
+  const ceilingSource = s.forecast?.supplements?.boundary_layer_height
+    ? 'ceilingFromGfs'
+    : s.forecast?.available.includes('boundary_layer_height')
+      ? 'ceilingFromBlh'
+      : 'ceilingFromCloudbase';
 
   let status: string;
   if (s.status === 'ready') {
@@ -95,7 +100,7 @@ export function ForecastPanel() {
       </label>
 
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-2">
-        <div role="group" aria-label={t('forecast.layers')} className="flex gap-2">
+        <div role="group" aria-label={t('forecast.layers')} className="flex flex-wrap gap-2">
           {LAYERS.map((l) => (
             <button
               key={l}
@@ -132,6 +137,36 @@ export function ForecastPanel() {
       </div>
 
       <div className="space-y-2 text-xs text-slate-300">
+        {s.layers.score && (
+          <div data-testid="score-legend">
+            <div className="flex justify-between">
+              <span>{t('forecast.legend.score')}</span>
+              <span>0–100</span>
+            </div>
+            <div
+              className="h-2 rounded bg-slate-700"
+              style={{ backgroundImage: gradient(SCORE_STOPS) }}
+            />
+            <p className="mt-1 flex items-center gap-2 text-[11px] leading-tight text-slate-400">
+              <span
+                aria-hidden
+                className="inline-block h-3 w-5 shrink-0 rounded-sm"
+                style={{
+                  background:
+                    'repeating-linear-gradient(135deg, rgba(40,40,48,0.9) 0 2px, rgba(255,167,38,0.35) 2px 7px)',
+                }}
+              />
+              {t('forecast.legend.scoreLowConfidence')} · {t('forecast.legend.scoreTap')}
+            </p>
+            {s.forecast && terrainSource !== 'dem' && (
+              <p className="mt-1 text-[11px] leading-tight text-slate-400">
+                {terrainSource === 'forecast'
+                  ? t('forecast.legend.scoreTerrainFallback')
+                  : t('forecast.legend.scoreTerrainLoading')}
+              </p>
+            )}
+          </div>
+        )}
         {s.layers.ceiling && (
           <div>
             <div className="flex justify-between">

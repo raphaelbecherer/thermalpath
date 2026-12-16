@@ -75,6 +75,8 @@ export interface ForecastGrid {
   /** Variables that have at least one value. */
   available: HourlyVariable[];
   fetchedAt: number;
+  /** Offset of the local times from UTC (from Open-Meteo), if known. */
+  utcOffsetSeconds?: number;
   /** Variables filled in from a supplementary model (resampled onto this grid). */
   supplements?: Partial<Record<HourlyVariable, ForecastModel>>;
 }

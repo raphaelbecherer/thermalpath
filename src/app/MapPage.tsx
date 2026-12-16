@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/uiStore';
 import { ForecastPanel } from '../components/ForecastPanel';
 import { WeatherWarnings } from '../components/WeatherWarnings';
+import { InfoCard } from '../components/InfoCard';
 
 // MapLibre is large; load it in its own chunk so the app shell renders first.
 const MapView = lazy(() => import('../map/MapView'));
@@ -42,6 +43,11 @@ export function MapPage() {
       </div>
       <div className="pointer-events-none absolute right-0 bottom-0 left-0">
         <ForecastPanel />
+      </div>
+      {/* On phones the card covers the forecast panel until closed; on wider screens it sits
+          bottom-right next to it. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-2 sm:inset-x-auto sm:right-3 sm:bottom-3 sm:w-96 sm:p-0">
+        <InfoCard />
       </div>
     </div>
   );

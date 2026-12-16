@@ -193,3 +193,12 @@ export function weatherWarnings(fc: ForecastGrid, t: number): WeatherWarning[] {
   }
   return out;
 }
+
+export const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+export type CompassPoint = (typeof COMPASS_POINTS)[number];
+
+/** Nearest of the eight compass points for a direction in degrees. */
+export function compassPoint(deg: number): CompassPoint {
+  const d = Number.isFinite(deg) ? ((deg % 360) + 360) % 360 : 0;
+  return COMPASS_POINTS[Math.round(d / 45) % 8]!;
+}

@@ -14,6 +14,7 @@ export interface OpenMeteoLocation {
   longitude: number;
   elevation?: number;
   timezone?: string;
+  utc_offset_seconds?: number;
   hourly?: { time: string[] } & Record<string, Array<number | null> | string[] | undefined>;
 }
 
@@ -116,6 +117,9 @@ export function assembleGrid(
     values,
     available,
     fetchedAt,
+    ...(typeof locations[0]?.utc_offset_seconds === 'number'
+      ? { utcOffsetSeconds: locations[0].utc_offset_seconds }
+      : {}),
   };
 }
 

@@ -26,3 +26,17 @@ export function defaultHour(now: Date, first: number, last: number, isToday: boo
   if (!isToday) return Math.min(last, Math.max(first, 13));
   return Math.min(last, Math.max(first, now.getHours()));
 }
+
+/**
+ * Absolute instant of a forecast time "YYYY-MM-DDTHH:MM". With the location's UTC offset
+ * (from Open-Meteo) the result is exact; without it the browser's time zone is assumed.
+ */
+export function forecastTimeToDate(time: string, utcOffsetSeconds?: number): Date {
+  const [y, mo, d] = time.slice(0, 10).split('-').map(Number);
+  const h = Number(time.slice(11, 13));
+  const mi = Number(time.slice(14, 16)) || 0;
+  if (typeof utcOffsetSeconds === 'number') {
+    return new Date(Date.UTC(y!, mo! - 1, d!, h, mi) - utcOffsetSeconds * 1000);
+  }
+  return new Date(y!, mo! - 1, d!, h, mi);
+}

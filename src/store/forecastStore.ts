@@ -8,6 +8,8 @@ import {
   forecastDates,
   hourRange,
   loadForecast,
+  loadSupplement,
+  resampleInto,
   type BBox,
   type CacheEntry,
   type ForecastGrid,
@@ -16,7 +18,7 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-export type ForecastLayer = 'ceiling' | 'cloud' | 'wind';
+export type ForecastLayer = 'score' | 'ceiling' | 'cloud' | 'wind';
 
 export type ForecastStatus = 'idle' | 'loading' | 'ready' | 'error' | 'tooLarge' | 'zoomIn';
 
@@ -34,13 +36,18 @@ interface ForecastState {
   view: View | null;
   status: ForecastStatus;
   forecast: ForecastGrid | null;
+  /** Coarse ICON-EU grid for the model-agreement part of the confidence, if loaded. */
+  comparison: ForecastGrid | null;
   fromCache: boolean;
+  /** Point the user tapped (info card), or null. */
+  selected: { lat: number; lon: number } | null;
   error: string | null;
   setDate: (date: string) => void;
   setHour: (hour: number) => void;
   toggleLayer: (layer: ForecastLayer) => void;
   setWindLevel: (level: WindLevel) => void;
   setView: (bbox: BBox, zoom: number) => void;
+  setSelected: (p: { lat: number; lon: number } | null) => void;
   reload: () => Promise<void>;
 }
 
@@ -98,12 +105,14 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
   dates,
   date: dates[0]!,
   hour: defaultHour(now, f.firstHour, f.lastHour, true),
-  layers: { ceiling: true, cloud: false, wind: true },
+  layers: { score: true, ceiling: false, cloud: false, wind: true },
   windLevel: '850hPa',
   view: null,
   status: 'idle',
   forecast: null,
+  comparison: null,
   fromCache: false,
+  selected: null,
   error: null,
 
   setDate: (date) => {
@@ -114,6 +123,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
   setHour: (hour) => set({ hour }),
   toggleLayer: (layer) => set((s) => ({ layers: { ...s.layers, [layer]: !s.layers[layer] } })),
   setWindLevel: (windLevel) => set({ windLevel }),
+  setSelected: (selected) => set({ selected }),
   setView: (bbox, zoom) => {
     set({ view: { bbox, zoom } });
     void get().reload();
@@ -134,8 +144,34 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
         cache: getCache(),
       });
       if (seq !== loadSeq) return;
-      if (r.status === 'tooLarge') set({ status: 'tooLarge' });
-      else set({ status: 'ready', forecast: r.forecast, fromCache: r.fromCache });
+      if (r.status === 'tooLarge') {
+        set({ status: 'tooLarge' });
+        return;
+      }
+      set({ status: 'ready', forecast: r.forecast, comparison: null, fromCache: r.fromCache });
+      // Supplementary coarse data (never fails the load): GFS boundary layer height and the
+      // ICON-EU comparison for the confidence value.
+      const deps = { fetch: fetchJson, cache: getCache() };
+      let forecast = r.forecast;
+      if (!forecast.available.includes('boundary_layer_height')) {
+        const blh = await loadSupplement(forecast, date, f.supplements.blh, loadConfig, deps);
+        if (seq !== loadSeq) return;
+        if (blh) {
+          forecast = resampleInto(forecast, blh.forecast, f.supplements.blh.variables);
+          set({ forecast });
+        }
+      }
+      if (forecast.modelByTime.includes(f.primaryModel)) {
+        const cmp = await loadSupplement(
+          forecast,
+          date,
+          f.supplements.comparison,
+          loadConfig,
+          deps,
+        );
+        if (seq !== loadSeq) return;
+        if (cmp) set({ comparison: cmp.forecast });
+      }
     } catch (e) {
       if (seq !== loadSeq) return;
       set({ status: 'error', error: e instanceof Error ? e.message : String(e) });

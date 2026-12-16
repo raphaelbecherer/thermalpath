@@ -14,7 +14,16 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 import { config } from '../config';
+import {
+  DEFAULT_HEATMAP,
+  DEFAULT_SCORE_CONFIG,
+  computeScoreGrid,
+  renderScoreHeatmap,
+  viewScoreContext,
+} from '../lib/scoring';
+import { cellBBox, type TerrainGrid } from '../lib/terrain';
 
+const SCORE = 'fc-score';
 const CEILING = 'fc-ceiling';
 const CLOUD = 'fc-cloud';
 const WIND = 'fc-wind';
@@ -56,14 +65,19 @@ function arrowImage(size = 32): ImageData {
 export function ensureForecastLayers(map: MlMap) {
   if (map.getSource(CEILING)) return;
   const before = firstSymbolLayer(map);
-  for (const id of [CEILING, CLOUD]) {
+  for (const id of [CEILING, CLOUD, SCORE]) {
     map.addSource(id, { type: 'image', url: EMPTY_PNG, coordinates: WORLD });
     map.addLayer(
       {
         id,
         type: 'raster',
         source: id,
-        paint: { 'raster-opacity': id === CLOUD ? 0.9 : 0.8, 'raster-fade-duration': 0 },
+        paint: {
+          'raster-opacity': id === CEILING ? 0.8 : id === CLOUD ? 0.9 : 1,
+          'raster-fade-duration': 0,
+          // Keep the ~500 m score cells crisp-ish when zoomed in.
+          ...(id === SCORE ? { 'raster-resampling': 'linear' as const } : {}),
+        },
         layout: { visibility: 'none' },
       },
       before,
@@ -100,12 +114,22 @@ function setVisible(map: MlMap, id: string, visible: boolean) {
   map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
 }
 
-function rasterUrl(px: Uint8ClampedArray<ArrayBuffer>, size: number): string {
+function rasterUrl(px: Uint8ClampedArray<ArrayBuffer>, width: number, height = width): string {
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  c.getContext('2d')!.putImageData(new ImageData(px, size, size), 0, 0);
+  c.width = width;
+  c.height = height;
+  c.getContext('2d')!.putImageData(new ImageData(px, width, height), 0, 0);
   return c.toDataURL('image/png');
+}
+
+function quad(bbox: readonly [number, number, number, number]) {
+  const [w, s, e, n] = bbox;
+  return [
+    [w, n],
+    [e, n],
+    [e, s],
+    [w, s],
+  ] as [[number, number], [number, number], [number, number], [number, number]];
 }
 
 function corners(fc: ForecastGrid) {
@@ -123,6 +147,11 @@ function corners(fc: ForecastGrid) {
 
 export interface OverlayState {
   forecast: ForecastGrid | null;
+  /** ICON-EU comparison grid (confidence), if loaded. */
+  comparison: ForecastGrid | null;
+  /** ~500 m terrain grid for the thermal score, if loaded. */
+  terrain: TerrainGrid | null;
+  score: boolean;
   /** Time index into forecast.times, or -1 when the selected hour isn't loaded. */
   t: number;
   ceiling: boolean;
@@ -138,6 +167,33 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
   const fc = s.forecast;
   const ok = fc !== null && s.t >= 0;
   const size = config.forecast.rasterSize;
+
+  const scoreOk = ok && s.score && s.terrain !== null;
+  if (scoreOk) {
+    const terrain = s.terrain!;
+    const ctx = viewScoreContext({
+      forecast: fc,
+      comparison: s.comparison,
+      t: s.t,
+      now: new Date(),
+      config: DEFAULT_SCORE_CONFIG,
+    });
+    const grid = computeScoreGrid(ctx, terrain);
+    const sc = config.scoring;
+    const dim = (cells: number) =>
+      Math.min(sc.rasterMax, Math.max(sc.rasterMin, Math.round(cells * sc.rasterPxPerCell)));
+    const width = dim(terrain.nx);
+    const height = dim(terrain.ny);
+    const px = renderScoreHeatmap(grid, grid.score, grid.confidence, width, height, {
+      ...DEFAULT_HEATMAP,
+      lowConfidence: DEFAULT_SCORE_CONFIG.confidence.lowThreshold,
+    });
+    (map.getSource(SCORE) as ImageSource).updateImage({
+      url: rasterUrl(px, width, height),
+      coordinates: quad(cellBBox(terrain)),
+    });
+  }
+  setVisible(map, SCORE, scoreOk);
 
   if (ok && s.ceiling) {
     const { values } = ceilingSlice(fc, s.t);

@@ -6,3 +6,4 @@ export * from './confidence';
 export * from './evaluate';
 export * from './grid';
 export * from './heatmap';
+export * from './view';

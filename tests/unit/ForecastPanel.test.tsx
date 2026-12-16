@@ -19,7 +19,7 @@ beforeEach(async () => {
     dates: ['2026-06-15', '2026-06-16', '2026-06-17'],
     date: '2026-06-15',
     hour: 10,
-    layers: { ceiling: true, cloud: false, wind: true },
+    layers: { score: true, ceiling: true, cloud: false, wind: true },
     windLevel: '850hPa',
     status: 'ready',
     forecast,
