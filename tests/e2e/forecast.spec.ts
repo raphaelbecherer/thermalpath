@@ -71,6 +71,23 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   await expect.poll(visibility).toEqual(['none', 'visible', 'visible', 'none']);
   await page.getByRole('button', { name: 'Thermals' }).click();
 
+  // KK7 hotspot tiles toggle; the airspace layer is on by default and reports its status
+  // (without an OpenAIP key it says so).
+  const layerVis = (id: string) =>
+    page.evaluate(
+      (i) =>
+        (
+          globalThis as unknown as { __thermalpathMap: MapHandle }
+        ).__thermalpathMap.getLayoutProperty(i, 'visibility'),
+      id,
+    );
+  await expect.poll(() => layerVis('kk7-hotspots')).toBe('none');
+  await page.getByRole('button', { name: 'KK7 hotspots' }).click();
+  await expect.poll(() => layerVis('kk7-hotspots')).toBe('visible');
+  await expect(page.getByText(/thermal\.kk7\.ch/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'KK7 hotspots' }).click();
+  await expect(page.getByTestId('airspace-status')).toContainText(/OpenAIP/);
+
   // Tap the map: the info card opens with the score breakdown.
   await slider.fill('14');
   const pt = await page.evaluate(() =>

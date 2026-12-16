@@ -99,9 +99,25 @@ export const config = {
     /** Best window: a day needs a launchable hour ≥ minScore; window hours ≥ relative · peak. */
     bestWindow: { minScore: 20, relative: 0.75 },
   },
+  hotspots: {
+    /**
+     * KK7 thermal hotspot raster tiles (thermal.kk7.ch, Michael von Känel), non-commercial use
+     * with attribution. `src` identifies this app to KK7. Not verifiable from the build
+     * environment; see README.
+     */
+    kk7TilesUrl:
+      'https://thermal.kk7.ch/tiles/thermals_all_all/{z}/{x}/{y}.png?src=raphaelbecherer.github.io',
+    maxZoom: 12,
+    opacity: 0.65,
+    attribution: 'Thermal hotspots © thermal.kk7.ch (CC BY-NC-SA 4.0)',
+  },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',
     apiKey: import.meta.env.VITE_OPENAIP_KEY ?? '',
+    /** Requests are made for the view snapped to this grid (degrees), below this zoom none. */
+    snapStep: 0.5,
+    minZoom: 7,
+    attribution: 'Airspace © OpenAIP (CC BY-NC 4.0)',
   },
 } as const;
 

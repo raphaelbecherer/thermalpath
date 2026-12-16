@@ -18,7 +18,7 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-export type ForecastLayer = 'score' | 'ceiling' | 'cloud' | 'wind';
+export type ForecastLayer = 'score' | 'ceiling' | 'cloud' | 'wind' | 'hotspots' | 'airspace';
 
 export type ForecastStatus = 'idle' | 'loading' | 'ready' | 'error' | 'tooLarge' | 'zoomIn';
 
@@ -106,7 +106,15 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
   dates,
   date: dates[0]!,
   hour: defaultHour(now, f.firstHour, f.lastHour, true),
-  layers: { score: true, ceiling: false, cloud: false, wind: true },
+  // Airspace is on by default (safety); KK7 hotspots are opt-in.
+  layers: {
+    score: true,
+    ceiling: false,
+    cloud: false,
+    wind: true,
+    hotspots: false,
+    airspace: true,
+  },
   windLevel: '850hPa',
   view: null,
   status: 'idle',

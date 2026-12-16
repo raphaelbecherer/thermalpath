@@ -30,6 +30,37 @@ export async function mockNetwork(page: Page, requests: string[], tiles: { ok: b
       ? route.fulfill({ body: terrainTile, contentType: 'image/png' })
       : route.fulfill({ status: 503, body: '' }),
   );
+  await page.route('https://thermal.kk7.ch/**', (route) =>
+    route.fulfill({ body: terrainTile, contentType: 'image/png' }),
+  );
+  await page.route('https://api.core.openaip.net/**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            _id: 'x',
+            name: 'TEST CTR',
+            type: 4,
+            icaoClass: 3,
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [13.5, 47.7],
+                  [13.7, 47.7],
+                  [13.7, 47.9],
+                  [13.5, 47.9],
+                  [13.5, 47.7],
+                ],
+              ],
+            },
+            lowerLimit: { value: 0, unit: 1, referenceDatum: 0 },
+            upperLimit: { value: 6000, unit: 1, referenceDatum: 1 },
+          },
+        ],
+      },
+    }),
+  );
   await page.route('https://tiles.openfreemap.org/styles/**', (route) =>
     route.fulfill({
       json: {

@@ -9,7 +9,14 @@ export const en = {
     hour: 'Time',
     today: 'Today',
     layers: 'Layers',
-    layer: { score: 'Thermals', ceiling: 'Ceiling', cloud: 'Clouds', wind: 'Wind' },
+    layer: {
+      score: 'Thermals',
+      ceiling: 'Ceiling',
+      cloud: 'Clouds',
+      wind: 'Wind',
+      hotspots: 'KK7 hotspots',
+      airspace: 'Airspace',
+    },
     windLevel: 'Wind level',
     level: { '10m': 'Surface', '850hPa': '850 hPa', '700hPa': '700 hPa' },
     levelHint: {
@@ -28,6 +35,15 @@ export const en = {
       noHour: 'No forecast for this hour.',
     },
     legend: {
+      hotspots: 'Historical thermal hotspots from thermal.kk7.ch (darker = more reliable).',
+      airspace: {
+        noKey:
+          'Airspace layer unavailable: no OpenAIP API key configured. Check official airspace charts.',
+        zoomIn: 'Zoom in to load airspace.',
+        loading: 'Loading airspace…',
+        ready: 'Airspace (OpenAIP): {{count}} areas. Red: restricted, danger, CTR, TMA.',
+        error: 'Airspace unavailable (OpenAIP). Check official airspace charts.',
+      },
       ceiling: 'Usable ceiling (m MSL)',
       ceilingFromCloudbase:
         'Estimated from cloud base (T − Td); boundary layer height is not available for ICON.',

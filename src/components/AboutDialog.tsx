@@ -22,8 +22,17 @@ const SOURCES = [
     note: 'Boundary layer height and lifted index (via Open-Meteo)',
   },
   { name: 'suncalc', url: 'https://github.com/mourner/suncalc', note: 'Sun position (BSD-2)' },
-  { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'Airspace data' },
-  { name: 'KK7 thermal maps', url: 'https://thermal.kk7.ch', note: 'Historical thermal hotspots' },
+  { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'Airspace data (CC BY-NC 4.0)' },
+  {
+    name: 'KK7 thermal maps (Michael von Känel)',
+    url: 'https://thermal.kk7.ch',
+    note: 'Historical thermal hotspots (CC BY-NC-SA 4.0)',
+  },
+  {
+    name: 'Launch sites',
+    url: 'https://github.com/raphaelbecherer/thermalpath/blob/main/public/data/sites.json',
+    note: 'Hand-curated from public knowledge; approximate',
+  },
 ];
 
 export function AboutDialog() {

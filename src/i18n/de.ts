@@ -11,7 +11,14 @@ export const de: Messages = {
     hour: 'Uhrzeit',
     today: 'Heute',
     layers: 'Ebenen',
-    layer: { score: 'Thermik', ceiling: 'Basis', cloud: 'Wolken', wind: 'Wind' },
+    layer: {
+      score: 'Thermik',
+      ceiling: 'Basis',
+      cloud: 'Wolken',
+      wind: 'Wind',
+      hotspots: 'KK7-Hotspots',
+      airspace: 'Luftraum',
+    },
     windLevel: 'Windhöhe',
     level: { '10m': 'Boden', '850hPa': '850 hPa', '700hPa': '700 hPa' },
     levelHint: {
@@ -30,6 +37,15 @@ export const de: Messages = {
       noHour: 'Keine Prognose für diese Stunde.',
     },
     legend: {
+      hotspots: 'Historische Thermik-Hotspots von thermal.kk7.ch (dunkler = zuverlässiger).',
+      airspace: {
+        noKey:
+          'Luftraum-Ebene nicht verfügbar: kein OpenAIP-API-Schlüssel konfiguriert. Offizielle Luftraumkarten prüfen.',
+        zoomIn: 'Hineinzoomen, um Lufträume zu laden.',
+        loading: 'Lufträume werden geladen…',
+        ready: 'Lufträume (OpenAIP): {{count}} Gebiete. Rot: Sperr-, Gefahrengebiete, CTR, TMA.',
+        error: 'Lufträume nicht verfügbar (OpenAIP). Offizielle Luftraumkarten prüfen.',
+      },
       ceiling: 'Nutzbare Basis (m ü. M.)',
       ceilingFromCloudbase:
         'Geschätzt aus der Wolkenbasis (T − Td); die Grenzschichthöhe ist für ICON nicht verfügbar.',

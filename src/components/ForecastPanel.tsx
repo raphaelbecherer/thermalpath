@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { HOURS, useForecastStore, type ForecastLayer } from '../store/forecastStore';
 import { useTerrainStore } from '../store/terrainStore';
+import { useAirspaceStore } from '../store/airspaceStore';
 import { SCORE_STOPS } from '../lib/scoring';
 import {
   CEILING_STOPS,
@@ -11,7 +12,7 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-const LAYERS: ForecastLayer[] = ['score', 'ceiling', 'cloud', 'wind'];
+const LAYERS: ForecastLayer[] = ['score', 'ceiling', 'cloud', 'wind', 'hotspots', 'airspace'];
 const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
 const MODEL_NAMES: Record<ForecastModel, string> = {
   icon_d2: 'ICON-D2',
@@ -40,6 +41,7 @@ export function ForecastPanel() {
   const { t, i18n } = useTranslation();
   const s = useForecastStore();
   const terrainSource = useTerrainStore((st) => st.source);
+  const airspace = useAirspaceStore();
   const tIdx = s.forecast ? timeIndex(s.forecast.times, s.date, s.hour) : -1;
   const models = s.forecast
     ? [...new Set(s.forecast.modelByTime.map((m) => MODEL_NAMES[m]))].join(' + ')
@@ -212,6 +214,18 @@ export function ForecastPanel() {
               ))}
             </div>
           </div>
+        )}
+        {s.layers.hotspots && <p>{t('forecast.legend.hotspots')}</p>}
+        {/* Without a key the airspace notice shows even when the layer is off (safety). */}
+        {(s.layers.airspace || airspace.status === 'noKey') && (
+          <p
+            data-testid="airspace-status"
+            className={
+              airspace.status === 'noKey' || airspace.status === 'error' ? 'text-amber-300' : ''
+            }
+          >
+            {t(`forecast.legend.airspace.${airspace.status}`, { count: airspace.count })}
+          </p>
         )}
         <p role="status" data-testid="forecast-status" className="text-slate-200">
           {status}
