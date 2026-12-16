@@ -2,6 +2,7 @@ import { useUiStore } from '../store/uiStore';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { Disclaimer } from '../components/Disclaimer';
 import { AboutDialog } from '../components/AboutDialog';
+import { PwaPrompts } from '../components/PwaPrompts';
 import { MapPage } from './MapPage';
 import { PlaceholderPage } from './PlaceholderPage';
 
@@ -20,6 +21,7 @@ export function App() {
       </main>
       <BottomTabBar />
       <AboutDialog />
+      <PwaPrompts />
     </div>
   );
 }
