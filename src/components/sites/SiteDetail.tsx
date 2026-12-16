@@ -5,6 +5,7 @@ import { useForecastStore } from '../../store/forecastStore';
 import { BestWindowChart } from './BestWindowChart';
 import { hh, type SiteDay } from './useSiteHours';
 import { FIT_STYLE } from './fitStyle';
+import { SaveAreaButton } from './SaveAreaButton';
 
 const round = (x: number, step = 1) => Math.round(x / step) * step;
 
@@ -182,6 +183,7 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
       >
         {t('sites.showOnMap')}
       </button>
+      <SaveAreaButton key={site.id} site={site} />
     </div>
   );
 }
