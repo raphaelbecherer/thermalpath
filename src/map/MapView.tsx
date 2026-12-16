@@ -10,6 +10,7 @@ import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
 import { SitesLayer } from './SitesLayer';
 import { ExtraLayers } from './ExtraLayers';
+import { PlanLayer } from './PlanLayer';
 
 const DEM_SOURCE = 'terrain-dem';
 
@@ -74,6 +75,7 @@ export function MapView() {
       {loadedMap && <ForecastOverlay map={loadedMap} />}
       {loadedMap && <ExtraLayers map={loadedMap} />}
       {loadedMap && <SitesLayer map={loadedMap} />}
+      {loadedMap && <PlanLayer map={loadedMap} />}
     </>
   );
 }

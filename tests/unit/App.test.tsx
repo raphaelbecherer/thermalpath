@@ -25,8 +25,10 @@ describe('App shell', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav.querySelectorAll('button')).toHaveLength(4);
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
-    expect(screen.getByRole('heading', { name: 'Plan' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Plan a route' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
+    expect(screen.getByRole('heading', { name: 'Learn' })).toBeInTheDocument();
   });
 
   it('opens the About dialog with data attributions', () => {

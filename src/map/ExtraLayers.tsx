@@ -87,22 +87,26 @@ export function ExtraLayers({ map }: { map: MlMap }) {
     const vis = airspace ? 'visible' : 'none';
     for (const id of [AS_FILL, AS_LINE, AS_LABEL])
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  }, [map, airspace]);
+
+  // Airspace is loaded even when the layer is hidden: the route planner checks against it.
+  useEffect(() => {
     const a = config.airspace;
-    const setStatus = useAirspaceStore.getState().set;
+    const store = useAirspaceStore.getState();
     if (!a.apiKey) {
-      setStatus('noKey');
+      store.set('noKey');
       return;
     }
-    if (!airspace || !view) return;
+    if (!view) return;
     if (view.zoom < a.minZoom) {
-      setStatus('zoomIn');
+      store.set('zoomIn');
       return;
     }
     const bbox = snapAirspaceBBox(view.bbox, a.snapStep);
     const key = bbox.join(',');
     const show = (fc: AirspaceCollection) => {
       (map.getSource(AS) as GeoJSONSource | undefined)?.setData(fc);
-      setStatus('ready', fc.features.length);
+      useAirspaceStore.getState().setData(fc, bbox);
     };
     const hit = cache.current.get(key);
     if (hit) {
@@ -110,7 +114,7 @@ export function ExtraLayers({ map }: { map: MlMap }) {
       return;
     }
     let cancelled = false;
-    setStatus('loading');
+    store.set('loading');
     fetch(airspaceUrl(a.openAipBaseUrl, bbox, a.apiKey))
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -122,12 +126,12 @@ export function ExtraLayers({ map }: { map: MlMap }) {
         if (!cancelled) show(fc);
       })
       .catch(() => {
-        if (!cancelled) setStatus('error');
+        if (!cancelled) useAirspaceStore.getState().set('error');
       });
     return () => {
       cancelled = true;
     };
-  }, [map, airspace, view]);
+  }, [map, view]);
 
   return null;
 }

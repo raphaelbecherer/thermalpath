@@ -193,7 +193,7 @@ describe('thermal clustering', () => {
   });
 
   it('ignores weak and missing cells, splits large areas, and caps the count', () => {
-    const empty = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: 30 }));
+    const empty = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: 20 }));
     expect(clusterThermals(empty, DEFAULT_ROUTE_CONFIG.thermal)).toEqual([]);
     const nan = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: NaN }));
     expect(clusterThermals(nan, DEFAULT_ROUTE_CONFIG.thermal)).toEqual([]);

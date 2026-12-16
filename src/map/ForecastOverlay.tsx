@@ -7,6 +7,8 @@ import { timeIndex, type BBox } from '../lib/forecast';
 import { updateForecastLayers } from './forecastLayers';
 import { loadTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
+import { useUiStore } from '../store/uiStore';
+import { usePlanStore } from '../store/planStore';
 
 declare global {
   interface Window {
@@ -60,6 +62,11 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         map.queryRenderedFeatures(e.point, { layers: [SITES_HIT_LAYER] }).length > 0
       )
         return;
+      // Plan tab: taps set the launch, goal or turnpoints instead.
+      if (useUiStore.getState().tab === 'plan') {
+        usePlanStore.getState().tap({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+        return;
+      }
       useForecastStore.getState().setSelected({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     };
     map.on('click', onClick);

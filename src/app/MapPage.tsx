@@ -6,6 +6,7 @@ import { WeatherWarnings } from '../components/WeatherWarnings';
 import { InfoCard } from '../components/InfoCard';
 import { SitesPanel } from '../components/sites/SitesPanel';
 import { useSitesStore } from '../store/sitesStore';
+import { PlanPanel } from '../components/plan/PlanPanel';
 
 // MapLibre is large; load it in its own chunk so the app shell renders first.
 const MapView = lazy(() => import('../map/MapView'));
@@ -17,6 +18,7 @@ export function MapPage() {
   const setAboutOpen = useUiStore((s) => s.setAboutOpen);
   const sitesOpen = useSitesStore((s) => s.panelOpen);
   const setSitesOpen = useSitesStore((s) => s.setPanelOpen);
+  const tab = useUiStore((s) => s.tab);
 
   return (
     <div className="absolute inset-0">
@@ -25,43 +27,55 @@ export function MapPage() {
       >
         <MapView />
       </Suspense>
-      <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2">
-        <button
-          type="button"
-          aria-pressed={terrain3d}
-          onClick={toggleTerrain3d}
-          className={`pointer-events-auto min-h-12 rounded-xl px-4 font-semibold shadow-lg ${
-            terrain3d ? 'bg-orange-500 text-slate-950' : 'bg-slate-900/90 text-white'
-          }`}
-        >
-          {t('map.terrain3d')}
-        </button>
-        <button
-          type="button"
-          aria-expanded={sitesOpen}
-          onClick={() => setSitesOpen(!sitesOpen)}
-          className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
-        >
-          {t('sites.button')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setAboutOpen(true)}
-          className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
-        >
-          {t('map.about')}
-        </button>
-        <WeatherWarnings />
-      </div>
-      <div className="pointer-events-none absolute right-0 bottom-0 left-0">
-        <ForecastPanel />
-      </div>
-      {/* On phones the card covers the forecast panel until closed; on wider screens it sits
-          bottom-right next to it. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-2 sm:inset-x-auto sm:right-3 sm:bottom-3 sm:w-96 sm:p-0">
-        <InfoCard />
-      </div>
-      <SitesPanel />
+      {tab === 'plan' ? (
+        <>
+          {/* Weather-risk warnings are never hidden, also while planning. */}
+          <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">
+            <WeatherWarnings />
+          </div>
+          <PlanPanel />
+        </>
+      ) : (
+        <>
+          <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2">
+            <button
+              type="button"
+              aria-pressed={terrain3d}
+              onClick={toggleTerrain3d}
+              className={`pointer-events-auto min-h-12 rounded-xl px-4 font-semibold shadow-lg ${
+                terrain3d ? 'bg-orange-500 text-slate-950' : 'bg-slate-900/90 text-white'
+              }`}
+            >
+              {t('map.terrain3d')}
+            </button>
+            <button
+              type="button"
+              aria-expanded={sitesOpen}
+              onClick={() => setSitesOpen(!sitesOpen)}
+              className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
+            >
+              {t('sites.button')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="pointer-events-auto min-h-12 rounded-xl bg-slate-900/90 px-4 font-semibold text-white shadow-lg"
+            >
+              {t('map.about')}
+            </button>
+            <WeatherWarnings />
+          </div>
+          <div className="pointer-events-none absolute right-0 bottom-0 left-0">
+            <ForecastPanel />
+          </div>
+          {/* On phones the card covers the forecast panel until closed; on wider screens it sits
+            bottom-right next to it. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-2 sm:inset-x-auto sm:right-3 sm:bottom-3 sm:w-96 sm:p-0">
+            <InfoCard />
+          </div>
+          <SitesPanel />
+        </>
+      )}
     </div>
   );
 }

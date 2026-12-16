@@ -3,6 +3,8 @@ import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-g
 import { SCORE_STOPS, scoreColor, type Rgba } from '../lib/scoring';
 import { useSitesStore } from '../store/sitesStore';
 import { useSiteDays } from '../components/sites/useSiteHours';
+import { useUiStore } from '../store/uiStore';
+import { usePlanStore } from '../store/planStore';
 
 const SOURCE = 'sites';
 /** Invisible, larger circle: the touch target (gloves). */
@@ -92,7 +94,21 @@ export function SitesLayer({ map }: { map: MlMap }) {
   useEffect(() => {
     const onClick = (e: MapLayerMouseEvent) => {
       const id = e.features?.[0]?.properties?.id;
-      if (typeof id === 'string') useSitesStore.getState().selectSite(id);
+      if (typeof id !== 'string') return;
+      if (useUiStore.getState().tab === 'plan') {
+        // Plan tab: a launch site becomes the next task point (with its launch elevation).
+        const site = useSitesStore.getState().sites.find((x) => x.id === id);
+        if (site)
+          usePlanStore.getState().tap({
+            lat: site.lat,
+            lon: site.lon,
+            name: site.name,
+            siteId: site.id,
+            altitude: site.elevation,
+          });
+        return;
+      }
+      useSitesStore.getState().selectSite(id);
     };
     const enter = () => (map.getCanvas().style.cursor = 'pointer');
     const leave = () => (map.getCanvas().style.cursor = '');

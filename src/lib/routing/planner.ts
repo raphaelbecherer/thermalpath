@@ -250,7 +250,7 @@ export function planRoute(input: PlanInput): PlanResult {
       time += seg.time;
     }
     // A thermal right next to the launch is the "house thermal": no terrain check.
-    const houseThermal = fromLaunch && distance <= cfg.launchClearSkipM && last !== GOAL_NODE;
+    const houseThermal = fromLaunch && distance <= cfg.houseThermalM && last !== GOAL_NODE;
     let required = -Infinity;
     if (!houseThermal) {
       const end = nodes[last]!;

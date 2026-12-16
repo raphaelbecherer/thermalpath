@@ -10,10 +10,12 @@ export interface RouteConfig {
    */
   launchMarginM: number;
   launchClearSkipM: number;
+  /** A thermal this close to the launch is the "house thermal": reachable without terrain checks. */
+  houseThermalM: number;
   /** Terrain is sampled along each glide at this spacing (m). */
   terrainSampleM: number;
   thermal: {
-    /** Cells scoring at least this are thermal candidates (scores currently top out at 80). */
+    /** Cells scoring at least this are thermal candidates (scores top out at 80 without hotspot data; a 2 m/s day on sunny slopes scores ~35). */
     minScore: number;
     /** Candidate cells within this radius of a stronger one join its waypoint (m). */
     clusterRadiusM: number;
@@ -52,10 +54,11 @@ export const DEFAULT_ROUTE_CONFIG: RouteConfig = {
   glideMarginM: 300,
   enRouteClearanceM: 150,
   launchMarginM: 50,
-  launchClearSkipM: 600,
+  launchClearSkipM: 1500,
+  houseThermalM: 600,
   terrainSampleM: 250,
   thermal: {
-    minScore: 40,
+    minScore: 25,
     clusterRadiusM: 1500,
     maxThermals: 800,
     climbEfficiency: 0.8,

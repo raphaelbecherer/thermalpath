@@ -12,11 +12,11 @@ export function App() {
     <div className="flex h-full flex-col">
       <Disclaimer />
       <main className="relative min-h-0 flex-1">
-        {/* Keep the map mounted so switching tabs doesn't reload tiles. */}
-        <div className={tab === 'map' ? 'absolute inset-0' : 'hidden'}>
+        {/* Keep the map mounted so switching tabs doesn't reload tiles. Plan uses the map too. */}
+        <div className={tab === 'map' || tab === 'plan' ? 'absolute inset-0' : 'hidden'}>
           <MapPage />
         </div>
-        {tab !== 'map' && <PlaceholderPage tab={tab} />}
+        {(tab === 'learn' || tab === 'fly') && <PlaceholderPage tab={tab} />}
       </main>
       <BottomTabBar />
       <AboutDialog />

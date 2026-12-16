@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Tab } from '../store/uiStore';
 
-export function PlaceholderPage({ tab }: { tab: Exclude<Tab, 'map'> }) {
+export function PlaceholderPage({ tab }: { tab: Exclude<Tab, 'map' | 'plan'> }) {
   const { t } = useTranslation();
   return (
     <section className="flex h-full items-center justify-center p-6 text-center">
