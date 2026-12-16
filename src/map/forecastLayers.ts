@@ -20,6 +20,7 @@ import {
   computeScoreGrid,
   renderScoreHeatmap,
   viewScoreContext,
+  type HotspotProvider,
 } from '../lib/scoring';
 import { cellBBox, type TerrainGrid } from '../lib/terrain';
 
@@ -151,6 +152,8 @@ export interface OverlayState {
   comparison: ForecastGrid | null;
   /** ~500 m terrain grid for the thermal score, if loaded. */
   terrain: TerrainGrid | null;
+  /** Personal / KK7 hotspots for the score, if any. */
+  hotspotProvider?: HotspotProvider;
   score: boolean;
   /** Time index into forecast.times, or -1 when the selected hour isn't loaded. */
   t: number;
@@ -177,6 +180,7 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
       t: s.t,
       now: new Date(),
       config: DEFAULT_SCORE_CONFIG,
+      hotspots: s.hotspotProvider,
     });
     const grid = computeScoreGrid(ctx, terrain);
     const sc = config.scoring;

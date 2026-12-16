@@ -4,6 +4,7 @@ import { DEFAULT_SCORE_CONFIG } from '../../lib/scoring';
 import { siteHourlyScores, siteRating, type SiteHour, type SiteRating } from '../../lib/sites';
 import { HOURS, useForecastStore } from '../../store/forecastStore';
 import { useSitesStore } from '../../store/sitesStore';
+import { useHotspotStore } from '../../store/hotspotStore';
 
 export interface SiteDay {
   hours: SiteHour[];
@@ -15,6 +16,7 @@ export function useSiteDays(): Record<string, SiteDay> {
   const sites = useSitesStore((s) => s.sites);
   const forecasts = useSitesStore((s) => s.forecasts);
   const date = useForecastStore((s) => s.date);
+  const hotspots = useHotspotStore((s) => s.provider);
   return useMemo(() => {
     const out: Record<string, SiteDay> = {};
     if (!forecasts || forecasts.date !== date) return out;
@@ -30,13 +32,14 @@ export function useSiteDays(): Record<string, SiteDay> {
         hours: HOURS,
         now,
         config: DEFAULT_SCORE_CONFIG,
+        hotspots,
         defaultSlope: config.sites.defaultSlope,
         windFit: config.sites.windFit,
       });
       out[site.id] = { hours, rating: siteRating(hours, config.sites.bestWindow) };
     }
     return out;
-  }, [sites, forecasts, date]);
+  }, [sites, forecasts, date, hotspots]);
 }
 
 export const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;

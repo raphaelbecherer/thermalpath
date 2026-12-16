@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForecastStore } from '../store/forecastStore';
+import { useHotspotStore } from '../store/hotspotStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { compassPoint, sampleWind, SliceSampler, timeIndex, type WindLevel } from '../lib/forecast';
 import {
@@ -45,20 +46,28 @@ export function InfoCard() {
   const hour = useForecastStore((s) => s.hour);
   const setSelected = useForecastStore((s) => s.setSelected);
   const terrain = useTerrainStore((s) => s.terrain);
+  const hotspots = useHotspotStore((s) => s.provider);
 
   const info = useMemo(() => {
     if (!selected || !forecast) return null;
     const ti = timeIndex(forecast.times, date, hour);
     if (ti < 0) return null;
     const { lat, lon } = selected;
-    const ctx = viewScoreContext({ forecast, comparison, t: ti, now: new Date(), config: CFG });
+    const ctx = viewScoreContext({
+      forecast,
+      comparison,
+      t: ti,
+      now: new Date(),
+      config: CFG,
+      hotspots,
+    });
     const pointElevation = new SliceSampler(forecast, ti).locate(lat, lon).elevation();
     const ground = terrainSampleAt(terrain, lat, lon, pointElevation);
     const e = evaluatePoint(ctx, lat, lon, ground);
     if (!Number.isFinite(e.input.temperature ?? NaN)) return null;
     const winds = LEVELS.map((lv) => ({ lv, w: sampleWind(forecast, lv, ti, lat, lon) }));
     return { e, ground, winds, blhModel: forecast.supplements?.boundary_layer_height };
-  }, [selected, forecast, comparison, terrain, date, hour]);
+  }, [selected, forecast, comparison, terrain, date, hour, hotspots]);
 
   if (!selected) return null;
 

@@ -12,7 +12,15 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-const LAYERS: ForecastLayer[] = ['score', 'ceiling', 'cloud', 'wind', 'hotspots', 'airspace'];
+const LAYERS: ForecastLayer[] = [
+  'score',
+  'ceiling',
+  'cloud',
+  'wind',
+  'hotspots',
+  'personal',
+  'airspace',
+];
 const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
 const MODEL_NAMES: Record<ForecastModel, string> = {
   icon_d2: 'ICON-D2',
@@ -216,6 +224,7 @@ export function ForecastPanel() {
           </div>
         )}
         {s.layers.hotspots && <p>{t('forecast.legend.hotspots')}</p>}
+        {s.layers.personal && <p>{t('forecast.legend.personal')}</p>}
         {/* Without a key the airspace notice shows even when the layer is off (safety). */}
         {(s.layers.airspace || airspace.status === 'noKey') && (
           <p

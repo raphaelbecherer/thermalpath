@@ -18,7 +18,8 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 
-export type ForecastLayer = 'score' | 'ceiling' | 'cloud' | 'wind' | 'hotspots' | 'airspace';
+export type ForecastLayer =
+  'score' | 'ceiling' | 'cloud' | 'wind' | 'hotspots' | 'personal' | 'airspace';
 
 export type ForecastStatus = 'idle' | 'loading' | 'ready' | 'error' | 'tooLarge' | 'zoomIn';
 
@@ -113,6 +114,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
     cloud: false,
     wind: true,
     hotspots: false,
+    personal: false,
     airspace: true,
   },
   windLevel: '850hPa',

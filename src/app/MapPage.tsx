@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/uiStore';
 import { ForecastPanel } from '../components/ForecastPanel';
@@ -11,6 +11,8 @@ import { useSitesStore } from '../store/sitesStore';
 const MapView = lazy(() => import('../map/MapView'));
 // Plan mode (routing, turf) is only needed on the Plan tab.
 const PlanPanel = lazy(() => import('../components/plan/PlanPanel'));
+// Learn mode (IGC analysis) is only needed on the Learn tab.
+const LearnPanel = lazy(() => import('../components/learn/LearnPanel'));
 
 export function MapPage() {
   const { t } = useTranslation();
@@ -21,14 +23,40 @@ export function MapPage() {
   const setSitesOpen = useSitesStore((s) => s.setPanelOpen);
   const tab = useUiStore((s) => s.tab);
 
+  const learnDrop =
+    tab === 'learn'
+      ? {
+          onDragOver: (e: DragEvent<HTMLDivElement>) => e.preventDefault(),
+          onDrop: (e: DragEvent<HTMLDivElement>) => {
+            e.preventDefault();
+            const f = e.dataTransfer.files[0];
+            // Loaded lazily, like the Learn panel, to keep the main bundle small.
+            if (f)
+              void import('../store/learnStore').then((m) =>
+                m.useLearnStore.getState().loadFile(f),
+              );
+          },
+        }
+      : {};
+
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0" {...learnDrop}>
       <Suspense
         fallback={<div data-testid="map-loading" className="absolute inset-0 bg-slate-800" />}
       >
         <MapView />
       </Suspense>
-      {tab === 'plan' ? (
+      {tab === 'learn' ? (
+        <>
+          {/* Weather-risk warnings are never hidden. */}
+          <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">
+            <WeatherWarnings />
+          </div>
+          <Suspense fallback={null}>
+            <LearnPanel />
+          </Suspense>
+        </>
+      ) : tab === 'plan' ? (
         <>
           {/* Weather-risk warnings are never hidden, also while planning. */}
           <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">

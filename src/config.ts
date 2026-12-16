@@ -110,6 +110,37 @@ export const config = {
     maxZoom: 12,
     opacity: 0.65,
     attribution: 'Thermal hotspots © thermal.kk7.ch (CC BY-NC-SA 4.0)',
+    /**
+     * Reading KK7 intensities into the score (only while the KK7 layer is on): tiles at this
+     * zoom, at most this many per view. Needs CORS on the tiles; silently skipped otherwise.
+     */
+    scoreZoom: 10,
+    maxScoreTiles: 16,
+    /** Personal hotspot raster: about this many pixels per side (clamped to the view). */
+    personalRasterPx: 512,
+  },
+  learn: {
+    /**
+     * Forecast for a flight's date. The live endpoint also serves past days (~3 months);
+     * older dates come from Open-Meteo's historical forecast archive (ICON from 2022).
+     */
+    archive: {
+      forecastUrl: 'https://api.open-meteo.com/v1/forecast',
+      historicalUrl: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
+      recentDays: 85,
+      earliestDate: '2022-01-01',
+      aheadDays: 2,
+    },
+    /** Past forecasts do not change: keep them a week (separate IndexedDB database). */
+    archiveCacheTtlMs: 7 * 24 * 60 * 60 * 1000,
+    archiveCacheDbName: 'thermalpath-archive',
+    /** Uploaded flights' thermals and coarse tracks (personal hotspots), local only. */
+    flightsDbName: 'thermalpath-learn',
+    flightsStoreName: 'flights',
+    /** Refuse files larger than this (bytes); a 10 h flight at 1 s is ~1.5 MB. */
+    maxFileBytes: 20 * 1024 * 1024,
+    /** Padding around the flown track for the forecast and terrain (degrees). */
+    areaPadDeg: 0.05,
   },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',

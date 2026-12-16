@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json' with { type: 'json' };
 
@@ -14,7 +14,7 @@ export async function mockNetwork(
   tiles: { ok: boolean },
   opts: { strongDay?: boolean } = {},
 ) {
-  await page.route('https://api.open-meteo.com/**', async (route) => {
+  const openMeteo = async (route: Route) => {
     const url = new URL(route.request().url());
     const model = url.searchParams.get('models') ?? '';
     requests.push(model);
@@ -44,7 +44,10 @@ export async function mockNetwork(
       return { ...loc, hourly };
     });
     await route.fulfill({ json: body });
-  });
+  };
+  await page.route('https://api.open-meteo.com/**', openMeteo);
+  // Archived forecasts for past flights (Learn mode).
+  await page.route('https://historical-forecast-api.open-meteo.com/**', openMeteo);
   await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) =>
     tiles.ok
       ? route.fulfill({ body: terrainTile, contentType: 'image/png' })

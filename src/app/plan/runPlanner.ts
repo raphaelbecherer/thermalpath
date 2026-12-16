@@ -5,7 +5,7 @@ import {
   timeIndex,
   type ForecastGrid,
 } from '../../lib/forecast';
-import { DEFAULT_SCORE_CONFIG, viewScoreContext } from '../../lib/scoring';
+import { DEFAULT_SCORE_CONFIG, viewScoreContext, type HotspotProvider } from '../../lib/scoring';
 import { cellBBox, type TerrainGrid } from '../../lib/terrain';
 import type { AirspaceCollection } from '../../lib/airspace';
 import { taskPoints, type PlanSettings } from '../../lib/plans';
@@ -38,6 +38,8 @@ export interface PlannerData {
   date: string;
   hour: number;
   now: Date;
+  /** Personal / KK7 hotspots for the score, if any. */
+  hotspots?: HotspotProvider;
 }
 
 /** Why the route was not checked against airspace (never hidden in the UI). */
@@ -120,6 +122,7 @@ export function runPlanner(settings: PlanSettings, data: PlannerData): PlanOutco
     t,
     now: data.now,
     config: DEFAULT_SCORE_CONFIG,
+    hotspots: data.hotspots,
   });
   const field = computeThermalField(ctx, terrain);
   // The launch gets its own "house thermal" waypoint when the cells there qualify.

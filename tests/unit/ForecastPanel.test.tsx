@@ -25,6 +25,7 @@ beforeEach(async () => {
       cloud: false,
       wind: true,
       hotspots: true,
+      personal: false,
       airspace: true,
     },
     windLevel: '850hPa',

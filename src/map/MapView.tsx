@@ -11,6 +11,8 @@ import { ForecastOverlay } from './ForecastOverlay';
 import { SitesLayer } from './SitesLayer';
 import { ExtraLayers } from './ExtraLayers';
 import { PlanLayer } from './PlanLayer';
+import { LearnLayer } from './LearnLayer';
+import { HotspotLayers } from './HotspotLayers';
 
 const DEM_SOURCE = 'terrain-dem';
 
@@ -76,6 +78,8 @@ export function MapView() {
       {loadedMap && <ExtraLayers map={loadedMap} />}
       {loadedMap && <SitesLayer map={loadedMap} />}
       {loadedMap && <PlanLayer map={loadedMap} />}
+      {loadedMap && <HotspotLayers map={loadedMap} />}
+      {loadedMap && <LearnLayer map={loadedMap} />}
     </>
   );
 }

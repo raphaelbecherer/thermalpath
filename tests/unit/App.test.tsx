@@ -28,7 +28,9 @@ describe('App shell', () => {
     expect(await screen.findByRole('heading', { name: 'Plan a route' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
-    expect(screen.getByRole('heading', { name: 'Learn' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Learn from a flight' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fly' }));
+    expect(screen.getByRole('heading', { name: 'Fly' })).toBeInTheDocument();
   });
 
   it('opens the About dialog with data attributions', () => {

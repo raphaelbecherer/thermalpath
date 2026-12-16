@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
 import { useForecastStore } from '../store/forecastStore';
@@ -9,6 +9,8 @@ import { loadTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
 import { useUiStore } from '../store/uiStore';
 import { usePlanStore } from '../store/planStore';
+import { useHotspotStore } from '../store/hotspotStore';
+import { useLearnStore } from '../store/learnStore';
 
 declare global {
   interface Window {
@@ -33,14 +35,26 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
   const view = useForecastStore((s) => s.view);
   const selected = useForecastStore((s) => s.selected);
   const terrain = useTerrainStore((s) => s.terrain);
+  const tab = useUiStore((s) => s.tab);
+  const hotspots = useHotspotStore((s) => s.provider);
+  const learnFc = useLearnStore((s) => s.fc);
+  const learnHour = useLearnStore((s) => s.hour);
+  const learnScore = useLearnStore((s) => s.layers.score);
+  const learnFlightId = useLearnStore((s) => s.flightId);
   const markerRef = useRef<maplibregl.Marker | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const push = () => {
+      // Learn tab: the map shows the flight's day; don't load today's forecast for the view.
+      if (useUiStore.getState().tab === 'learn') return;
       const v = viewOf(map);
       useForecastStore.getState().setView(v.bbox, v.zoom);
     };
+    // Catch up with the view when leaving the Learn tab.
+    const unsub = useUiStore.subscribe((s, prev) => {
+      if (prev.tab === 'learn' && s.tab !== 'learn') push();
+    });
     const onMoveEnd = () => {
       clearTimeout(timer);
       timer = setTimeout(push, 400);
@@ -49,6 +63,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     map.on('moveend', onMoveEnd);
     return () => {
       clearTimeout(timer);
+      unsub();
       map.off('moveend', onMoveEnd);
     };
   }, [map]);
@@ -62,6 +77,8 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         map.queryRenderedFeatures(e.point, { layers: [SITES_HIT_LAYER] }).length > 0
       )
         return;
+      // Learn tab: the map is for the flight; no info card.
+      if (useUiStore.getState().tab === 'learn') return;
       // Plan tab: taps set the launch, goal or turnpoints instead.
       if (useUiStore.getState().tab === 'plan') {
         usePlanStore.getState().tap({ lat: e.lngLat.lat, lon: e.lngLat.lng });
@@ -108,17 +125,59 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, grid]);
 
+  // The Learn tab shows the score for the flight's day and hour (scored without the flight's
+  // own thermals), the other tabs the selected forecast.
+  const learnHotspots = useMemo(
+    () =>
+      tab === 'learn' ? useHotspotStore.getState().providerExcluding(learnFlightId) : undefined,
+    // Recompute when the hotspot data changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tab, learnFlightId, hotspots],
+  );
   useEffect(() => {
+    if (tab === 'learn') {
+      const fc = learnFc.forecast;
+      const t = fc && learnHour !== null ? timeIndex(fc.times, learnFc.date, learnHour) : -1;
+      window.__thermalpathForecastRenderMs = updateForecastLayers(map, {
+        forecast: fc,
+        comparison: learnFc.comparison,
+        terrain: learnFc.terrain,
+        hotspotProvider: learnHotspots,
+        t,
+        score: learnScore,
+        ceiling: false,
+        cloud: false,
+        wind: layers.wind,
+        windLevel,
+      });
+      return;
+    }
     const t = forecast ? timeIndex(forecast.times, date, hour) : -1;
     window.__thermalpathForecastRenderMs = updateForecastLayers(map, {
       forecast,
       comparison,
       terrain,
+      hotspotProvider: hotspots,
       t,
       ...layers,
       windLevel,
     });
-  }, [map, forecast, comparison, terrain, date, hour, layers, windLevel]);
+  }, [
+    map,
+    forecast,
+    comparison,
+    terrain,
+    date,
+    hour,
+    layers,
+    windLevel,
+    hotspots,
+    tab,
+    learnFc,
+    learnHour,
+    learnScore,
+    learnHotspots,
+  ]);
 
   return null;
 }

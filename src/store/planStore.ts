@@ -16,6 +16,7 @@ import { runPlanner, type PlanOutcome } from '../app/plan/runPlanner';
 import { useAirspaceStore } from './airspaceStore';
 import { useForecastStore } from './forecastStore';
 import { useTerrainStore } from './terrainStore';
+import { useHotspotStore } from './hotspotStore';
 
 export type PlanStatus = 'idle' | 'computing' | 'needsArea' | 'done' | 'error';
 
@@ -120,6 +121,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
       date: f.date,
       hour: f.hour,
       now: new Date(),
+      hotspots: useHotspotStore.getState().provider,
     });
     if (outcome.kind === 'needsArea') {
       const s = get();
