@@ -16,6 +16,12 @@ const SOURCES = [
   },
   { name: 'Open-Meteo', url: 'https://open-meteo.com', note: 'Weather forecast API (CC BY 4.0)' },
   { name: 'DWD ICON', url: 'https://www.dwd.de', note: 'Weather model data' },
+  {
+    name: 'NOAA GFS',
+    url: 'https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',
+    note: 'Boundary layer height and lifted index (via Open-Meteo)',
+  },
+  { name: 'suncalc', url: 'https://github.com/mourner/suncalc', note: 'Sun position (BSD-2)' },
   { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'Airspace data' },
   { name: 'KK7 thermal maps', url: 'https://thermal.kk7.ch', note: 'Historical thermal hotspots' },
 ];

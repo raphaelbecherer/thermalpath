@@ -1,4 +1,6 @@
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
+import gfsRecorded from '../fixtures/open-meteo-gfs_seamless-blh-recorded.json';
+import ecmwfRecorded from '../fixtures/open-meteo-ecmwf_ifs025-recorded.json';
 import { assembleGrid, asLocationArray, type FetchLike } from '../../src/lib/forecast/openMeteo';
 import {
   loadSupplement,
@@ -118,5 +120,23 @@ describe('resampleInto', () => {
     const blh = merged.values.boundary_layer_height!;
     expect(blh[0]).toBe(1200);
     expect(blh[5 * 9]).toBeNaN();
+  });
+});
+
+describe('recorded Open-Meteo responses (2026-12-16, lat 47.8 lon 13.6)', () => {
+  const one: GridSpec = { lonMin: 13.6, latMin: 47.8, step: 0.25, nLon: 1, nLat: 1 };
+
+  it('GFS (gfs_seamless) provides boundary_layer_height and lifted_index', () => {
+    const fc = assembleGrid(one, asLocationArray(gfsRecorded), 'gfs_seamless', 0);
+    expect(fc.available).toEqual(['boundary_layer_height', 'lifted_index']);
+    expect(fc.times).toHaveLength(24);
+    expect(fc.utcOffsetSeconds).toBe(3600);
+    const blh = fc.values.boundary_layer_height!;
+    expect(Math.max(...blh)).toBeGreaterThan(0);
+  });
+
+  it('ECMWF IFS 0.25° provides neither (nor sensible heat flux)', () => {
+    const fc = assembleGrid(one, asLocationArray(ecmwfRecorded), 'icon_eu', 0);
+    expect(fc.available).toEqual([]);
   });
 });

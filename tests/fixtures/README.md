@@ -14,3 +14,23 @@ where this fixture was written, so it was not recorded from a real response.
 
 `boundary_layer_height` and `lifted_index` are `null` throughout: Open-Meteo's DWD ICON models do
 not provide them (they come from GFS), and the client must cope with that.
+
+## `open-meteo-gfs_seamless-blh-recorded.json` and `open-meteo-ecmwf_ifs025-recorded.json`
+
+**Real responses** recorded on 2026-12-16 from `api.open-meteo.com` for one point (lat 47.8,
+lon 13.6), `forecast_days=1`, `timezone=auto`:
+
+- `models=gfs_seamless&hourly=boundary_layer_height,lifted_index` — GFS **does** provide both.
+  ThermalPath fetches them as a coarse supplementary source (Milestone 3).
+- `models=ecmwf_ifs025&hourly=boundary_layer_height,lifted_index,sensible_heat_flux` — ECMWF
+  IFS 0.25° provides **none** of them (all `null`).
+
+A full ICON-D2 3 × 3 recording was attempted but Open-Meteo answered "Daily API request limit
+exceeded" (the build environment shares its egress IP), so the synthetic fixture above remains
+the main one.
+
+## `terrarium-ridges.png`
+
+A synthetic 256 × 256 Terrarium-encoded elevation tile (generated, not downloaded): east–west
+ridges (`800 + 300·sin(2π·x/64)` m) on a gentle slope rising to the north. The E2E test serves
+it for every AWS terrain tile request so slope/aspect and the sun factor have real structure.
