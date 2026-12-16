@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json' with { type: 'json' };
 
@@ -7,9 +7,10 @@ const terrainTile = readFileSync(new URL('../fixtures/terrarium-ridges.png', imp
 /**
  * Serve Open-Meteo from the fixture (one fixture location per requested point, cycled, with the
  * requested date) and the base map from a blank style, so the test is deterministic and offline.
+ * Pass the browser context instead of the page to also catch requests made by a service worker.
  */
 export async function mockNetwork(
-  page: Page,
+  page: Page | BrowserContext,
   requests: string[],
   tiles: { ok: boolean },
   opts: { strongDay?: boolean } = {},
