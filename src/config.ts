@@ -57,8 +57,8 @@ export const config = {
       blh: {
         model: 'gfs_seamless',
         variables: ['boundary_layer_height', 'lifted_index'],
-        gridSteps: [0.25, 0.5, 1],
-        maxGridPoints: 25,
+        gridSteps: [0.25, 0.5, 1, 2],
+        maxGridPoints: 30,
         tag: 'blh',
       },
       /** ICON-EU next to ICON-D2: model agreement feeds the confidence value. */
@@ -71,8 +71,8 @@ export const config = {
           'cloud_cover_low',
           'wind_speed_850hPa',
         ],
-        gridSteps: [0.1, 0.15, 0.2, 0.25, 0.5],
-        maxGridPoints: 30,
+        gridSteps: [0.1, 0.15, 0.2, 0.25, 0.5, 1],
+        maxGridPoints: 40,
         tag: 'cmp',
       },
     },
