@@ -1,1 +1,192 @@
-[]
+{
+  "meta": {
+    "version": 1,
+    "updated": "2026-12-16",
+    "approximate": true,
+    "notice": "Hand-curated from general public knowledge. Coordinates, elevations and wind directions are approximate and not verified on site. Always check the local club's site guide, rules and current conditions before flying."
+  },
+  "sites": [
+    {
+      "id": "gmundnerberg",
+      "name": "Gmundnerberg",
+      "region": "Salzkammergut (OÖ)",
+      "lat": 47.876,
+      "lon": 13.736,
+      "elevation": 830,
+      "wind": ["NE", "E", "SE"],
+      "note": {
+        "en": "Low hill above Altmünster on the Traunsee; popular for training and evening flights.",
+        "de": "Niedriger Berg über Altmünster am Traunsee; beliebt für Schulung und Abendflüge."
+      }
+    },
+    {
+      "id": "gruenberg",
+      "name": "Grünberg (Gmunden)",
+      "region": "Salzkammergut (OÖ)",
+      "lat": 47.913,
+      "lon": 13.82,
+      "elevation": 980,
+      "wind": ["W", "SW", "NW"],
+      "note": {
+        "en": "Cable car from Gmunden; launch above the east shore of the Traunsee.",
+        "de": "Seilbahn ab Gmunden; Start über dem Ostufer des Traunsees."
+      }
+    },
+    {
+      "id": "feuerkogel",
+      "name": "Feuerkogel",
+      "region": "Salzkammergut (OÖ)",
+      "lat": 47.816,
+      "lon": 13.723,
+      "elevation": 1590,
+      "wind": ["W", "NW", "N"],
+      "note": {
+        "en": "Cable car from Ebensee; high plateau with long flights over the Traunsee.",
+        "de": "Seilbahn ab Ebensee; Hochplateau mit langen Flügen über dem Traunsee."
+      }
+    },
+    {
+      "id": "katrin",
+      "name": "Katrin",
+      "region": "Salzkammergut (OÖ)",
+      "lat": 47.7,
+      "lon": 13.598,
+      "elevation": 1400,
+      "wind": ["N", "NE", "E"],
+      "note": {
+        "en": "Cable car from Bad Ischl; launch above the town.",
+        "de": "Seilbahn ab Bad Ischl; Start über dem Ort."
+      }
+    },
+    {
+      "id": "krippenstein",
+      "name": "Krippenstein",
+      "region": "Dachstein (OÖ)",
+      "lat": 47.523,
+      "lon": 13.693,
+      "elevation": 2050,
+      "wind": ["N", "NE", "NW"],
+      "note": {
+        "en": "High alpine site above Obertraun and the Hallstätter See; strong conditions in summer.",
+        "de": "Hochalpines Fluggebiet über Obertraun und dem Hallstätter See; im Sommer kräftige Bedingungen."
+      }
+    },
+    {
+      "id": "schafberg",
+      "name": "Schafberg",
+      "region": "Salzkammergut",
+      "lat": 47.776,
+      "lon": 13.434,
+      "elevation": 1730,
+      "wind": ["S", "SE", "SW"],
+      "note": {
+        "en": "Cog railway from St. Wolfgang; launch above the Wolfgangsee.",
+        "de": "Zahnradbahn ab St. Wolfgang; Start über dem Wolfgangsee."
+      }
+    },
+    {
+      "id": "zwoelferhorn",
+      "name": "Zwölferhorn",
+      "region": "Salzkammergut (Sbg)",
+      "lat": 47.744,
+      "lon": 13.355,
+      "elevation": 1520,
+      "wind": ["N", "NE", "NW"],
+      "note": {
+        "en": "Cable car from St. Gilgen; launch facing the Wolfgangsee.",
+        "de": "Seilbahn ab St. Gilgen; Start Richtung Wolfgangsee."
+      }
+    },
+    {
+      "id": "loser",
+      "name": "Loser",
+      "region": "Ausseerland (Stmk)",
+      "lat": 47.664,
+      "lon": 13.774,
+      "elevation": 1600,
+      "wind": ["S", "SE", "SW"],
+      "note": {
+        "en": "Toll road from Altaussee; south-facing launch above the Altausseer See.",
+        "de": "Mautstraße ab Altaussee; südseitiger Start über dem Altausseer See."
+      }
+    },
+    {
+      "id": "kasberg",
+      "name": "Kasberg",
+      "region": "Almtal (OÖ)",
+      "lat": 47.822,
+      "lon": 13.995,
+      "elevation": 1600,
+      "wind": ["N", "NE", "NW"],
+      "note": {
+        "en": "Ski area above Grünau im Almtal.",
+        "de": "Skigebiet über Grünau im Almtal."
+      }
+    },
+    {
+      "id": "wurbauerkogel",
+      "name": "Wurbauerkogel",
+      "region": "Pyhrn-Priel (OÖ)",
+      "lat": 47.714,
+      "lon": 14.33,
+      "elevation": 860,
+      "wind": ["N", "NW", "NE"],
+      "note": {
+        "en": "Small hill above Windischgarsten; suitable for training.",
+        "de": "Kleiner Berg über Windischgarsten; für Schulung geeignet."
+      }
+    },
+    {
+      "id": "hochficht",
+      "name": "Hochficht",
+      "region": "Mühlviertel (OÖ)",
+      "lat": 48.74,
+      "lon": 13.93,
+      "elevation": 1330,
+      "wind": ["S", "SE", "SW"],
+      "note": {
+        "en": "Bohemian Forest ski area in the north of Upper Austria.",
+        "de": "Skigebiet im Böhmerwald im Norden Oberösterreichs."
+      }
+    },
+    {
+      "id": "gaisberg",
+      "name": "Gaisberg",
+      "region": "Salzburg",
+      "lat": 47.805,
+      "lon": 13.113,
+      "elevation": 1280,
+      "wind": ["W", "NW", "SW", "E"],
+      "note": {
+        "en": "Road access from Salzburg; launches on several sides. Close to Salzburg airport airspace.",
+        "de": "Straße ab Salzburg; Startplätze auf mehreren Seiten. Nahe am Luftraum des Flughafens Salzburg."
+      }
+    },
+    {
+      "id": "stoderzinken",
+      "name": "Stoderzinken",
+      "region": "Ennstal (Stmk)",
+      "lat": 47.457,
+      "lon": 13.81,
+      "elevation": 1850,
+      "wind": ["S", "SE", "SW"],
+      "note": {
+        "en": "Toll road from Gröbming; south-facing launch above the Enns valley.",
+        "de": "Mautstraße ab Gröbming; südseitiger Start über dem Ennstal."
+      }
+    },
+    {
+      "id": "planai",
+      "name": "Planai",
+      "region": "Ennstal (Stmk)",
+      "lat": 47.37,
+      "lon": 13.7,
+      "elevation": 1830,
+      "wind": ["N", "NE", "NW"],
+      "note": {
+        "en": "Cable car from Schladming; launch facing the Enns valley.",
+        "de": "Seilbahn ab Schladming; Start Richtung Ennstal."
+      }
+    }
+  ]
+}

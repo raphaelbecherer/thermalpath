@@ -9,3 +9,4 @@ export * from './time';
 export * from './load';
 export * from './supplement';
 export * from './sampler';
+export * from './points';

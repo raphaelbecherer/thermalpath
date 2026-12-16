@@ -170,14 +170,15 @@ async function fetchBatch(
 }
 
 /**
- * Fetch one model for one date over a grid, batching locations into several requests.
- * If the model rejects an optional variable (HTTP 400), retries once with the core set.
+ * Fetch one model for one date at a list of [lat, lon] points, batching locations into several
+ * requests. Returns the locations in request order. If the model rejects an optional variable
+ * (HTTP 400), retries once with the core set.
  */
-export async function fetchForecastGrid(
-  grid: GridSpec,
+export async function fetchLocations(
+  points: ReadonlyArray<[number, number]>,
   opts: FetchGridOptions,
-): Promise<ForecastGrid> {
-  const batches = chunk(gridPoints(grid), opts.maxLocationsPerRequest);
+): Promise<OpenMeteoLocation[]> {
+  const batches = chunk(points, opts.maxLocationsPerRequest);
   const sleep = opts.sleep ?? defaultSleep;
   let variables: readonly HourlyVariable[] = opts.variables ?? HOURLY_VARIABLES;
   const locations: OpenMeteoLocation[] = [];
@@ -196,5 +197,14 @@ export async function fetchForecastGrid(
       throw e;
     }
   }
+  return locations;
+}
+
+/** Fetch one model for one date over a grid (see {@link fetchLocations}). */
+export async function fetchForecastGrid(
+  grid: GridSpec,
+  opts: FetchGridOptions,
+): Promise<ForecastGrid> {
+  const locations = await fetchLocations(gridPoints(grid), opts);
   return assembleGrid(grid, locations, opts.model, (opts.now ?? Date.now)());
 }
