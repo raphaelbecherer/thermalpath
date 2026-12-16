@@ -156,11 +156,28 @@ describe('planRoute', () => {
     expect(best.waypoints.at(-1)!.arrivalAltM).toBeCloseTo(800, -1);
   });
 
+  it('never starts below the terrain at the launch', () => {
+    const r = planRoute(
+      input({
+        task: [
+          { lat: LAT, lon: lonAt(0), altitude: 300 },
+          { lat: LAT, lon: lonAt(3) },
+        ],
+        elevationAt: (_lat, lon) => (lon < lonAt(0.5) ? 1500 : 500),
+      }),
+    );
+    expect(r.status).toBe('ok');
+    expect(r.best!.waypoints[0]!.departAltM).toBe(1500);
+  });
+
   it('returns noRoute when the gaps are too large', () => {
     const r = planRoute(input({ thermals: [thermal(30)] }));
     expect(r.status).toBe('noRoute');
     expect(r.best).toBeNull();
     expect(r.usableThermals).toBe(1);
+    expect(r.noRouteReason).toBe('launch');
+    const gap = planRoute(input({ thermals: [thermal(1), thermal(30)] }));
+    expect(gap.noRouteReason).toBe('gap');
   });
 
   it('respects the glide margin (configurable)', () => {

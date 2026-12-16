@@ -8,7 +8,12 @@ const terrainTile = readFileSync(new URL('../fixtures/terrarium-ridges.png', imp
  * Serve Open-Meteo from the fixture (one fixture location per requested point, cycled, with the
  * requested date) and the base map from a blank style, so the test is deterministic and offline.
  */
-export async function mockNetwork(page: Page, requests: string[], tiles: { ok: boolean }) {
+export async function mockNetwork(
+  page: Page,
+  requests: string[],
+  tiles: { ok: boolean },
+  opts: { strongDay?: boolean } = {},
+) {
   await page.route('https://api.open-meteo.com/**', async (route) => {
     const url = new URL(route.request().url());
     const model = url.searchParams.get('models') ?? '';
@@ -20,8 +25,23 @@ export async function mockNetwork(page: Page, requests: string[], tiles: { ok: b
       const time = loc.hourly.time.map((t) => `${date}${t.slice(10)}`);
       // GFS supplies the boundary layer height that ICON lacks.
       const blh =
-        model === 'gfs_seamless' ? time.map(() => 1400) : loc.hourly.boundary_layer_height;
-      return { ...loc, hourly: { ...loc.hourly, time, boundary_layer_height: blh } };
+        model === 'gfs_seamless'
+          ? time.map(() => (opts.strongDay ? 2500 : 1400))
+          : loc.hourly.boundary_layer_height;
+      const hourly = { ...loc.hourly, time, boundary_layer_height: blh };
+      if (opts.strongDay) {
+        // A good thermal day for route planning: deeper boundary layer, stronger heating, no
+        // overdevelopment, less wind.
+        const scale = (xs: Array<number | null>, f: number) =>
+          xs.map((x) => (x === null ? x : x * f));
+        Object.assign(hourly, {
+          sensible_heat_flux: scale(loc.hourly.sensible_heat_flux, 1.8),
+          cape: loc.hourly.cape.map(() => 150),
+          wind_speed_850hPa: scale(loc.hourly.wind_speed_850hPa, 0.5),
+          cloud_cover_low: loc.hourly.cloud_cover_low.map(() => 10),
+        });
+      }
+      return { ...loc, hourly };
     });
     await route.fulfill({ json: body });
   });

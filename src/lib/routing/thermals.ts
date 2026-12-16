@@ -2,7 +2,7 @@ import { bilinear, uvToWind, windToUV, type ForecastGrid } from '../forecast';
 import { evaluatePoint, finite, type ScoreContext } from '../scoring';
 import { cellCentre, cellIndexAt, type CellGridSpec, type TerrainGrid } from '../terrain/grid';
 import type { RouteConfig } from './config';
-import { LocalProjection } from './geo';
+import { LocalProjection, type LatLon } from './geo';
 import type { Wind } from './glide';
 
 /** Per-cell thermal data on the ~500 m terrain grid. NaN where there is no forecast. */
@@ -81,9 +81,15 @@ export interface ThermalCluster {
 export function clusterThermals(
   field: ThermalField,
   cfg: RouteConfig['thermal'],
+  /**
+   * Points (e.g. the launch) that get their own waypoint at the best qualifying cell within
+   * anchorRadiusM, placed at that cell rather than at a cluster centroid: the "house thermal".
+   */
+  anchors: readonly LatLon[] = [],
+  anchorRadiusM = 600,
 ): ThermalCluster[] {
   const n = field.nx * field.ny;
-  const cand: number[] = [];
+  let cand: number[] = [];
   for (let i = 0; i < n; i++) {
     const s = field.score[i]!;
     if (s >= cfg.minScore && finite(field.climb[i]!) && finite(field.ceiling[i]!)) cand.push(i);
@@ -91,6 +97,18 @@ export function clusterThermals(
   cand.sort((a, b) => field.score[b]! - field.score[a]! || a - b);
   const midLat = field.latMin + (field.ny * field.dLat) / 2;
   const proj = new LocalProjection(midLat, field.lonMin);
+  const anchored = new Set<number>();
+  for (const a of anchors) {
+    const ax = proj.x(a.lon);
+    const ay = proj.y(a.lat);
+    const best = cand.find((i) => {
+      const ix = i % field.nx;
+      const c = cellCentre(field, ix, (i - ix) / field.nx);
+      return Math.hypot(proj.x(c.lon) - ax, proj.y(c.lat) - ay) <= anchorRadiusM;
+    });
+    if (best !== undefined) anchored.add(best);
+  }
+  if (anchored.size > 0) cand = [...anchored, ...cand.filter((i) => !anchored.has(i))];
   const r = cfg.clusterRadiusM;
   const r2 = r * r;
   const buckets = new Map<string, number[]>();
@@ -103,6 +121,7 @@ export function clusterThermals(
     w: number;
     seed: number;
     cells: number;
+    anchored: boolean;
   }
   const acc: Acc[] = [];
   for (const i of cand) {
@@ -135,15 +154,24 @@ export function clusterThermals(
       a.w += w;
       a.cells++;
     } else if (acc.length < cfg.maxThermals) {
-      acc.push({ sx: w * x, sy: w * y, x0: x, y0: y, w, seed: i, cells: 1 });
+      acc.push({
+        sx: w * x,
+        sy: w * y,
+        x0: x,
+        y0: y,
+        w,
+        seed: i,
+        cells: 1,
+        anchored: anchored.has(i),
+      });
       const list = buckets.get(key(bx, by)) ?? [];
       list.push(acc.length - 1);
       buckets.set(key(bx, by), list);
     }
   }
   return acc.map((a, id) => {
-    const lat = proj.lat(a.sy / a.w);
-    const lon = proj.lon(a.sx / a.w);
+    const lat = proj.lat(a.anchored ? a.y0 : a.sy / a.w);
+    const lon = proj.lon(a.anchored ? a.x0 : a.sx / a.w);
     const ci = cellIndexAt(field, lat, lon);
     const elevation = ci >= 0 ? field.elevation[ci]! : field.elevation[a.seed]!;
     return {

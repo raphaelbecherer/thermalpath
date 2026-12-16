@@ -207,7 +207,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       ? { top: 40, bottom: 40, left: 440, right: 60 }
       : {
           top: 30,
-          bottom: Math.round(map.getContainer().clientHeight * 0.45),
+          bottom: Math.round(map.getContainer().clientHeight * 0.62),
           left: 20,
           right: 20,
         };

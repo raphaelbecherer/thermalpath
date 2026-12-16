@@ -192,6 +192,21 @@ describe('thermal clustering', () => {
     expect(th.map((t) => t.id)).toEqual([0, 1]);
   });
 
+  it('gives an anchor (the launch) its own waypoint at the best nearby cell', () => {
+    const field = syntheticField([13, 47.5, 13.3, 47.7], 500, (lat, lon) => ({
+      score: blob(47.6, 13.05, lat, lon),
+    }));
+    const launch = { lat: 47.6, lon: 13.065 };
+    const plain = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal);
+    expect(plain).toHaveLength(1);
+    const th = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, [launch], 600);
+    expect(th.length).toBeGreaterThanOrEqual(1);
+    expect(distanceM(th[0]!, launch)).toBeLessThanOrEqual(600);
+    // No qualifying cell near the anchor: nothing changes.
+    const far = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, [{ lat: 47.6, lon: 13.25 }]);
+    expect(far).toEqual(plain);
+  });
+
   it('ignores weak and missing cells, splits large areas, and caps the count', () => {
     const empty = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: 20 }));
     expect(clusterThermals(empty, DEFAULT_ROUTE_CONFIG.thermal)).toEqual([]);

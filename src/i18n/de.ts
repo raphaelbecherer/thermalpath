@@ -222,7 +222,9 @@ export const de: Messages = {
       incomplete: 'Lege zuerst den Startplatz und die übrigen Punkte fest.',
       noForecast: 'Keine Vorhersage für die gewählte Stunde.',
       noRoute:
-        'Keine Route gefunden: Die vorhergesagten Thermiken verbinden Start und Ziel nicht mit der Gleitreserve. Versuche eine andere Stunde, eine kleinere Reserve oder eine kürzere Aufgabe.',
+        'Keine Route gefunden ({{thermals}} Thermik-Wegpunkte): Die vorhergesagten Thermiken verbinden Start und Ziel nicht mit der Gleitreserve. Versuche eine andere Stunde, eine kleinere Reserve oder eine kürzere Aufgabe.',
+      noRouteLaunch:
+        'Keine Route gefunden: Kein Thermik-Wegpunkt ist vom Startplatz im Gleitflug erreichbar ({{thermals}} Thermik-Wegpunkte im Gebiet). Versuche eine andere Stunde oder einen anderen Startplatz.',
       invalidTask: 'Die Aufgabe ist ungültig.',
       endpointInAirspace: 'Ein Aufgabenpunkt liegt in gesperrtem Luftraum: {{names}}.',
       done: 'Berechnet in {{ms}} ms aus {{thermals}} Thermik-Wegpunkten.',
@@ -238,7 +240,8 @@ export const de: Messages = {
     routes: 'Routen',
     best: 'Vorgeschlagene Route',
     alternative: 'Alternative {{n}}',
-    routeSummary: '{{km}} km · {{time}} · {{thermals}} Thermiken',
+    routeSummary_one: '{{km}} km · {{time}} · {{count}} Thermik',
+    routeSummary_other: '{{km}} km · {{time}} · {{count}} Thermiken',
     confidence: 'Zuverlässigkeit {{pct}} % ({{rating}})',
     rating: { high: 'hoch', medium: 'mittel', low: 'gering' },
     arrival: 'Ankunft {{time}}',

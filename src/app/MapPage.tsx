@@ -6,10 +6,11 @@ import { WeatherWarnings } from '../components/WeatherWarnings';
 import { InfoCard } from '../components/InfoCard';
 import { SitesPanel } from '../components/sites/SitesPanel';
 import { useSitesStore } from '../store/sitesStore';
-import { PlanPanel } from '../components/plan/PlanPanel';
 
 // MapLibre is large; load it in its own chunk so the app shell renders first.
 const MapView = lazy(() => import('../map/MapView'));
+// Plan mode (routing, turf) is only needed on the Plan tab.
+const PlanPanel = lazy(() => import('../components/plan/PlanPanel'));
 
 export function MapPage() {
   const { t } = useTranslation();
@@ -33,7 +34,9 @@ export function MapPage() {
           <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">
             <WeatherWarnings />
           </div>
-          <PlanPanel />
+          <Suspense fallback={null}>
+            <PlanPanel />
+          </Suspense>
         </>
       ) : (
         <>

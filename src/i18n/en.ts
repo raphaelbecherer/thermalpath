@@ -218,7 +218,9 @@ export const en = {
       incomplete: 'Set the launch and the remaining task points first.',
       noForecast: 'No forecast for the selected hour.',
       noRoute:
-        'No route found: the thermals forecast for this hour do not connect launch and goal with the glide margin. Try another hour, a smaller margin or a shorter task.',
+        'No route found ({{thermals}} thermal waypoints): the thermals forecast for this hour do not connect launch and goal with the glide margin. Try another hour, a smaller margin or a shorter task.',
+      noRouteLaunch:
+        'No route found: no thermal waypoint is within glide of the launch ({{thermals}} thermal waypoints in the area). Try another hour or launch.',
       invalidTask: 'The task is not valid.',
       endpointInAirspace: 'A task point lies in restricted airspace: {{names}}.',
       done: 'Computed in {{ms}} ms from {{thermals}} thermal waypoints.',
@@ -233,7 +235,8 @@ export const en = {
     routes: 'Routes',
     best: 'Suggested route',
     alternative: 'Alternative {{n}}',
-    routeSummary: '{{km}} km · {{time}} · {{thermals}} thermals',
+    routeSummary_one: '{{km}} km · {{time}} · {{count}} thermal',
+    routeSummary_other: '{{km}} km · {{time}} · {{count}} thermals',
     confidence: 'Confidence {{pct}} % ({{rating}})',
     rating: { high: 'high', medium: 'medium', low: 'low' },
     arrival: 'Arrival {{time}}',

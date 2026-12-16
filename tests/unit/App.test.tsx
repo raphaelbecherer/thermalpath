@@ -20,12 +20,12 @@ describe('App shell', () => {
     expect(await screen.findByTestId('map')).toBeInTheDocument();
   });
 
-  it('switches tabs via the bottom tab bar', () => {
+  it('switches tabs via the bottom tab bar', async () => {
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav.querySelectorAll('button')).toHaveLength(4);
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
-    expect(screen.getByRole('heading', { name: 'Plan a route' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plan a route' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
     expect(screen.getByRole('heading', { name: 'Learn' })).toBeInTheDocument();

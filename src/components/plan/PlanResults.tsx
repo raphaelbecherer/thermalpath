@@ -39,9 +39,15 @@ export function PlanResults() {
   else if (outcome?.kind === 'incomplete') message = t('plan.status.incomplete');
   else if (outcome?.kind === 'noForecast') message = t('plan.status.noForecast');
   else if (outcome?.kind === 'done' && outcome.result.status !== 'ok')
-    message = t(`plan.status.${outcome.result.status}`, {
-      names: outcome.result.blockingAirspace.join(', '),
-    });
+    message = t(
+      outcome.result.noRouteReason === 'launch'
+        ? 'plan.status.noRouteLaunch'
+        : `plan.status.${outcome.result.status}`,
+      {
+        names: outcome.result.blockingAirspace.join(', '),
+        thermals: outcome.result.usableThermals,
+      },
+    );
 
   const done = outcome?.kind === 'done' ? outcome : null;
   const routes: PlannedRoute[] = done?.result.best
@@ -84,18 +90,21 @@ export function PlanResults() {
       )}
       {done && (
         <>
-          {/* Never hidden: whether the route was checked against airspace. */}
-          <p
-            role={done.airspaceGap ? 'alert' : 'status'}
-            data-testid="plan-airspace"
-            className={`rounded-lg p-2 text-sm font-semibold ${
-              done.airspaceGap ? 'bg-red-900/80 text-white' : 'bg-emerald-900/70 text-emerald-100'
-            }`}
-          >
-            {done.airspaceGap
-              ? t(`plan.airspace.${done.airspaceGap}`)
-              : t('plan.airspace.checked', { count: done.restrictedCount })}
-          </p>
+          {/* Never hidden: whether the route was checked against airspace. Without a key the
+              panel shows the warning permanently above, so it is not repeated here. */}
+          {done.airspaceGap !== 'noKey' && (
+            <p
+              role={done.airspaceGap ? 'alert' : 'status'}
+              data-testid="plan-airspace"
+              className={`rounded-lg p-2 text-sm font-semibold ${
+                done.airspaceGap ? 'bg-red-900/80 text-white' : 'bg-emerald-900/70 text-emerald-100'
+              }`}
+            >
+              {done.airspaceGap
+                ? t(`plan.airspace.${done.airspaceGap}`)
+                : t('plan.airspace.checked', { count: done.restrictedCount })}
+            </p>
+          )}
           {done.result.status === 'ok' && (
             <p className="text-xs text-slate-400" data-testid="plan-status">
               {t('plan.status.done', { ms: Math.round(done.ms), thermals: done.thermals })}
@@ -128,7 +137,7 @@ export function PlanResults() {
                       {t('plan.routeSummary', {
                         km: (r.distanceM / 1000).toFixed(1),
                         time: duration(r.durationS),
-                        thermals: r.thermalIds.length,
+                        count: r.thermalIds.length,
                       })}
                       {' · '}
                       {t('plan.arrival', {
@@ -166,7 +175,7 @@ export function PlanResults() {
             </thead>
             <tbody data-testid="plan-waypoints">
               {route.waypoints.map((w, i) => (
-                <tr key={i} className="border-t border-slate-800 align-top">
+                <tr key={i} data-kind={w.kind} className="border-t border-slate-800 align-top">
                   <td className="py-1 pr-1">{i}</td>
                   <td className="pr-1">
                     {w.name ?? t(`plan.kind.${w.kind}`)}

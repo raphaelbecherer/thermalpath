@@ -72,6 +72,8 @@ export interface PlanResult {
   usableThermals: number;
   /** Names of restricted airspaces containing a task point (status endpointInAirspace). */
   blockingAirspace: string[];
+  /** noRoute: nothing reachable from the launch, or a gap further on. */
+  noRouteReason?: 'launch' | 'gap';
   expansions: number;
 }
 
@@ -174,7 +176,8 @@ export function planRoute(input: PlanInput): PlanResult {
   const T = nodes.length;
   const LAUNCH = T;
   const launch = mk(task[0]!);
-  const launchAlt = task[0]!.altitude ?? launch.elev;
+  // Never below the terrain model there (a 500 m DEM cell can be higher than a launch on a slope).
+  const launchAlt = Math.max(task[0]!.altitude ?? launch.elev, launch.elev);
   nodes.push({ ...launch, top: launchAlt, net: 0, eff: 0 });
   // Targets: turnpoints then goal; target k is node T + 1 + k.
   const targets = task.slice(1);
@@ -301,55 +304,68 @@ export function planRoute(input: PlanInput): PlanResult {
     return (dist(nodes[u]!, nodes[tgt(k)]!) + rem[k]!) / vgMax;
   };
 
+  const neighbours = (
+    state: number,
+    penalty: Map<number, number>,
+    edge: (next: number, cost: number, payload: Edge) => void,
+  ) => {
+    const u = Math.floor(state / L);
+    const k = state % L;
+    const un = nodes[u]!;
+    const top = un.top;
+    // `via` is a turnpoint flown through on the way (−1 for none).
+    const tryEdge = (via: number, to: number, next: number) => {
+      const last = nodes[to]!;
+      // Cheap reach pre-filter before sampling terrain.
+      const d = via < 0 ? dist(un, last) : dist(un, nodes[via]!) + dist(nodes[via]!, last);
+      if (d > (top - last.elev) * maxRatio) return;
+      const ids = via < 0 ? [u, to] : [u, via, to];
+      const ev = evalPath(ids);
+      if (!ev) return;
+      const dep = Math.min(top, ev.cap);
+      if (dep < ev.required) return;
+      let cost = ev.time;
+      if (to < T) {
+        const arrival = dep - ev.loss;
+        cost += Math.max(0, last.top - arrival) / last.eff;
+        cost += penalty.get(to) ?? 0;
+      }
+      edge(next, cost, { ids, ev, dep });
+    };
+    const target = tgt(k);
+    if (k === L - 1) {
+      tryEdge(-1, target, GOAL);
+    } else if (k + 1 === L - 1) {
+      tryEdge(target, GOAL_NODE, GOAL);
+    }
+    for (let v = 0; v < T; v++) {
+      if (v === u) continue;
+      tryEdge(-1, v, v * L + k);
+      if (k < L - 1) tryEdge(target, v, v * L + k + 1);
+    }
+  };
+
   const search = (penalty: Map<number, number>) =>
     aStar<Edge>({
       start: LAUNCH * L,
       isGoal: (s) => s === GOAL,
       heuristic,
       maxExpansions: cfg.maxExpansions,
-      neighbours: (state, edge) => {
-        const u = Math.floor(state / L);
-        const k = state % L;
-        const un = nodes[u]!;
-        const top = un.top;
-        // `via` is a turnpoint flown through on the way (−1 for none).
-        const tryEdge = (via: number, to: number, next: number) => {
-          const last = nodes[to]!;
-          // Cheap reach pre-filter before sampling terrain.
-          const d = via < 0 ? dist(un, last) : dist(un, nodes[via]!) + dist(nodes[via]!, last);
-          if (d > (top - last.elev) * maxRatio) return;
-          const ids = via < 0 ? [u, to] : [u, via, to];
-          const ev = evalPath(ids);
-          if (!ev) return;
-          const dep = Math.min(top, ev.cap);
-          if (dep < ev.required) return;
-          let cost = ev.time;
-          if (to < T) {
-            const arrival = dep - ev.loss;
-            cost += Math.max(0, last.top - arrival) / last.eff;
-            cost += penalty.get(to) ?? 0;
-          }
-          edge(next, cost, { ids, ev, dep });
-        };
-        const target = tgt(k);
-        if (k === L - 1) {
-          tryEdge(-1, target, GOAL);
-        } else if (k + 1 === L - 1) {
-          tryEdge(target, GOAL_NODE, GOAL);
-        }
-        for (let v = 0; v < T; v++) {
-          if (v === u) continue;
-          tryEdge(-1, v, v * L + k);
-          if (k < L - 1) tryEdge(target, v, v * L + k + 1);
-        }
-      },
+      neighbours: (state, edge) => neighbours(state, penalty, edge),
     });
 
   const build = (edges: Edge[]): PlannedRoute =>
     buildRoute(edges, nodes, T, LAUNCH, GOAL_NODE, launchAlt, task, targets.length);
 
   const first = search(new Map());
-  if (!first) return failed('noRoute', { usableThermals: T });
+  if (!first) {
+    let fromLaunch = 0;
+    neighbours(LAUNCH * L, new Map(), () => fromLaunch++);
+    return failed('noRoute', {
+      usableThermals: T,
+      noRouteReason: fromLaunch === 0 ? 'launch' : 'gap',
+    });
+  }
   const best = build(first.payloads);
   let expansions = first.expansions;
   const alternatives: PlannedRoute[] = [];

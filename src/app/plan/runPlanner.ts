@@ -122,7 +122,8 @@ export function runPlanner(settings: PlanSettings, data: PlannerData): PlanOutco
     config: DEFAULT_SCORE_CONFIG,
   });
   const field = computeThermalField(ctx, terrain);
-  const thermals = clusterThermals(field, cfg.thermal);
+  // The launch gets its own "house thermal" waypoint when the cells there qualify.
+  const thermals = clusterThermals(field, cfg.thermal, [pts[0]!], cfg.houseThermalM);
   const elevationAt = elevationSampler(terrain, (lat, lon) =>
     bilinear(forecast.grid, forecast.elevation, lat, lon),
   );

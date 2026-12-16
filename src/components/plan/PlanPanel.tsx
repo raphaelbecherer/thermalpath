@@ -84,7 +84,11 @@ export function PlanPanel() {
       </header>
       {/* Airspace and weather-risk warnings stay visible even when the panel is collapsed. */}
       {keyMissing && (
-        <p role="alert" className="mx-3 mt-2 rounded-lg bg-red-900/80 p-2 text-sm font-semibold">
+        <p
+          role="alert"
+          data-testid="plan-airspace-nokey"
+          className="mx-3 mt-2 rounded-lg bg-red-900/80 p-2 text-sm font-semibold"
+        >
           {t('plan.airspace.noKey')}
         </p>
       )}
@@ -294,3 +298,5 @@ export function PlanPanel() {
     </section>
   );
 }
+
+export default PlanPanel;

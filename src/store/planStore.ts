@@ -181,3 +181,8 @@ export const usePlanStore = create<PlanState>((set, get) => ({
     set({ saved, storageOk: storePlans(storage(), saved) });
   },
 }));
+
+// Exposed for the E2E test and debugging, like the map.
+if (typeof window !== 'undefined')
+  (window as unknown as { __thermalpathPlan?: typeof usePlanStore }).__thermalpathPlan =
+    usePlanStore;
