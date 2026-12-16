@@ -290,3 +290,31 @@ export const LOCAL_GPS: SynthOptions = {
     { kind: 'ground', seconds: 60 },
   ],
 };
+
+/**
+ * Fly-mode demo and E2E replay: ~25 min airborne from the start (2 s fixes, GPS-only) east of
+ * Feuerkogel, three thermals and glides, landing approach at the end.
+ */
+export const FLY_DEMO: SynthOptions = {
+  date: '2026-07-15',
+  startUtc: '11:00:00',
+  lat: 47.818,
+  lon: 13.73,
+  alt: 1750,
+  interval: 2,
+  wind: { speed: 3, fromDeg: 270 },
+  airspeed: 10,
+  seed: 11,
+  gpsOnly: true,
+  header: { site: 'Feuerkogel', pilot: 'Demo Pilot', glider: 'Synthetic EN-B', id: 'TP-DEMO' },
+  segments: [
+    { kind: 'glide', seconds: 90, heading: 90 },
+    { kind: 'thermal', climb: 2.2, gain: 600 },
+    { kind: 'glide', seconds: 240, heading: 60 },
+    { kind: 'thermal', climb: 1.6, gain: 400, dir: -1 },
+    { kind: 'glide', seconds: 300, heading: 120 },
+    { kind: 'thermal', climb: 2.5, gain: 700 },
+    { kind: 'glide', seconds: 400, heading: 200 },
+    { kind: 'glideTo', alt: 700, heading: 220 },
+  ],
+};
