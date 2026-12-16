@@ -26,6 +26,12 @@ test('launch sites: list with ratings, search and sort, best-window chart, map m
 
   // Markers are drawn from sites.json without any forecast request.
   await expect.poll(() => map(page).dots()).toBeGreaterThan(5);
+  // The view's supplementary loads (GFS BLH, then the ICON-EU comparison) finish after the
+  // status shows ICON-D2: wait for them so they are not counted as site requests.
+  await expect
+    .poll(() => requests.includes('gfs_seamless') && requests.includes('icon_eu'))
+    .toBe(true);
+  await page.waitForTimeout(300);
   const before = requests.length;
 
   await page.getByRole('button', { name: 'Launch sites' }).click();
