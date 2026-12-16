@@ -17,11 +17,38 @@ export const config = {
   },
   forecast: {
     openMeteoBaseUrl: 'https://api.open-meteo.com/v1/forecast',
+    /** DWD ICON-D2 (2 km, 48 h). */
     primaryModel: 'icon_d2',
+    /** DWD ICON-EU (7 km, 120 h): fills hours beyond ICON-D2's horizon and areas outside it. */
     fallbackModel: 'icon_eu',
-    /** Coarse request grid in degrees; interpolated client-side. */
-    gridStepDeg: 0.05,
+    /** ICON-D2 grid extent [w, s, e, n] (open-meteo Icon.swift: 43.18N/-3.94E, 1215×746 @ 0.02°). */
+    primaryDomain: [-3.94, 43.18, 20.34, 58.08],
+    /**
+     * Coarse request grids in degrees, finest first. The finest one whose point count fits
+     * maxGridPoints is used; values are bilinearly interpolated client-side.
+     */
+    gridSteps: [0.05, 0.1, 0.15, 0.2, 0.25, 0.5],
+    /**
+     * Rate limits: Open-Meteo's free tier allows 600 calls/min and 10 000/day, and every
+     * location in a multi-location request counts (×2 for our 20 variables). Keep grids small.
+     */
+    maxGridPoints: 150,
+    maxLocationsPerRequest: 50,
+    requestDelayMs: 1000,
+    /** Each location's own local time zone; all slider hours are local. */
+    timezone: 'auto',
     cacheTtlMs: 60 * 60 * 1000,
+    cacheDbName: 'thermalpath-forecast',
+    cacheStoreName: 'grids',
+    /** Slider: today + 2 days, 08:00–19:00 local (SPEC §5). */
+    extraDays: 2,
+    firstHour: 8,
+    lastHour: 19,
+    /** Map overlay rendering. */
+    rasterSize: 256,
+    maxWindArrows: 220,
+    /** Minimum zoom for loading forecasts (wider views exceed the rate-limit budget). */
+    minZoom: 6.5,
   },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',
