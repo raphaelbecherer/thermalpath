@@ -10,21 +10,21 @@ thermal hotspots, terrain and sun exposure into one map, and suggests where to f
 
 ## Status
 
-| Milestone                                                                 | Status |
-| ------------------------------------------------------------------------- | ------ |
-| 1. Setup: Vite/React/TS, Tailwind, MapLibre base map, GitHub Pages deploy | ✅     |
-| 2. Forecast layer (Open-Meteo, caching, time slider, wind/cloud/BLH)      | ✅     |
-| 3. Scoring: terrain + sun factor, thermal score heatmap, info card        | ✅     |
-| 4. Sites & best window (+ KK7 hotspots, airspace layer)                   | ✅     |
-| 5. Plan mode: polar, A\* route, airspace check, XCTrack/GPX export        | ✅     |
-| 6. Learn mode                                                             | ⏳     |
-| 7. PWA                                                                    | ⏳     |
-| 8. Fly mode + OGN relay                                                   | later  |
+| Milestone                                                                   | Status |
+| --------------------------------------------------------------------------- | ------ |
+| 1. Setup: Vite/React/TS, Tailwind, MapLibre base map, GitHub Pages deploy   | ✅     |
+| 2. Forecast layer (Open-Meteo, caching, time slider, wind/cloud/BLH)        | ✅     |
+| 3. Scoring: terrain + sun factor, thermal score heatmap, info card          | ✅     |
+| 4. Sites & best window (+ KK7 hotspots, airspace layer)                     | ✅     |
+| 5. Plan mode: polar, A\* route, airspace check, XCTrack/GPX export          | ✅     |
+| 6. Learn mode: IGC upload, thermal detection, forecast comparison, hotspots | ✅     |
+| 7. PWA                                                                      | ⏳     |
+| 8. Fly mode + OGN relay                                                     | later  |
 
 What's in Milestone 1:
 
 - A MapLibre map centred on Upper Austria / Salzkammergut (OpenFreeMap base map), with a 3D terrain toggle (AWS Terrarium tiles).
-- Bottom tab bar: Map · Plan · Learn · Fly. Plan, Learn and Fly are placeholders for now.
+- Bottom tab bar: Map · Plan · Learn · Fly. (Plan and Learn arrived in Milestones 5 and 6; Fly is still a placeholder.)
 - The disclaimer is always shown, and an About dialog lists the data source attributions.
 - English and German UI (react-i18next).
 
@@ -74,7 +74,8 @@ convective cloud base 125 m × (T − Td) and the score to an estimated BLH (bel
     heuristic, not physics, and lowers the confidence by 10 %.
   - **terrain** = 0.5 + 0.5 · sun factor. **hotspotB** = 0.6 + 0.4 · hotspot. The hotspot input is a
     `HotspotProvider` interface (value and data density per point); until the KK7 / IGC hotspot layers exist it
-    returns no data and hotspot = 0.5, so **scores currently top out at 80**.
+    returns no data and hotspot = 0.5, so **scores currently top out at 80**. _(Changed in Milestone 6: the
+    hotspot factor is now relative to the no-data default, so scores reach 100; see "Score scale" below.)_
   - **Wind penalty:** none up to 25 km/h at 850 hPa, linear to 0 at 45 km/h.
   - **Overdevelopment risk** (0..1): CAPE from 500 to 1500 J/kg, reduced when CIN is strong (> 25, fully capped
     at 100 J/kg; missing CIN counts as uncapped), at least 0.5 with lifted index ≤ −4, and lower (×0.7) unless
@@ -157,8 +158,8 @@ How a site is scored:
 ### Rest of Phase 1
 
 - **KK7 hotspots** layer toggle (off by default): KK7's thermal hotspot raster tiles
-  (`thermals_all_all`) at 65 % opacity. The scoring still uses hotspot = 0.5; reading the KK7 tile
-  intensity into the score is left for the hotspot work in Milestone 6. **Not verified:** thermal.kk7.ch was
+  (`thermals_all_all`) at 65 % opacity. Since Milestone 6 the tile intensity is also read into the
+  score while the layer is on (see Milestone 6). **Not verified:** thermal.kk7.ch was
   not reachable from the build environment, so the tile URL template (XYZ, `?src=` parameter) and the licence
   (CC BY-NC-SA 4.0, attribution to thermal.kk7.ch) are from memory. Please check them on thermal.kk7.ch. If
   tile use turns out not to be allowed, drop the layer (`config.hotspots`).
@@ -210,8 +211,8 @@ How the planner works (`src/lib/routing/`, pure functions, unit-tested):
 - **Thermal waypoints** (`thermals.ts`): the score model is evaluated on every ~500 m terrain
   cell (score, confidence, climb, ceiling). Cells scoring **≥ 25** are clustered greedily (the
   strongest first; within 1.5 km of a waypoint seed they join it; at most 800 waypoints). The
-  threshold is 25 because, without hotspot data, scores top out at 80 and an average 2 m/s day
-  scores ~35. The launch gets its own "house thermal" waypoint when a qualifying cell is within
+  threshold was 25 because, without hotspot data, scores topped out at 80 and an average 2 m/s day
+  scored ~35. _(Milestone 6: on the new relative scale the threshold is **30**, see "Score scale".)_ The launch gets its own "house thermal" waypoint when a qualifying cell is within
   600 m.
 - **Net climb** = climb estimate × 0.8 − (glider min sink − 1.1 m/s); thermals under 0.5 m/s are
   ignored. A thermal's top is its usable ceiling − 100 m, and below any restricted-airspace floor
@@ -260,13 +261,136 @@ Design decisions and limitations (made autonomously, revisit as needed):
 
 - No ridge or wave lift, no thermal drift with the wind, no changing forecast during the flight,
   no final-glide MacCready optimisation; thermal climbs go to the top of each thermal.
-- Thermals are as good as the score model: the hotspot input is still the neutral default, so
-  thermal positions follow sun, terrain and the forecast, not historical climbs.
+- Thermals are as good as the score model. Since Milestone 6 your own uploaded flights (and KK7,
+  while its layer is on) shift the score; without that data thermal positions follow sun,
+  terrain and the forecast only.
 - Turnpoint cylinders are flown to their centre (slightly conservative).
 - Airspace vertical limits use OpenAIP's limits as parsed; AGL floors are treated as touching the
   ground. Without an OpenAIP key nothing is checked, and the UI says so.
 - The plan panel and Turf are loaded lazily with the Plan tab; the main bundle stays ~117 kB
   gzip.
+
+### Milestone 6: learn mode
+
+The **Learn** tab keeps the map and adds a panel (left on wide screens, a bottom sheet on phones).
+Weather-risk warnings stay visible on top.
+
+- **Upload** an IGC file with the file picker or by dropping it on the panel or the map. A 3 h
+  flight at 1 s parses and is analysed in ~25–30 ms in the browser (E2E) and ~10 ms in the unit test
+  (limit 2 s). Files that are not IGC, have no fixes or no date are reported.
+- **Track** on the map, coloured by climb rate (dark blue −3 m/s … grey 0 … red +3 m/s), the
+  detected thermals as markers (grey = weak), stats (takeoff/landing time, duration, track and
+  straight distance, max distance from takeoff, max altitude, total climb, best climb and worst
+  sink, average climb in thermals, time in thermals, glide ratio while gliding) and a **thermal
+  list** (time, average climb, height gained, duration, forecast score there). Tapping a thermal
+  (in the list or on the map) flies the map to it and sets the forecast hour to that thermal's.
+- **Forecast comparison** for the flight's day: the thermal score heatmap for the flight's hour
+  (hour selector), the **planner's suggested route** for the same task (takeoff → landing, or
+  takeoff → farthest point → landing when the flight returned near its takeoff), **missed thermals
+  within glide range** (tap to show) and **time lost in weak climbs**, plus how many of your
+  thermals were in forecast thermal areas and the measured / forecast climb ratio (a calibration
+  hint for the score model).
+- **Personal hotspots**: every uploaded flight's thermals and a coarse trace of the track (a point
+  every 500 m) are stored locally in IndexedDB (`thermalpath-learn`); nothing is uploaded. They
+  build a personal hotspot grid that feeds the score's hotspot input everywhere (heatmap, info
+  card, launch-site ratings, Plan mode). A **My hotspots** layer toggle (Map tab layers and Learn
+  panel) shows it; **Clear my hotspot data** (with confirmation) deletes it.
+
+How it works (all pure functions with unit tests):
+
+- **IGC parser** (`src/lib/igc/parser.ts`): a small typed parser instead of the `igc-parser`
+  package (no dependency, no `any`, only what we need). A record (logger), H records (date in
+  both `HFDTE` forms, pilot, glider type and id, site), B records (time, position, validity,
+  pressure and GNSS altitude). Times roll over past midnight UTC; duplicate or broken fixes are
+  skipped with a warning. The analysis uses the pressure altitude when ≥ 90 % of the fixes have
+  one, else GPS.
+- **Analysis** (`analysis.ts`, thresholds in `DEFAULT_ANALYSIS_CONFIG`): vario and ground speed
+  over a centred 10 s window, **turn rate** as the net heading change over a centred 20 s window
+  (so S-turns cancel out). **Circling** = |turn rate| ≥ 6 °/s; circling runs ≥ 40 s, merged
+  across gaps ≤ 20 s. A **thermal** is a circling run with a positive climb (≥ 0.3 m/s average and
+  ≥ 50 m gain), **trimmed** to the part from its lowest point to its top, so searching circles in
+  sink before or after it don't dilute the climb. Position = mean of the circles (drifted centre);
+  the circling entry is kept as well (closer to the trigger). Takeoff and landing = first / last
+  moment of ≥ 20 s at ≥ 4 m/s ground speed. Tested against synthetic IGC fixtures with known
+  thermals (`tests/fixtures/igc/`, see its README): every thermal found, nothing else (searching
+  circles, S-turns, straight climbs), climb within 0.25 m/s, entry/exit within 20 s.
+- **Comparison** (`src/lib/learn/compare.ts`, `DEFAULT_COMPARE_CONFIG`):
+  - The forecast thermal waypoints are computed for **every flight hour** (same score model and
+    clustering as Plan mode); the track is checked every 30 s while gliding against the waypoints
+    of that hour.
+  - **Missed thermal** = forecast waypoint with score ≥ 45, within **safe glide** (the polar's
+    best glide × 0.8 for wind and speed-to-fly, arriving ≥ 300 m above the terrain at the
+    waypoint) at some moment, and no thermal of yours within 1.5 km. Listed by score, one per
+    2 km, at most 10, with when it was in reach, how far, and the arrival height.
+  - **Weak climb** = a thermal below 60 % of your **reference climb** (mean of your best third of
+    thermals). **Time lost** = time in it − height gained / reference climb.
+  - **Suggested route**: the Plan-mode planner (A\*, polar from the Plan tab, 300 m glide margin)
+    with the forecast of the takeoff hour. **It is not checked against airspace** (post-flight
+    comparison) and the panel says so. The flight's own thermals are left out of the hotspot
+    input for the whole comparison, so the forecast is not "helped" by the flight it is compared
+    with.
+- **Forecast for the flight's day** (`src/lib/learn/archive.ts`, `src/store/learnStore.ts`):
+  dates up to 85 days back use the normal endpoint (`api.open-meteo.com` also serves past days,
+  about three months; verified from the build environment); older dates use Open-Meteo's
+  **historical forecast API** (`historical-forecast-api.open-meteo.com`, ICON-D2/EU, from 2022).
+  The same grid batching, model fallback, GFS boundary-layer supplement and ICON-EU comparison as
+  the Map tab apply (≈ 4–6 requests per flight). Past days are cached for **7 days** in a separate
+  IndexedDB database (`thermalpath-archive`): an archived forecast does not change, so the 1 h TTL
+  of live forecasts would only waste requests. Flights in the future, before 2022 or in an area too
+  large for the request budget get a message instead, and the analysis still works offline.
+  **Not verified:** the historical-forecast host was blocked by the build environment's network
+  policy, so only its documented interface (identical to `/v1/forecast` with
+  `start_date`/`end_date`) was used; the E2E test mocks it. While the Learn tab is open the map
+  does not load today's forecast for the view.
+- **Personal hotspot grid** (`src/lib/hotspots/personal.ts`, `DEFAULT_HOTSPOT_CONFIG`): a sparse
+  ~250 m kernel-density grid. Each thermal adds a Gaussian (σ 600 m) weighted by its climb
+  (climb / 1.5 m/s, clamped 0.4–1.5) → K; the stored track adds a Gaussian (σ 1 km) normalised so
+  one pass ≈ 1 → C. Then H = 1 − e^(−K/1.5) (one thermal ≈ 0.5, three ≈ 0.86),
+  c = 1 − e^(−C/2), and
+  **hotspot = 0.5 + 0.5·H − 0.2·c·(1 − H)** (0..1), **density = max(H, c)** (feeds the
+  confidence). A thermal raises the value above the neutral 0.5; a place you often flew over
+  without finding lift drops it to at most 0.3; where you never flew there is **no data** and the
+  score uses the neutral default. Building the grid takes a few ms per flight.
+- **KK7 in the score** (`src/lib/hotspots/kk7.ts`): while the KK7 layer is on, the tiles of the
+  view (zoom 10, ≤ 16 tiles) are fetched, decoded and read as intensities. KK7's palette is not
+  documented; the hue is mapped from blue (0.2) to red (1), scaled by opacity. KK7 marks only
+  places where thermals were recorded, so a marked pixel never lowers the score:
+  hotspot = 0.5 + 0.5·intensity, density 0.6. **Reading pixels needs CORS headers on the tiles**;
+  if thermal.kk7.ch does not send them, the layer still displays and the score silently ignores
+  KK7 (not verifiable from the build environment). Where both exist, personal and KK7 values are
+  averaged weighted by their densities.
+
+#### Score scale (the former 80 cap) and the Plan threshold
+
+Until now `hotspotB = 0.6 + 0.4 · hotspot` with hotspot = 0.5 everywhere, so every score was
+multiplied by 0.8 and **topped out at 80**, and the Plan threshold (25) and the best-window minimum
+(20) were tuned to that. With hotspot data some cells would now gain up to +25 % and others lose,
+on a scale whose "neutral" was 80 % of the maximum. That made the heatmap colours, the threshold
+and the scores of cells with and without data hard to compare. Decision:
+
+- The hotspot factor is **relative to the no-data default**: `hotspotB / hotspotB(0.5)` = 0.75
+  (hotspot 0) … **1 (no data or neutral)** … 1.25 (hotspot 1), and the score is clamped to 100.
+  Without hotspot data scores now reach 100 (all old scores × 1.25); with data a cell moves at most
+  ±25 % from its forecast-only score. Set `hotspot.relative: false` in `DEFAULT_SCORE_CONFIG` for
+  the literal SPEC form.
+- The **Plan threshold is 30** (the old 25 × 1.25 ≈ 31, rounded down to stay a little more
+  permissive) and the **best-window minimum 25** (20 × 1.25). Because the threshold is applied to
+  the hotspot-adjusted score, it adapts by itself once hotspot data exists: a known house thermal
+  (hotspot ≈ 1) qualifies when the forecast alone gives ≥ 24, a place you often flew over without
+  lift needs ≥ ~37, and areas without data behave exactly as before.
+- The confidence now uses the hotspot density where there is data (it counted 0.5 before).
+
+Design decisions and limitations (made autonomously, revisit as needed):
+
+- Thermal detection is circling-based by design (SPEC); straight-line lift (ridge, convergence,
+  dolphin flight) is not a thermal. Weak circling climbs below 0.3 m/s are not counted.
+- Missed thermals use still-air glide with a 0.8 safety factor, not the actual wind along the
+  line; they are forecast candidates, not proof that lift was there.
+- The comparison uses the forecast grid that the flight area needs (0.05°–0.1° for a typical
+  XC), terrain from AWS tiles, and the polar selected in the Plan tab (EN-B by default).
+- The personal hotspot grid is rebuilt in memory from the stored flights at start-up; at around
+  a hundred flights this still takes well under a second.
+- The suggested route uses one forecast hour (the takeoff hour), like Plan mode.
 
 ## Development
 

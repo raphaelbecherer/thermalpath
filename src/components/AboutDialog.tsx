@@ -15,6 +15,11 @@ const SOURCES = [
     note: 'Elevation data',
   },
   { name: 'Open-Meteo', url: 'https://open-meteo.com', note: 'Weather forecast API (CC BY 4.0)' },
+  {
+    name: 'Open-Meteo Historical Forecast API',
+    url: 'https://open-meteo.com/en/docs/historical-forecast-api',
+    note: 'Archived forecasts for uploaded flights in Learn mode (CC BY 4.0)',
+  },
   { name: 'DWD ICON', url: 'https://www.dwd.de', note: 'Weather model data' },
   {
     name: 'NOAA GFS',
@@ -31,7 +36,7 @@ const SOURCES = [
   {
     name: 'KK7 thermal maps (Michael von Känel)',
     url: 'https://thermal.kk7.ch',
-    note: 'Historical thermal hotspots (CC BY-NC-SA 4.0)',
+    note: 'Historical thermal hotspots; also read into the thermal score while the layer is on (CC BY-NC-SA 4.0)',
   },
   {
     name: 'Launch sites',

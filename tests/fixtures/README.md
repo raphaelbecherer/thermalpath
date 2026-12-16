@@ -41,3 +41,22 @@ Sample outputs of the XCTrack task (format version 1) and GPX writers for a synt
 near Gmunden (`tests/unit/export.test.ts`, which compares the writers' output with these files;
 regenerate with `npx vitest -u tests/unit/export.test.ts`). They are meant for checking the
 import in XCTrack and GPX viewers by hand.
+
+## `igc/` — synthetic IGC flights
+
+No real flights were available, so the IGC fixtures are **generated** by a deterministic flight
+model (`tests/unit/helpers/igcSynth.ts`): a paraglider at constant airspeed in a constant wind,
+flying a list of segments (ground, glide, thermal circles with a known climb and height gain,
+circling in sink, S-turns, a straight-line climb), with small position and altitude noise. The
+files are valid IGC (A, H and B records, `HFDTEDATE:DDMMYY,NN`, a G record) and are checked by
+`tests/unit/igc.test.ts` with `toMatchFileSnapshot`: change the model and run `npx vitest -u` to
+regenerate them.
+
+- `xc-3h-feuerkogel.igc`: 2026-07-15, 1 s fixes, baro + GPS altitudes, ~3 h 03 min from
+  Feuerkogel (5 min on the ground before takeoff, 3 min after landing), 11 thermals between
+  0.6 and 3.0 m/s (three weak ones), plus searching circles in sink, S-turns and a straight
+  climb that must not be counted as thermals.
+- `local-gps-only.igc`: 2026-06-02, 2 s fixes, GPS-only logger (pressure altitude `00000`),
+  40 min from Gmundnerberg with two thermals.
+- `thermals-truth.json`: the ground truth (entry/exit time, climb, gain, position) of every
+  thermal in both files.
