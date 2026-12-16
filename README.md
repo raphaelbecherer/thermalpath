@@ -18,7 +18,7 @@ thermal hotspots, terrain and sun exposure into one map, and suggests where to f
 | 4. Sites & best window (+ KK7 hotspots, airspace layer)                     | ✅     |
 | 5. Plan mode: polar, A\* route, airspace check, XCTrack/GPX export          | ✅     |
 | 6. Learn mode: IGC upload, thermal detection, forecast comparison, hotspots | ✅     |
-| 7. PWA                                                                      | ⏳     |
+| 7. PWA: offline caching, installable                                        | ✅     |
 | 8. Fly mode + OGN relay                                                     | later  |
 
 What's in Milestone 1:
@@ -392,6 +392,77 @@ Design decisions and limitations (made autonomously, revisit as needed):
   a hundred flights this still takes well under a second.
 - The suggested route uses one forecast hour (the takeoff hour), like Plan mode.
 
+### Milestone 7: PWA (offline, installable)
+
+- **Installable PWA** via `vite-plugin-pwa` (`generateSW`). The web app manifest is generated
+  from `src/config.ts` (`config.pwa`) by `src/pwa/workbox.ts`; `id`, `scope` and `start_url` follow
+  the deploy base (`/thermalpath/`, or `VITE_BASE`). Icons (192, 512, maskable 512, Apple touch
+  180, favicon.ico) are generated from `public/favicon.svg` with `npm run icons`
+  (`@vite-pwa/assets-generator`, config in `pwa-assets.config.ts`) and **committed**, so the
+  build and CI do not need `sharp`.
+- **App shell precached**: every built JS/CSS/HTML/icon file, including the lazily loaded MapLibre,
+  Plan and Learn chunks, the MapLibre worker and `data/sites.json`. Navigations fall back to
+  `index.html` offline.
+- **Runtime caching** (rules in `src/pwa/workbox.ts`, limits in `config.pwa.caches`):
+
+  | Resource                      | Strategy                         | Limit               |
+  | ----------------------------- | -------------------------------- | ------------------- |
+  | OpenFreeMap style + TileJSON  | NetworkFirst (4 s timeout)       | 30 entries, 30 days |
+  | OpenFreeMap vector tiles      | CacheFirst                       | 4000, 30 days       |
+  | OpenFreeMap glyphs            | CacheFirst                       | 200, 365 days       |
+  | OpenFreeMap sprites           | StaleWhileRevalidate             | 20, 30 days         |
+  | Terrarium terrain tiles (AWS) | CacheFirst                       | 3000, 60 days       |
+  | KK7 hotspot tiles             | CacheFirst                       | 1000, 60 days       |
+  | Open-Meteo                    | not cached by the SW (IndexedDB) | –                   |
+  | OpenAIP                       | **never** cached by the SW       | –                   |
+
+  Only CORS `200` responses are cached (opaque responses would cost ~7 MB of quota each), and
+  every cache purges itself on quota errors. The style/TileJSON are network-first because the
+  TileJSON names the current, versioned tile set.
+
+- **OpenAIP key never stored**: the airspace request URL carries the API key, so the service worker
+  does not touch it. Instead the app keeps the **parsed** airspace GeoJSON in IndexedDB
+  (`thermalpath-airspace`) keyed only by the snapped bbox: fresh for 24 h, and a copy up to 30 days
+  old is shown when OpenAIP cannot be reached, labelled "saved copy: offline, may be outdated".
+  Without a key the layer still degrades as before (notice shown, routes marked unchecked).
+- **Last forecast offline, never shown as current**: expired forecasts (TTL still 1 h) are now kept
+  in IndexedDB for 48 h. When the device is offline, or Open-Meteo fails (e.g. the daily rate
+  limit), the loaders fall back to the saved copy (`ForecastCache.getOrFetch`) and report its fetch
+  time (`staleSince`). If the view moved, the last fetched forecast of the same day is used. A
+  non-dismissible banner then says **"Offline: forecast from 14:05"** (or "Forecast service
+  unreachable"), and for a saved copy older than the TTL "fetched N hours ago — NOT current",
+  and the status line reads "saved copy". The **confidence is scaled down by age**
+  (`DEFAULT_SCORE_CONFIG.confidence.stale`: × 1 up to 1 h, linearly to × 0.4 at 24 h) in the
+  heatmap, info card, site ratings and the route planner. Back online, the forecast and site
+  ratings reload automatically. Weather-risk and airspace warnings are unaffected and stay visible.
+- **Save area offline** (site detail in the Sites panel): stores the base map (style, TileJSON,
+  vector tiles z6–14, sprites, Latin glyph ranges), Terrarium terrain (z6–13) and, if the KK7 layer
+  is on, KK7 tiles (z8–12) within 15 km of the launch into the same runtime caches. The tile list
+  comes from pure helpers in `src/lib/offline/tiles.ts`; `planTiles` keeps it within **1500 tiles**
+  by dropping the highest zoom levels first (a 15 km area at these zooms needs ~800 tiles,
+  roughly 20–40 MB, so the limit only matters if the settings are raised). Already cached tiles
+  are skipped; the app asks for persistent storage. Forecasts are not part of this; they are saved as you view them.
+- **Update flow**: `registerType: 'prompt'`. When a new version is waiting, a "A new version of
+  ThermalPath is available — Reload / Later" prompt appears; the app also checks for updates hourly.
+  On first install a short "ready to work offline" note is shown.
+- **Install**: on browsers with `beforeinstallprompt` (Chrome, Edge, Android) an "Install" prompt
+  appears; on iPhone/iPad Safari a hint explains Share → "Add to Home Screen" (dismissible, once).
+
+Design decisions and limitations (made autonomously, revisit as needed):
+
+- `generateSW` over `injectManifest`: every rule is declarative, and "Save area offline" writes
+  straight into the same named caches from the page, so no custom worker code is needed. Tiles
+  saved this way are not counted by Workbox's expiration until they are first served, so the entry
+  limits are soft for saved areas.
+- The E2E suite runs with `serviceWorkers: 'block'` (Playwright's `page.route` mocks don't see
+  requests a service worker makes); `tests/e2e/pwa.spec.ts` turns it on and mocks on the browser
+  context. It checks registration and scope, the manifest and its icons, the app shell offline
+  (`context.setOffline`), the fresh-cache offline banner, an aged (stale) forecast with "NOT
+  current", lazy chunks offline, and recovery when back online.
+- Saved forecasts are only kept for 48 h: older weather is not worth showing, even marked.
+- The service worker only exists in production builds (`npm run build && npm run preview`), not
+  in `npm run dev`.
+
 ## Development
 
 ```bash
@@ -401,6 +472,7 @@ npm test           # unit tests
 npm run test:e2e   # Playwright E2E (Open-Meteo is mocked from tests/fixtures)
 npm run lint
 npm run build
+npm run icons      # regenerate PWA icons from public/favicon.svg (output is committed)
 ```
 
 Copy `.env.example` to `.env` and set `VITE_OPENAIP_KEY` to enable the airspace layer and the
@@ -417,4 +489,4 @@ For a first deploy:
 
 ## Tech stack
 
-Vite · React · TypeScript · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · OpenAIP · KK7 · suncalc · Turf · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.
+Vite · React · TypeScript · vite-plugin-pwa (Workbox) · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · OpenAIP · KK7 · suncalc · Turf · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.
