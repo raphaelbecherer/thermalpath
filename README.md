@@ -15,7 +15,7 @@ thermal hotspots, terrain and sun exposure into one map, and suggests where to f
 | 1. Setup: Vite/React/TS, Tailwind, MapLibre base map, GitHub Pages deploy | ✅     |
 | 2. Forecast layer (Open-Meteo, caching, time slider, wind/cloud/BLH)      | ✅     |
 | 3. Scoring: terrain + sun factor, thermal score heatmap, info card        | ✅     |
-| 4. Sites & best window                                                    | ⏳     |
+| 4. Sites & best window (+ KK7 hotspots, airspace layer)                   | ✅     |
 | 5. Plan mode                                                              | ⏳     |
 | 6. Learn mode                                                             | ⏳     |
 | 7. PWA                                                                    | ⏳     |
@@ -110,7 +110,70 @@ Design decisions (made autonomously, revisit as needed):
   degree across a view), using the location's UTC offset from Open-Meteo.
 - The supplementary GFS and ICON-EU requests are cached in IndexedDB like the main forecast and never fail the
   load. They add one or two small requests per area and day.
-- No API key is needed for this milestone. (OpenAIP still waits for the airspace milestone.)
+- No API key is needed for this milestone.
+
+### Milestone 4: launch sites and best window
+
+- **Launch sites** (`public/data/sites.json`, 14 sites): Gmundnerberg, Grünberg, Feuerkogel, Katrin,
+  Krippenstein, Schafberg, Zwölferhorn, Loser, Kasberg, Wurbauerkogel, Hochficht, Gaisberg, Stoderzinken
+  and Planai. Each has id, name, region, lat/lon, launch elevation, usable wind directions (16-point compass,
+  where the wind blows from), a short note in English and German, and optionally slope and aspect. The
+  type is `SitesFile` in `src/lib/sites/types.ts`; `parseSites` validates it, and a unit test checks the
+  shipped file. **Coordinates, elevations and wind directions are approximate.** They come from general
+  public knowledge, not from an official site database or a site visit, and the file and the UI say so.
+  Please check and correct them against the local clubs' site guides (DHV / ÖAeC data were not
+  accessible from the build environment).
+- **Map markers** for every site (24 px touch radius), coloured by the day's best launchable score. Tapping
+  one opens its chart instead of the point info card.
+- **Site list** ("Launch sites" button): search (ignores case and accents: "zwolf" finds Zwölferhorn), sort
+  by rating, name or elevation, 64 px rows. Each row shows the day's rating: the best score among hours
+  when the surface wind fits the launch, and its hour, or "Wind does not fit the launch".
+- **Best-window chart**: one bar per hour 08:00–19:00 on a single 0–100 axis, coloured like the heatmap,
+  hatched and faded below 50 % confidence. Under each bar: the confidence (%) and an arrow for the surface
+  wind with a fit marker (✓ fits, ○ light, ! crosswind, ✕ wrong direction or too strong). The best window
+  is highlighted, with peak and mean confidence above the chart. Tapping an hour moves the map's time
+  slider there. A table view lists all hourly values. Weather-risk warnings for the site
+  (overdevelopment, precipitation, wind at 850 hPa, too strong at launch) are always shown.
+- **Pure functions with tests** (`src/lib/sites/`): `windFit`, `launchAspect`, `siteHourlyScores` (SPEC
+  §4.2 score per hour at the launch), `bestWindow`, `siteRating`, `filterAndSortSites`, `parseSites`.
+
+How a site is scored:
+
+- **Point forecasts.** All sites are fetched together, one multi-location request per model
+  (`loadPointForecasts` in `src/lib/forecast/points.ts`): ICON-D2 (ICON-EU fills missing hours), the GFS
+  boundary layer height and the ICON-EU comparison for the confidence. That is 3 requests per day, cached in
+  IndexedDB for 1 h. They are only made while the sites panel is open. Each site is a 1 × 1 forecast
+  grid, so the score code is the same as for the heatmap.
+- **Terrain at a launch**: the launch elevation, and a 25° slope facing the mean of the usable wind
+  directions (a launch faces into its wind) for the sun factor. The sun position is computed at the site.
+  A site can override both with `slope` / `aspect`.
+- **Wind fit** (surface wind, `config.sites.windFit`): below 5 km/h counts as light (fine from any launch),
+  above 25 km/h is too strong, within ±22.5° of a listed direction fits, up to 30° beyond that is
+  crosswind, anything else is the wrong direction.
+- **Best window** (`config.sites.bestWindow`): only hours whose wind fits (or is light) count. The best
+  launchable hour must reach 20. The window is the run of consecutive such hours scoring ≥ 75 % of that
+  peak with the highest total (ties go to the earlier run).
+
+### Rest of Phase 1
+
+- **KK7 hotspots** layer toggle (off by default): KK7's thermal hotspot raster tiles
+  (`thermals_all_all`) at 65 % opacity. The scoring still uses hotspot = 0.5; reading the KK7 tile
+  intensity into the score is left for the hotspot work in Milestone 6. **Not verified:** thermal.kk7.ch was
+  not reachable from the build environment, so the tile URL template (XYZ, `?src=` parameter) and the licence
+  (CC BY-NC-SA 4.0, attribution to thermal.kk7.ch) are from memory. Please check them on thermal.kk7.ch. If
+  tile use turns out not to be allowed, drop the layer (`config.hotspots`).
+- **Airspace** layer toggle (on by default): OpenAIP airspaces for the view (snapped to 0.5°, cached in
+  memory), red for restricted, danger, prohibited, CTR, TMA and similar, blue for the rest, with labels
+  for name, class and limits. **It needs `VITE_OPENAIP_KEY`.** Without a key the forecast panel always
+  shows "Airspace layer unavailable … check official airspace charts", even when the toggle is off. The
+  OpenAIP response parsing (`src/lib/airspace/`) follows OpenAIP's documented enums but was only tested
+  against a hand-written fixture, since no key was available. The key is sent as the `apiKey` query
+  parameter to avoid a CORS preflight.
+- **Load time:** an E2E test throttles the network to 4G (9 Mbit/s, 60 ms) and checks that the map is ready
+  in < 3 s (about 1.1 s locally, uncompressed). The main bundle is ~115 kB gzip; MapLibre (~310 kB gzip)
+  loads lazily.
+
+With this, every Phase 1 feature in SPEC §5 is in place.
 
 ## Development
 
@@ -123,7 +186,7 @@ npm run lint
 npm run build
 ```
 
-Copy `.env.example` to `.env` and set `VITE_OPENAIP_KEY` once the airspace layer lands.
+Copy `.env.example` to `.env` and set `VITE_OPENAIP_KEY` to enable the airspace layer.
 
 ## Deployment
 
@@ -131,8 +194,8 @@ On every push to `main`, `.github/workflows/deploy.yml` lints, tests, builds and
 For a first deploy:
 
 1. Go to repo **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Optional: add a `VITE_OPENAIP_KEY` repository secret.
+2. Add a `VITE_OPENAIP_KEY` repository secret (free key from openaip.net) for the airspace layer.
 
 ## Tech stack
 
-Vite · React · TypeScript · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · suncalc · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.
+Vite · React · TypeScript · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · OpenAIP · KK7 · suncalc · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.
