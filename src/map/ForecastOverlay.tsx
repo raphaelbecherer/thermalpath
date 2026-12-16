@@ -48,13 +48,16 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const push = () => {
       // Learn tab: the map shows the flight's day; don't load today's forecast for the view.
-      if (useUiStore.getState().tab === 'learn') return;
+      // Fly tab: the map is hidden and the area around the pilot is loaded instead.
+      const tab = useUiStore.getState().tab;
+      if (tab === 'learn' || tab === 'fly') return;
       const v = viewOf(map);
       useForecastStore.getState().setView(v.bbox, v.zoom);
     };
-    // Catch up with the view when leaving the Learn tab.
+    // Catch up with the view when leaving the Learn or Fly tab.
     const unsub = useUiStore.subscribe((s, prev) => {
-      if (prev.tab === 'learn' && s.tab !== 'learn') push();
+      const away = (t: string) => t === 'learn' || t === 'fly';
+      if (away(prev.tab) && !away(s.tab)) push();
     });
     const onMoveEnd = () => {
       clearTimeout(timer);

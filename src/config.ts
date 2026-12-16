@@ -198,6 +198,47 @@ export const config = {
       glyphRanges: ['0-255', '256-511', '8192-8447'],
     },
   },
+  /** Fly mode (SPEC §5 Phase 4): in-flight next-thermal guidance. */
+  fly: {
+    /** Re-route from the current position this often (ms); battery saver: less often. */
+    rerouteMs: 30_000,
+    batteryRerouteMs: 90_000,
+    /** Battery saver polls the GPS instead of watching it (ms). Demo replay tick (ms). */
+    batteryGpsMs: 10_000,
+    demoTickMs: 1_000,
+    /** Forecast and terrain are loaded for this radius around the pilot (km)… */
+    areaRadiusKm: 15,
+    /** …and reloaded when the pilot gets this close to the edge (km). */
+    areaMarginKm: 5,
+    /**
+     * Subtracted from the GPS altitude for every glide calculation (m): browsers report height
+     * above the WGS84 ellipsoid (~+48 m in the Alps) or MSL depending on the device, and GPS
+     * altitude errors are tens of metres. The displayed altitude is the raw GPS value.
+     */
+    gpsAltSafetyM: 50,
+    /** GPS vario least-squares window (s); battery saver uses a longer one. */
+    varioWindowS: 10,
+    batteryVarioWindowS: 40,
+    /** "GPS lost" after this long without a fix (ms). */
+    gpsLostMs: 15_000,
+    /** A target closer than this (m) counts as reached: re-route at once. */
+    targetReachedM: 200,
+    /** Task turnpoints are reached inside this cylinder (m), as in the XCTrack export. */
+    cylinderM: 400,
+    /** Spoken cues: at most one per minIntervalMs, repeated every repeatMs. */
+    cues: { minIntervalMs: 15_000, repeatMs: 60_000 },
+    /** Radar view radius (km). */
+    radarKm: 5,
+    /**
+     * Live pilot data from the FastAPI OGN relay in /server (WebSocket). Not deployed by
+     * default: without VITE_RELAY_URL the Fly screen says "Live pilot data not configured".
+     */
+    relayUrl: import.meta.env?.VITE_RELAY_URL ?? '',
+    relayRadiusKm: 30,
+    /** Re-subscribe after moving this far (km); reconnect backoff (ms). */
+    relayResubscribeKm: 5,
+    relayRetryMs: [2_000, 5_000, 15_000, 30_000, 60_000],
+  },
   /**
    * Saved forecasts stay usable (clearly marked, reduced confidence) when offline. The
    * confidence reduction is DEFAULT_SCORE_CONFIG.confidence.stale.

@@ -30,7 +30,10 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
     expect(await screen.findByRole('heading', { name: 'Learn from a flight' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fly' }));
-    expect(screen.getByRole('heading', { name: 'Fly' })).toBeInTheDocument();
+    // Fly mode starts with the big disclaimer (once per session).
+    expect(
+      await screen.findByRole('heading', { name: /Before you fly/ }, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 
   it('opens the About dialog with data attributions', () => {

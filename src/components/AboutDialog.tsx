@@ -39,6 +39,11 @@ const SOURCES = [
     note: 'Historical thermal hotspots; also read into the thermal score while the layer is on (CC BY-NC-SA 4.0)',
   },
   {
+    name: 'Open Glider Network (OGN)',
+    url: 'https://www.glidernet.org',
+    note: 'Live nearby-pilot climbs in Fly mode via the ThermalPath relay, when configured. OGN data usage rules apply: aircraft with no-tracking or stealth flags are never shown.',
+  },
+  {
     name: 'Launch sites',
     url: 'https://github.com/raphaelbecherer/thermalpath/blob/main/public/data/sites.json',
     note: 'Hand-curated from public knowledge; approximate',

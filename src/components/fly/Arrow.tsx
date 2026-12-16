@@ -1,0 +1,31 @@
+/** The big arrow to the next target; rotation in degrees clockwise from straight up. */
+export function Arrow({ deg, animate }: { deg: number | null; animate: boolean }) {
+  return (
+    <svg
+      viewBox="-50 -50 100 100"
+      role="img"
+      aria-hidden={deg === null}
+      data-testid="fly-arrow"
+      data-rotation={deg === null ? '' : Math.round(deg)}
+      className="h-full max-h-[42vh] w-full"
+    >
+      <circle r="47" fill="none" stroke="#334155" strokeWidth="2" />
+      {deg !== null && (
+        <g
+          style={{
+            transform: `rotate(${deg}deg)`,
+            transition: animate ? 'transform 0.6s ease-out' : 'none',
+          }}
+        >
+          <path
+            d="M0,-44 L26,10 L8,4 L8,40 L-8,40 L-8,4 L-26,10 Z"
+            fill="#fb923c"
+            stroke="#fff"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </g>
+      )}
+    </svg>
+  );
+}
