@@ -15,7 +15,13 @@ export interface RouteConfig {
   /** Terrain is sampled along each glide at this spacing (m). */
   terrainSampleM: number;
   thermal: {
-    /** Cells scoring at least this are thermal candidates (scores top out at 80 without hotspot data; a 2 m/s day on sunny slopes scores ~35). */
+    /**
+     * Cells scoring at least this are thermal candidates. On the relative hotspot scale (no
+     * data = neutral, scores reach 100) a 2 m/s day on sunny slopes scores ~45; 30 matches the
+     * former 25 on the old scale that topped out at 80. Hotspot data shifts a cell's score by
+     * up to ±25 %, so a known house thermal qualifies on a weaker day (forecast ≥ 24) and a
+     * place you often flew over without lift needs a better one (≥ ~37).
+     */
     minScore: number;
     /** Candidate cells within this radius of a stronger one join its waypoint (m). */
     clusterRadiusM: number;
@@ -58,7 +64,7 @@ export const DEFAULT_ROUTE_CONFIG: RouteConfig = {
   houseThermalM: 600,
   terrainSampleM: 250,
   thermal: {
-    minScore: 25,
+    minScore: 30,
     clusterRadiusM: 1500,
     maxThermals: 800,
     climbEfficiency: 0.8,

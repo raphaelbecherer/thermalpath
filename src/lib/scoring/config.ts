@@ -16,8 +16,11 @@ export interface ScoreConfig {
   base: { min: number; max: number };
   /** terrain = min + (1 − min) · sunFactor (SPEC: 0.5 + 0.5 · sunFactor). */
   terrain: { min: number };
-  /** hotspotB = min + (1 − min) · hotspot; `default` is used until hotspot layers exist. */
-  hotspot: { min: number; default: number };
+  /**
+   * hotspotB = min + (1 − min) · hotspot; `default` is used where there is no hotspot data.
+   * `relative`: divide by hotspotB(default), so no data = 1 (see hotspotFactor).
+   */
+  hotspot: { min: number; default: number; relative: boolean };
   /** 850 hPa wind (km/h): no penalty up to `start`, linear to 0 at `zero`. */
   wind: { start: number; zero: number };
   overdevelopment: {
@@ -62,7 +65,7 @@ export const DEFAULT_SCORE_CONFIG: ScoreConfig = {
   climb: { coeff: 0.004, radiationRef: 800, max: 5, wStarFactor: 1 },
   base: { min: 0, max: 4 },
   terrain: { min: 0.5 },
-  hotspot: { min: 0.6, default: 0.5 },
+  hotspot: { min: 0.6, default: 0.5, relative: true },
   wind: { start: 25, zero: 45 },
   overdevelopment: {
     capeLow: 500,

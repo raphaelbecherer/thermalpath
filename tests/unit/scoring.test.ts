@@ -150,10 +150,18 @@ describe('factors and penalties', () => {
     expect(terrainFactor(2, CFG.terrain)).toBe(1);
   });
 
-  it('hotspot defaults to 0.5 until hotspot layers exist', () => {
-    expect(hotspotFactor(undefined, CFG.hotspot)).toBeCloseTo(0.8, 9);
-    expect(hotspotFactor(1, CFG.hotspot)).toBe(1);
-    expect(hotspotFactor(0, CFG.hotspot)).toBeCloseTo(0.6, 9);
+  it('hotspot: no data is neutral, data moves the factor between 0.75 and 1.25', () => {
+    expect(hotspotFactor(undefined, CFG.hotspot)).toBeCloseTo(1, 9);
+    expect(hotspotFactor(0.5, CFG.hotspot)).toBeCloseTo(1, 9);
+    expect(hotspotFactor(1, CFG.hotspot)).toBeCloseTo(1.25, 9);
+    expect(hotspotFactor(0, CFG.hotspot)).toBeCloseTo(0.75, 9);
+  });
+
+  it('hotspot: the absolute SPEC form caps scores without data at 80', () => {
+    const abs = { ...CFG.hotspot, relative: false };
+    expect(hotspotFactor(undefined, abs)).toBeCloseTo(0.8, 9);
+    expect(hotspotFactor(1, abs)).toBe(1);
+    expect(hotspotFactor(0, abs)).toBeCloseTo(0.6, 9);
   });
 
   it('wind penalty: none to 25 km/h, linear to 0 at 45 km/h', () => {
@@ -218,19 +226,24 @@ describe('scoreCell', () => {
 
   it('combines the factors multiplicatively into 0..100', () => {
     const r = scoreCell(good, CFG);
-    // heuristic: 0.004·1800·1·0.9 = 6.48 → clamped 5 → base 1; terrain 1; hotspot 0.8
+    // heuristic: 0.004·1800·1·0.9 = 6.48 → clamped 5 → base 1; terrain 1; hotspot neutral 1
     expect(r.climbSource).toBe('heuristic');
     expect(r.climb).toBe(5);
     expect(r.base).toBe(1);
-    expect(r.score).toBeCloseTo(80, 6);
+    expect(r.score).toBeCloseTo(100, 6);
     expect(r.blhSource).toBe('model');
     expect(r.cloudBase).toBe(1750);
     expect(r.ceiling).toEqual({ agl: 1800, msl: 2400, source: 'blh' });
   });
 
   it('the hotspot input raises or lowers the score', () => {
-    expect(scoreCell({ ...good, hotspot: 1 }, CFG).score).toBeCloseTo(100, 6);
-    expect(scoreCell({ ...good, hotspot: 0 }, CFG).score).toBeCloseTo(60, 6);
+    // terrain 0.8 → 80 without hotspot data
+    const half = { ...good, sunFactor: 0.6 };
+    expect(scoreCell(half, CFG).score).toBeCloseTo(80, 6);
+    expect(scoreCell({ ...half, hotspot: 1 }, CFG).score).toBeCloseTo(100, 6);
+    expect(scoreCell({ ...half, hotspot: 0 }, CFG).score).toBeCloseTo(60, 6);
+    // Clamped at 100.
+    expect(scoreCell({ ...good, hotspot: 1 }, CFG).score).toBe(100);
   });
 
   it('shaded slopes, wind and overdevelopment reduce the score', () => {
@@ -270,7 +283,7 @@ describe('scoreCell', () => {
 
   it('respects custom weights', () => {
     const cfg = { ...CFG, terrain: { min: 0.2 } };
-    expect(scoreCell({ ...good, sunFactor: 0 }, cfg).score).toBeCloseTo(16, 6);
+    expect(scoreCell({ ...good, sunFactor: 0 }, cfg).score).toBeCloseTo(20, 6);
   });
 });
 

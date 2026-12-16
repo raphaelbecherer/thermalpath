@@ -84,10 +84,16 @@ export function terrainFactor(sunFactor: number, cfg: ScoreConfig['terrain']): n
   return cfg.min + (1 - cfg.min) * s;
 }
 
-/** hotspotB = min + (1 − min) · hotspot; hotspot defaults to cfg.default until layers exist. */
+/**
+ * hotspotB = min + (1 − min) · hotspot (SPEC §4.2); hotspot is cfg.default where there is no
+ * hotspot data. With `relative`, hotspotB is divided by its value at the default, so "no data"
+ * is neutral (1) and hotspot data moves the score up or down from there (0.75..1.25 with the
+ * default min 0.6). Without it, scores without hotspot data top out at 80.
+ */
 export function hotspotFactor(hotspot: number | undefined, cfg: ScoreConfig['hotspot']): number {
   const h = finite(hotspot) ? clamp(hotspot, 0, 1) : cfg.default;
-  return cfg.min + (1 - cfg.min) * h;
+  const f = cfg.min + (1 - cfg.min) * h;
+  return cfg.relative ? f / (cfg.min + (1 - cfg.min) * cfg.default) : f;
 }
 
 /** 1 up to `start` km/h at 850 hPa, linear to 0 at `zero`. Unknown wind → 1. */

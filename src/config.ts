@@ -97,7 +97,7 @@ export const config = {
     /** Surface wind fit for a launch (km/h, degrees). */
     windFit: { calmKmh: 5, strongKmh: 25, sectorHalfWidth: 22.5, crossMargin: 30 },
     /** Best window: a day needs a launchable hour ≥ minScore; window hours ≥ relative · peak. */
-    bestWindow: { minScore: 20, relative: 0.75 },
+    bestWindow: { minScore: 25, relative: 0.75 },
   },
   hotspots: {
     /**
