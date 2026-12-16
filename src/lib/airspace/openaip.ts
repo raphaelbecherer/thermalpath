@@ -2,6 +2,7 @@
  * OpenAIP airspaces (core API v2, `GET /airspaces?bbox=w,s,e,n`). Pure parsing into GeoJSON for
  * the map. Field codes follow OpenAIP's published enums; unknown codes are kept as "other".
  */
+import type { MultiPolygon, Polygon } from 'geojson';
 
 export interface OpenAipLimit {
   value: number;
@@ -78,7 +79,7 @@ export function limitMetresMsl(l: OpenAipLimit | undefined): number {
 
 export interface AirspaceFeature {
   type: 'Feature';
-  geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: unknown };
+  geometry: Polygon | MultiPolygon;
   properties: {
     id: string;
     name: string;
@@ -88,6 +89,8 @@ export interface AirspaceFeature {
     lower: string;
     upper: string;
     label: string;
+    /** Lower limit in m MSL, or null when it depends on the terrain (AGL) or is unknown. */
+    lowerM: number | null;
   };
 }
 
@@ -114,7 +117,7 @@ export function airspacesToGeoJson(json: unknown): AirspaceCollection {
     const name = a.name ?? kind;
     features.push({
       type: 'Feature',
-      geometry: { type: g.type, coordinates: g.coordinates },
+      geometry: { type: g.type, coordinates: g.coordinates } as Polygon | MultiPolygon,
       properties: {
         id: a._id ?? String(i),
         name,
@@ -124,6 +127,9 @@ export function airspacesToGeoJson(json: unknown): AirspaceCollection {
         lower,
         upper,
         label: `${name}${icaoClass ? ` (${icaoClass})` : ''} ${lower}–${upper}`,
+        lowerM: Number.isFinite(limitMetresMsl(a.lowerLimit))
+          ? Math.round(limitMetresMsl(a.lowerLimit))
+          : null,
       },
     });
   });

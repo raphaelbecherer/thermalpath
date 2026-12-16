@@ -1,0 +1,80 @@
+/** Tunable parameters of the route planner (SPEC §4.3). */
+export interface RouteConfig {
+  /** Arrive at every thermal and at goal at least this high above the terrain (m). */
+  glideMarginM: number;
+  /** Clearance kept above the terrain everywhere along a glide (m). */
+  enRouteClearanceM: number;
+  /**
+   * Leaving the launch you fly along the slope: the first glide only needs this clearance
+   * (en route and on arrival), and terrain within `launchClearSkipM` of the launch is ignored.
+   */
+  launchMarginM: number;
+  launchClearSkipM: number;
+  /** Terrain is sampled along each glide at this spacing (m). */
+  terrainSampleM: number;
+  thermal: {
+    /** Cells scoring at least this are thermal candidates (scores currently top out at 80). */
+    minScore: number;
+    /** Candidate cells within this radius of a stronger one join its waypoint (m). */
+    clusterRadiusM: number;
+    /** At most this many thermal waypoints (the strongest are kept). */
+    maxThermals: number;
+    /**
+     * Net climb = climb estimate · efficiency − (glider min sink − reference min sink). The score's
+     * climb estimate is an average updraft; centring and turning cost some of it.
+     */
+    climbEfficiency: number;
+    referenceMinSinkMs: number;
+    /** Thermals with less net climb are ignored (m/s). */
+    minNetClimbMs: number;
+    /** Climb to this far below the usable ceiling (m). */
+    topBufferM: number;
+  };
+  /** Stay this far below the floor of restricted airspace (m). */
+  airspaceBufferM: number;
+  /**
+   * Weight of the thermal confidence in the edge cost: the climb time is divided by
+   * (1 − w + w · confidence), so a doubtful thermal counts as slower.
+   */
+  confidenceWeight: number;
+  alternatives: {
+    count: number;
+    /** Extra cost (s) for each thermal the better routes already use. */
+    reusePenaltyS: number;
+    /** Alternatives slower than this factor × the best route are dropped. */
+    maxSlowdown: number;
+  };
+  /** Safety valve for the search. */
+  maxExpansions: number;
+}
+
+export const DEFAULT_ROUTE_CONFIG: RouteConfig = {
+  glideMarginM: 300,
+  enRouteClearanceM: 150,
+  launchMarginM: 50,
+  launchClearSkipM: 600,
+  terrainSampleM: 250,
+  thermal: {
+    minScore: 40,
+    clusterRadiusM: 1500,
+    maxThermals: 800,
+    climbEfficiency: 0.8,
+    referenceMinSinkMs: 1.1,
+    minNetClimbMs: 0.5,
+    topBufferM: 100,
+  },
+  airspaceBufferM: 100,
+  confidenceWeight: 0.3,
+  alternatives: { count: 2, reusePenaltyS: 900, maxSlowdown: 1.75 },
+  maxExpansions: 50_000,
+};
+
+/** Defaults with a few fields overridden (the thermal and alternatives groups merge). */
+export function routeConfig(over: Partial<RouteConfig> = {}): RouteConfig {
+  return {
+    ...DEFAULT_ROUTE_CONFIG,
+    ...over,
+    thermal: { ...DEFAULT_ROUTE_CONFIG.thermal, ...over.thermal },
+    alternatives: { ...DEFAULT_ROUTE_CONFIG.alternatives, ...over.alternatives },
+  };
+}
