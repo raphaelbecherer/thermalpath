@@ -9,6 +9,7 @@ Read `SPEC.md` for the full product spec. We do one milestone (SPEC §10) per se
 - `npm run test:e2e` — Playwright smoke test (set `PW_CHROMIUM_PATH` to use a preinstalled Chromium)
 - `npm run lint` / `npm run format` / `npm run typecheck`
 - `npm run build` — production build to `dist/`
+- OGN relay (`server/`, Python 3.12): `pip install -r requirements-dev.txt`, then `ruff check .`, `ruff format --check .`, `pytest`
 
 ## Engineering rules
 

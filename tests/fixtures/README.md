@@ -58,5 +58,8 @@ regenerate them.
   climb that must not be counted as thermals.
 - `local-gps-only.igc`: 2026-06-02, 2 s fixes, GPS-only logger (pressure altitude `00000`),
   40 min from Gmundnerberg with two thermals.
+- `fly-demo.igc`: 2026-07-15, 2 s fixes, GPS-only, ~52 min airborne from the first fix east of
+  Feuerkogel (three thermals of 1.6–2.5 m/s, glides, a final glide down to 700 m). Replayed as
+  the GPS by Fly mode's demo and the Fly E2E test (snapshot-checked in `tests/unit/fly.test.ts`).
 - `thermals-truth.json`: the ground truth (entry/exit time, climb, gain, position) of every
   thermal in both files.

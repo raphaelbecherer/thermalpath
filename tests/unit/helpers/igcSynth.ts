@@ -292,7 +292,7 @@ export const LOCAL_GPS: SynthOptions = {
 };
 
 /**
- * Fly-mode demo and E2E replay: ~25 min airborne from the start (2 s fixes, GPS-only) east of
+ * Fly-mode demo and E2E replay: ~50 min airborne from the start (2 s fixes, GPS-only) east of
  * Feuerkogel, three thermals and glides, landing approach at the end.
  */
 export const FLY_DEMO: SynthOptions = {
