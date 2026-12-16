@@ -22,6 +22,11 @@ const SOURCES = [
     note: 'Boundary layer height and lifted index (via Open-Meteo)',
   },
   { name: 'suncalc', url: 'https://github.com/mourner/suncalc', note: 'Sun position (BSD-2)' },
+  {
+    name: 'Turf.js',
+    url: 'https://turfjs.org',
+    note: 'Geometry for the airspace check in route planning (MIT)',
+  },
   { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'Airspace data (CC BY-NC 4.0)' },
   {
     name: 'KK7 thermal maps (Michael von Känel)',

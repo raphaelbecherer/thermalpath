@@ -16,7 +16,7 @@ thermal hotspots, terrain and sun exposure into one map, and suggests where to f
 | 2. Forecast layer (Open-Meteo, caching, time slider, wind/cloud/BLH)      | ✅     |
 | 3. Scoring: terrain + sun factor, thermal score heatmap, info card        | ✅     |
 | 4. Sites & best window (+ KK7 hotspots, airspace layer)                   | ✅     |
-| 5. Plan mode                                                              | ⏳     |
+| 5. Plan mode: polar, A\* route, airspace check, XCTrack/GPX export        | ✅     |
 | 6. Learn mode                                                             | ⏳     |
 | 7. PWA                                                                    | ⏳     |
 | 8. Fly mode + OGN relay                                                   | later  |
@@ -175,6 +175,99 @@ How a site is scored:
 
 With this, every Phase 1 feature in SPEC §5 is in place.
 
+### Milestone 5: plan mode
+
+The **Plan** tab keeps the map and adds a planning panel (left on wide screens, a bottom sheet on
+phones). Weather-risk warnings stay visible on top.
+
+- **Task:** launch → goal, or a triangle (launch → turnpoint 1 → turnpoint 2 → back to launch).
+  Pick the launch from the site list, or tap the map: taps fill the launch, then the goal or the
+  turnpoints; tapping a launch-site marker uses that site (with its launch elevation). A complete
+  task moves its last point on the next tap.
+- **Glider polar:** EN-A, EN-B (default), EN-C or custom (trim speed, best glide, min sink, top
+  speed; custom values are validated). Presets: EN-A 36 km/h · 8.5 · 1.1 m/s · 46 km/h; **EN-B
+  38 km/h · 9 · 1.1 m/s · 50 km/h** (SPEC); EN-C 39 km/h · 10 · 1.0 m/s · 55 km/h.
+- **Glide margin** (default 300 m above the terrain on arrival), **take-off day and hour**.
+- **Compute route** draws the suggested route (cyan), up to two **alternatives** (grey, dashed;
+  tap one to select it), the task, and the selected route's thermal waypoints with ETA, expected
+  climb and altitude band. The panel lists distance, duration, arrival time and a **confidence
+  rating** per route, and a waypoint table (ETA, climb and climb time, altitude band).
+- **Export:** XCTrack task (`.xctsk`) and GPX. **Save / load / delete plans** in localStorage
+  (`thermalpath.plans.v1`; the task and settings are saved, routes are recomputed).
+- **Airspace:** the route is checked against the loaded OpenAIP airspace. **Without
+  `VITE_OPENAIP_KEY` the panel always shows "Route NOT checked against airspace"** (also when
+  collapsed); the same warning appears if airspace for the task area is not loaded. Airspace is
+  now fetched even while its layer is hidden, because the planner needs it.
+
+How the planner works (`src/lib/routing/`, pure functions, unit-tested):
+
+- **Polar** (`polar.ts`): a parabola `sink(v) = minSink + k·(v − vMinSink)²`, fitted so that the
+  best glide (tangent from the origin) is at trim speed with the given glide ratio.
+- **Glide in wind** (`glide.ts`): the 850 hPa wind (interpolated via u/v) at each leg's
+  midpoint. The airspeed between min-sink speed and full bar that maximises the glide ratio over
+  the ground is flown; the crosswind is crabbed out. Head- and tailwind change both speed and
+  height loss; a headwind faster than the glider makes the leg impossible.
+- **Thermal waypoints** (`thermals.ts`): the score model is evaluated on every ~500 m terrain
+  cell (score, confidence, climb, ceiling). Cells scoring **≥ 25** are clustered greedily (the
+  strongest first; within 1.5 km of a waypoint seed they join it; at most 800 waypoints). The
+  threshold is 25 because, without hotspot data, scores top out at 80 and an average 2 m/s day
+  scores ~35. The launch gets its own "house thermal" waypoint when a qualifying cell is within
+  600 m.
+- **Net climb** = climb estimate × 0.8 − (glider min sink − 1.1 m/s); thermals under 0.5 m/s are
+  ignored. A thermal's top is its usable ceiling − 100 m, and below any restricted-airspace floor
+  above it.
+- **A\*** (`astar.ts`, `planner.ts`) over (thermal, task leg) states. Edge cost = glide time +
+  time to climb at the next thermal to its top. The climb time is divided by
+  `0.7 + 0.3 · confidence`, so doubtful thermals count as slower. The heuristic (remaining
+  distance via the turnpoints at the fastest possible ground speed) is admissible. Turnpoints are
+  flown through (to their centre). In the route itself the last climb before goal only goes as
+  high as the final glide needs.
+- **Terrain:** every glide arrives at a thermal or goal at least the **glide margin** above the
+  terrain, and keeps **150 m** clearance en route (terrain sampled every 250 m). Leaving the
+  launch you fly along the slope, so the first glide needs 50 m (en route and on arrival) and
+  ignores terrain within 1.5 km of the launch. The launch altitude is the site's launch
+  elevation, but never below the terrain model there.
+- **Airspace** (`airspace.ts`, Turf): restrictive types (restricted, danger, prohibited, CTR, TMA,
+  TRA, TSA, ATZ, CTA, …) are obstacles. A glide that touches one whose floor is the ground or
+  given AGL (unknown in MSL) is rejected. A floor in MSL or as a flight level caps the departure
+  altitude of the glide at floor − 100 m. Upper limits are ignored: flying over airspace is never
+  planned. A task point inside a ground-based restricted area is reported instead of a route. A
+  randomised unit test checks that no route ever touches restricted airspace below its floor.
+- **Alternatives:** the search is repeated with a 15-minute penalty for every thermal the better
+  routes already use; an alternative must differ and be at most 1.75 × slower.
+- **Confidence** of a route = 0.7 × mean + 0.3 × lowest confidence of its thermals (high ≥ 65 %,
+  medium ≥ 45 %, low below).
+- **Performance:** a 100 km task over a full 40 000-cell view (800 thermal waypoints, hilly
+  terrain, wind, three airspaces) with two alternatives takes ~0.3–0.4 s in the unit test
+  (limit 2 s); in the E2E test the route computes in ~0.1 s.
+
+Where the data comes from: the planner uses the forecast, terrain and airspace **loaded for the
+visible map area**. If the task is not inside it, the map first moves to the task area, waits for
+the forecast and terrain there, then computes. The route uses **one forecast hour** (the take-off
+hour) for the whole flight.
+
+**XCTrack task** (`src/lib/export/xctsk.ts`, JSON format version 1): `TAKEOFF` at the launch
+(400 m), `SSS` at the launch (exit start, 1000 m, start gate at the take-off time), the
+turnpoints (400 m), and the goal as `ESS` and last turnpoint (400 m cylinder, deadline 8 h after
+take-off, at most 23:59 UTC). Optionally the route's thermals are added as turnpoints between
+the task points. **GPX 1.1** (`gpx.ts`): task points and thermals as waypoints, the route and
+each alternative as `rte` with ETAs as point times. Sample outputs: `tests/fixtures/sample-task.xctsk`
+and `tests/fixtures/sample-route.gpx`. **Not verified in the XCTrack app** (no device in the build
+environment); the format follows XCTrack's published task format v1. Please import the sample
+task on a phone once and report any problem.
+
+Design decisions and limitations (made autonomously, revisit as needed):
+
+- No ridge or wave lift, no thermal drift with the wind, no changing forecast during the flight,
+  no final-glide MacCready optimisation; thermal climbs go to the top of each thermal.
+- Thermals are as good as the score model: the hotspot input is still the neutral default, so
+  thermal positions follow sun, terrain and the forecast, not historical climbs.
+- Turnpoint cylinders are flown to their centre (slightly conservative).
+- Airspace vertical limits use OpenAIP's limits as parsed; AGL floors are treated as touching the
+  ground. Without an OpenAIP key nothing is checked, and the UI says so.
+- The plan panel and Turf are loaded lazily with the Plan tab; the main bundle stays ~117 kB
+  gzip.
+
 ## Development
 
 ```bash
@@ -186,7 +279,8 @@ npm run lint
 npm run build
 ```
 
-Copy `.env.example` to `.env` and set `VITE_OPENAIP_KEY` to enable the airspace layer.
+Copy `.env.example` to `.env` and set `VITE_OPENAIP_KEY` to enable the airspace layer and the
+airspace check in route planning. Without it, routes are planned but marked as not checked.
 
 ## Deployment
 
@@ -194,8 +288,9 @@ On every push to `main`, `.github/workflows/deploy.yml` lints, tests, builds and
 For a first deploy:
 
 1. Go to repo **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Add a `VITE_OPENAIP_KEY` repository secret (free key from openaip.net) for the airspace layer.
+2. Add a `VITE_OPENAIP_KEY` repository secret (free key from openaip.net) for the airspace layer
+   and the route planner's airspace check.
 
 ## Tech stack
 
-Vite · React · TypeScript · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · OpenAIP · KK7 · suncalc · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.
+Vite · React · TypeScript · MapLibre GL JS · Open-Meteo (DWD ICON, NOAA GFS) · OpenAIP · KK7 · suncalc · Turf · Zustand · Tailwind CSS · Vitest · Playwright. See [SPEC.md](SPEC.md) for the full plan.

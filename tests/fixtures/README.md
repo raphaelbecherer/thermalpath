@@ -34,3 +34,10 @@ the main one.
 A synthetic 256 × 256 Terrarium-encoded elevation tile (generated, not downloaded): east–west
 ridges (`800 + 300·sin(2π·x/64)` m) on a gentle slope rising to the north. The E2E test serves
 it for every AWS terrain tile request so slope/aspect and the sun factor have real structure.
+
+## `sample-task.xctsk` and `sample-route.gpx`
+
+Sample outputs of the XCTrack task (format version 1) and GPX writers for a synthetic triangle
+near Gmunden (`tests/unit/export.test.ts`, which compares the writers' output with these files;
+regenerate with `npx vitest -u tests/unit/export.test.ts`). They are meant for checking the
+import in XCTrack and GPX viewers by hand.
