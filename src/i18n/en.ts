@@ -30,6 +30,7 @@ export const en = {
       loading: 'Loading forecast…',
       ready: 'Model: {{models}}',
       cached: 'cached',
+      saved: 'saved copy (offline)',
       error: 'Forecast unavailable: {{error}}',
       tooLarge: 'Area too large for the forecast — zoom in.',
       zoomIn: 'Zoom in to load the forecast.',
@@ -47,6 +48,7 @@ export const en = {
         loading: 'Loading airspace…',
         ready: 'Airspace (OpenAIP): {{count}} areas. Red: restricted, danger, CTR, TMA.',
         error: 'Airspace unavailable (OpenAIP). Check official airspace charts.',
+        saved: '(saved copy: offline, may be outdated)',
       },
       ceiling: 'Usable ceiling (m MSL)',
       ceilingFromCloudbase:
@@ -395,6 +397,41 @@ export const en = {
     intro: 'A thermal forecast and route planning tool for paraglider pilots.',
     sources: 'Data sources and attribution',
     close: 'Close',
+  },
+  offline: {
+    title: 'Offline',
+    unreachable: 'Forecast service unreachable',
+    forecastFrom: 'forecast from {{time}}',
+    stale:
+      'Saved forecast, fetched {{age}} ago — NOT current. Confidence is reduced; check a current forecast before flying.',
+    recent: 'Showing the forecast fetched at {{time}}. It will not update until you are online.',
+    age_one: '{{count}} hour',
+    age_other: '{{count}} hours',
+    noForecast:
+      'No saved forecast for this area and day. Map tiles you have viewed or saved still work.',
+    noSavedForView: 'Offline: no saved forecast for this area and day.',
+    save: {
+      button: 'Save area offline ({{km}} km)',
+      hint: 'Stores map, terrain (and KK7, if shown) tiles around this launch for use without a connection.',
+      progress: 'Saving tiles… {{done}} / {{total}}',
+      cancel: 'Cancel',
+      done: 'Saved {{tiles}} tiles for offline use.',
+      donePartial: 'Saved {{tiles}} tiles; {{failed}} could not be loaded.',
+      reduced: 'Highest zoom levels were left out to stay within the size limit.',
+      error: 'Saving failed. Check your connection and try again.',
+      needsOnline: 'Connect to the internet to save this area.',
+      savedOn: 'Saved offline on {{date}} ({{tiles}} tiles).',
+    },
+  },
+  pwa: {
+    updateAvailable: 'A new version of ThermalPath is available.',
+    reload: 'Reload',
+    later: 'Later',
+    offlineReady: 'ThermalPath is ready to work offline.',
+    ok: 'OK',
+    installText: 'Install ThermalPath for quick access and offline use.',
+    install: 'Install',
+    iosHint: 'To install ThermalPath, tap Share, then “Add to Home Screen”.',
   },
 };
 

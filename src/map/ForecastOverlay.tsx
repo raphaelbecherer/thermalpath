@@ -32,6 +32,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
   const layers = useForecastStore((s) => s.layers);
   const windLevel = useForecastStore((s) => s.windLevel);
   const comparison = useForecastStore((s) => s.comparison);
+  const staleSince = useForecastStore((s) => s.staleSince);
   const view = useForecastStore((s) => s.view);
   const selected = useForecastStore((s) => s.selected);
   const terrain = useTerrainStore((s) => s.terrain);
@@ -158,6 +159,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
       comparison,
       terrain,
       hotspotProvider: hotspots,
+      staleSince,
       t,
       ...layers,
       windLevel,
@@ -166,6 +168,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     map,
     forecast,
     comparison,
+    staleSince,
     terrain,
     date,
     hour,

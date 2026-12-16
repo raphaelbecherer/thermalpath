@@ -16,7 +16,9 @@ import {
   type KeyValueStore,
   type LoadConfig,
   type WindLevel,
+  OfflineError,
 } from '../lib/forecast';
+import { oldestStale } from '../lib/offline';
 
 export type ForecastLayer =
   'score' | 'ceiling' | 'cloud' | 'wind' | 'hotspots' | 'personal' | 'airspace';
@@ -40,6 +42,11 @@ interface ForecastState {
   /** Coarse ICON-EU grid for the model-agreement part of the confidence, if loaded. */
   comparison: ForecastGrid | null;
   fromCache: boolean;
+  /**
+   * Fetch time (ms) of a saved forecast shown because fresh data could not be fetched
+   * (offline, API unreachable). Never shown as current: banner + reduced confidence.
+   */
+  staleSince: number | null;
   /** Point the user tapped (info card), or null. */
   selected: { lat: number; lon: number } | null;
   error: string | null;
@@ -80,8 +87,16 @@ export function makeCache<T>(): ForecastCache<T> {
   } catch {
     store = new MemoryStore();
   }
-  return new ForecastCache(store, f.cacheTtlMs);
+  return new ForecastCache(store, f.cacheTtlMs, Date.now, config.offline.forecastStaleMaxAgeMs);
 }
+
+/** True when the browser reports no network. */
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/** Cache key of the most recently fetched forecast (fallback when the view moved offline). */
+const LAST_KEY = 'last';
+/** First local date of a forecast ("YYYY-MM-DD"). */
+const forecastDate = (fc: ForecastGrid) => fc.times[0]?.slice(0, 10) ?? '';
 
 let cache: ForecastCache<ForecastGrid> | null = null;
 function getCache() {
@@ -89,7 +104,12 @@ function getCache() {
     cache = makeCache<ForecastGrid>();
     void cache.prune().catch(() => {
       // IndexedDB unavailable (private mode etc.): fall back to memory.
-      cache = new ForecastCache(new MemoryStore(), f.cacheTtlMs);
+      cache = new ForecastCache(
+        new MemoryStore(),
+        f.cacheTtlMs,
+        Date.now,
+        config.offline.forecastStaleMaxAgeMs,
+      );
     });
   }
   return cache;
@@ -123,6 +143,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
   forecast: null,
   comparison: null,
   fromCache: false,
+  staleSince: null,
   selected: null,
   error: null,
 
@@ -150,26 +171,50 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
     const seq = ++loadSeq;
     set({ status: 'loading', error: null });
     try {
-      const r = await loadForecast(view.bbox, date, loadConfig, {
-        fetch: fetchJson,
-        cache: getCache(),
-      });
+      const deps = { fetch: fetchJson, cache: getCache(), offline: isOffline };
+      let r: Awaited<ReturnType<typeof loadForecast>>;
+      try {
+        r = await loadForecast(view.bbox, date, loadConfig, deps);
+      } catch (e) {
+        // Nothing saved for this view: fall back to the last fetched forecast of this day.
+        const last = await getCache()
+          .getStale(LAST_KEY)
+          .catch(() => undefined);
+        if (!last || forecastDate(last.data) !== date) throw e;
+        r = {
+          status: 'ok',
+          forecast: last.data,
+          fromCache: true,
+          staleSince: Math.min(last.storedAt, last.data.fetchedAt || Infinity),
+        };
+      }
       if (seq !== loadSeq) return;
       if (r.status === 'tooLarge') {
         set({ status: 'tooLarge' });
         return;
       }
-      set({ status: 'ready', forecast: r.forecast, comparison: null, fromCache: r.fromCache });
+      let staleSince = r.staleSince ?? null;
+      set({
+        status: 'ready',
+        forecast: r.forecast,
+        comparison: null,
+        fromCache: r.fromCache,
+        staleSince,
+      });
+      if (!r.fromCache)
+        void getCache()
+          .set(LAST_KEY, r.forecast)
+          .catch(() => undefined);
       // Supplementary coarse data (never fails the load): GFS boundary layer height and the
       // ICON-EU comparison for the confidence value.
-      const deps = { fetch: fetchJson, cache: getCache() };
       let forecast = r.forecast;
       if (!forecast.available.includes('boundary_layer_height')) {
         const blh = await loadSupplement(forecast, date, f.supplements.blh, loadConfig, deps);
         if (seq !== loadSeq) return;
         if (blh) {
           forecast = resampleInto(forecast, blh.forecast, f.supplements.blh.variables);
-          set({ forecast });
+          staleSince = oldestStale(staleSince, blh.staleSince) ?? null;
+          set({ forecast, staleSince });
         }
       }
       if (forecast.modelByTime.includes(f.primaryModel)) {
@@ -185,7 +230,10 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
       }
     } catch (e) {
       if (seq !== loadSeq) return;
-      set({ status: 'error', error: e instanceof Error ? e.message : String(e) });
+      set({
+        status: 'error',
+        error: e instanceof OfflineError ? 'offline' : e instanceof Error ? e.message : String(e),
+      });
     }
   },
 }));

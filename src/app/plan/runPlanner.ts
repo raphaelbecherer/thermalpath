@@ -40,6 +40,8 @@ export interface PlannerData {
   now: Date;
   /** Personal / KK7 hotspots for the score, if any. */
   hotspots?: HotspotProvider;
+  /** Fetch time of a saved forecast used offline (reduces confidence). */
+  staleSince?: number | null;
 }
 
 /** Why the route was not checked against airspace (never hidden in the UI). */
@@ -123,6 +125,7 @@ export function runPlanner(settings: PlanSettings, data: PlannerData): PlanOutco
     now: data.now,
     config: DEFAULT_SCORE_CONFIG,
     hotspots: data.hotspots,
+    staleSince: data.staleSince,
   });
   const field = computeThermalField(ctx, terrain);
   // The launch gets its own "house thermal" waypoint when the cells there qualify.

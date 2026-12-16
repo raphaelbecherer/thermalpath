@@ -154,6 +154,8 @@ export interface OverlayState {
   terrain: TerrainGrid | null;
   /** Personal / KK7 hotspots for the score, if any. */
   hotspotProvider?: HotspotProvider;
+  /** Fetch time of a saved forecast used offline (reduces confidence). */
+  staleSince?: number | null;
   score: boolean;
   /** Time index into forecast.times, or -1 when the selected hour isn't loaded. */
   t: number;
@@ -181,6 +183,7 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
       now: new Date(),
       config: DEFAULT_SCORE_CONFIG,
       hotspots: s.hotspotProvider,
+      staleSince: s.staleSince,
     });
     const grid = computeScoreGrid(ctx, terrain);
     const sc = config.scoring;

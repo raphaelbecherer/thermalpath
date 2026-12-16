@@ -122,6 +122,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
       hour: f.hour,
       now: new Date(),
       hotspots: useHotspotStore.getState().provider,
+      staleSince: f.staleSince,
     });
     if (outcome.kind === 'needsArea') {
       const s = get();

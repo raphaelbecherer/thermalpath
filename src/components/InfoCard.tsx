@@ -42,6 +42,7 @@ export function InfoCard() {
   const selected = useForecastStore((s) => s.selected);
   const forecast = useForecastStore((s) => s.forecast);
   const comparison = useForecastStore((s) => s.comparison);
+  const staleSince = useForecastStore((s) => s.staleSince);
   const date = useForecastStore((s) => s.date);
   const hour = useForecastStore((s) => s.hour);
   const setSelected = useForecastStore((s) => s.setSelected);
@@ -60,6 +61,7 @@ export function InfoCard() {
       now: new Date(),
       config: CFG,
       hotspots,
+      staleSince,
     });
     const pointElevation = new SliceSampler(forecast, ti).locate(lat, lon).elevation();
     const ground = terrainSampleAt(terrain, lat, lon, pointElevation);
@@ -67,7 +69,7 @@ export function InfoCard() {
     if (!Number.isFinite(e.input.temperature ?? NaN)) return null;
     const winds = LEVELS.map((lv) => ({ lv, w: sampleWind(forecast, lv, ti, lat, lon) }));
     return { e, ground, winds, blhModel: forecast.supplements?.boundary_layer_height };
-  }, [selected, forecast, comparison, terrain, date, hour, hotspots]);
+  }, [selected, forecast, comparison, terrain, date, hour, hotspots, staleSince]);
 
   if (!selected) return null;
 

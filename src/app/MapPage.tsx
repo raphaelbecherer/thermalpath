@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/uiStore';
 import { ForecastPanel } from '../components/ForecastPanel';
 import { WeatherWarnings } from '../components/WeatherWarnings';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { InfoCard } from '../components/InfoCard';
 import { SitesPanel } from '../components/sites/SitesPanel';
 import { useSitesStore } from '../store/sitesStore';
@@ -51,6 +52,7 @@ export function MapPage() {
           {/* Weather-risk warnings are never hidden. */}
           <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">
             <WeatherWarnings />
+            <OfflineBanner />
           </div>
           <Suspense fallback={null}>
             <LearnPanel />
@@ -61,6 +63,7 @@ export function MapPage() {
           {/* Weather-risk warnings are never hidden, also while planning. */}
           <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2 sm:left-[28rem]">
             <WeatherWarnings />
+            <OfflineBanner />
           </div>
           <Suspense fallback={null}>
             <PlanPanel />
@@ -95,6 +98,7 @@ export function MapPage() {
               {t('map.about')}
             </button>
             <WeatherWarnings />
+            <OfflineBanner />
           </div>
           <div className="pointer-events-none absolute right-0 bottom-0 left-0">
             <ForecastPanel />

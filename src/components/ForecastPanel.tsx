@@ -66,9 +66,16 @@ export function ForecastPanel() {
       tIdx < 0
         ? t('forecast.status.noHour')
         : t('forecast.status.ready', { models }) +
-          (s.fromCache ? ` · ${t('forecast.status.cached')}` : '');
+          (s.staleSince !== null
+            ? ` · ${t('forecast.status.saved')}`
+            : s.fromCache
+              ? ` · ${t('forecast.status.cached')}`
+              : '');
   } else if (s.status === 'error') {
-    status = t('forecast.status.error', { error: s.error ?? '' });
+    status =
+      s.error === 'offline'
+        ? t('offline.noSavedForView')
+        : t('forecast.status.error', { error: s.error ?? '' });
   } else {
     status = t(`forecast.status.${s.status}`);
   }
@@ -234,6 +241,7 @@ export function ForecastPanel() {
             }
           >
             {t(`forecast.legend.airspace.${airspace.status}`, { count: airspace.count })}
+            {airspace.staleSince !== null && ` ${t('forecast.legend.airspace.saved')}`}
           </p>
         )}
         <p role="status" data-testid="forecast-status" className="text-slate-200">

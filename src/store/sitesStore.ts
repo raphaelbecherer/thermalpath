@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { config } from '../config';
 import { loadPointForecasts, type ForecastGrid } from '../lib/forecast';
 import { parseSites, type LaunchSite, type SiteSort, type SitesMeta } from '../lib/sites';
-import { fetchJson, loadConfig, makeCache } from './forecastStore';
+import { fetchJson, isOffline, loadConfig, makeCache } from './forecastStore';
 
 export type { SiteSort };
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -12,6 +12,8 @@ interface SiteForecasts {
   byId: Record<string, ForecastGrid>;
   comparisonById: Record<string, ForecastGrid> | null;
   fromCache: boolean;
+  /** Fetch time of saved forecasts used because fresh ones could not be fetched. */
+  staleSince: number | null;
 }
 
 interface SitesState {
@@ -93,7 +95,7 @@ export const useSitesStore = create<SitesState>((set, get) => ({
         sites.map((x) => [x.lat, x.lon]),
         date,
         loadConfig,
-        { fetch: fetchJson, cache },
+        { fetch: fetchJson, cache, offline: isOffline },
         { blh: f.supplements.blh, comparison: f.supplements.comparison },
       );
       if (my !== seq) return;
@@ -110,6 +112,7 @@ export const useSitesStore = create<SitesState>((set, get) => ({
           byId,
           comparisonById: r.comparison ? comparisonById : null,
           fromCache: r.fromCache,
+          staleSince: r.staleSince ?? null,
         },
       });
     } catch (e) {

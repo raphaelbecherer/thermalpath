@@ -1,4 +1,8 @@
-/** Central configuration: every external URL and key lives here (SPEC §3). */
+/// <reference types="vite/client" />
+/**
+ * Central configuration: every external URL and key lives here (SPEC §3). Also imported by
+ * vite.config.ts (for the service worker's runtime caching), so it must not depend on the DOM.
+ */
 
 export const config = {
   map: {
@@ -144,11 +148,63 @@ export const config = {
   },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',
-    apiKey: import.meta.env.VITE_OPENAIP_KEY ?? '',
+    // `?.`: undefined when vite.config.ts loads this file in Node.
+    apiKey: import.meta.env?.VITE_OPENAIP_KEY ?? '',
     /** Requests are made for the view snapped to this grid (degrees), below this zoom none. */
     snapStep: 0.5,
     minZoom: 7,
     attribution: 'Airspace © OpenAIP (CC BY-NC 4.0)',
+    /**
+     * Parsed airspaces are kept in IndexedDB per snapped bbox (never the request URL, which
+     * carries the key). Fresh for a day; older copies are only used when the request fails.
+     */
+    cacheDbName: 'thermalpath-airspace',
+    cacheTtlMs: 24 * 60 * 60 * 1000,
+    staleMaxAgeMs: 30 * 24 * 60 * 60 * 1000,
+  },
+  /**
+   * PWA (vite-plugin-pwa / Workbox). The app shell is precached; map resources are cached at
+   * runtime. Open-Meteo is never cached by the service worker (forecasts live in IndexedDB) and
+   * neither is OpenAIP (its URL carries the API key).
+   */
+  pwa: {
+    name: 'ThermalPath',
+    shortName: 'ThermalPath',
+    description: 'Thermal forecast and route planning for paraglider pilots',
+    themeColor: '#0f172a',
+    backgroundColor: '#0f172a',
+    /** Runtime caches: name, entry limit and max age (days). Shared with "Save area offline". */
+    caches: {
+      mapStyle: { name: 'tp-map-style', maxEntries: 30, maxAgeDays: 30 },
+      mapTiles: { name: 'tp-map-tiles', maxEntries: 4000, maxAgeDays: 30 },
+      glyphs: { name: 'tp-map-glyphs', maxEntries: 200, maxAgeDays: 365 },
+      sprites: { name: 'tp-map-sprites', maxEntries: 20, maxAgeDays: 30 },
+      terrain: { name: 'tp-terrain', maxEntries: 3000, maxAgeDays: 60 },
+      kk7: { name: 'tp-kk7', maxEntries: 1000, maxAgeDays: 60 },
+    },
+    /** URL prefixes the runtime cache routes match on. */
+    openFreeMapOrigin: 'https://tiles.openfreemap.org',
+    terrariumPrefix: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/',
+    kk7Prefix: 'https://thermal.kk7.ch/tiles/',
+    /** "Save area offline" around a launch site: radius, zoom ranges and tile budget. */
+    saveArea: {
+      radiusKm: 15,
+      mapZooms: [6, 14] as [number, number],
+      terrainZooms: [6, 13] as [number, number],
+      kk7Zooms: [8, 12] as [number, number],
+      maxTiles: 1500,
+      concurrency: 6,
+      /** Glyph ranges stored per font (Latin incl. German umlauts and ß). */
+      glyphRanges: ['0-255', '256-511', '8192-8447'],
+    },
+  },
+  /**
+   * Saved forecasts stay usable (clearly marked, reduced confidence) when offline. The
+   * confidence reduction is DEFAULT_SCORE_CONFIG.confidence.stale.
+   */
+  offline: {
+    /** Expired forecasts are kept this long for offline use, then pruned. */
+    forecastStaleMaxAgeMs: 48 * 60 * 60 * 1000,
   },
 } as const;
 

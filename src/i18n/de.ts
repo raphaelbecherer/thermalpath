@@ -32,6 +32,7 @@ export const de: Messages = {
       loading: 'Prognose wird geladen…',
       ready: 'Modell: {{models}}',
       cached: 'zwischengespeichert',
+      saved: 'gespeicherte Kopie (offline)',
       error: 'Prognose nicht verfügbar: {{error}}',
       tooLarge: 'Gebiet zu groß für die Prognose – bitte hineinzoomen.',
       zoomIn: 'Hineinzoomen, um die Prognose zu laden.',
@@ -49,6 +50,7 @@ export const de: Messages = {
         loading: 'Lufträume werden geladen…',
         ready: 'Lufträume (OpenAIP): {{count}} Gebiete. Rot: Sperr-, Gefahrengebiete, CTR, TMA.',
         error: 'Lufträume nicht verfügbar (OpenAIP). Offizielle Luftraumkarten prüfen.',
+        saved: '(gespeicherte Kopie: offline, evtl. veraltet)',
       },
       ceiling: 'Nutzbare Basis (m ü. M.)',
       ceilingFromCloudbase:
@@ -402,5 +404,41 @@ export const de: Messages = {
     intro: 'Ein Werkzeug für Thermikprognose und Routenplanung für Gleitschirmpiloten.',
     sources: 'Datenquellen und Lizenzen',
     close: 'Schließen',
+  },
+  offline: {
+    title: 'Offline',
+    unreachable: 'Vorhersagedienst nicht erreichbar',
+    forecastFrom: 'Vorhersage von {{time}}',
+    stale:
+      'Gespeicherte Vorhersage, abgerufen vor {{age}} — NICHT aktuell. Die Konfidenz ist reduziert; vor dem Flug eine aktuelle Vorhersage prüfen.',
+    recent:
+      'Angezeigt wird die um {{time}} abgerufene Vorhersage. Sie wird erst online wieder aktualisiert.',
+    age_one: '{{count}} Stunde',
+    age_other: '{{count}} Stunden',
+    noForecast:
+      'Keine gespeicherte Vorhersage für dieses Gebiet und diesen Tag. Bereits angesehene oder gespeicherte Kartenkacheln funktionieren weiter.',
+    noSavedForView: 'Offline: keine gespeicherte Vorhersage für dieses Gebiet und diesen Tag.',
+    save: {
+      button: 'Gebiet offline speichern ({{km}} km)',
+      hint: 'Speichert Karten-, Gelände- (und KK7-, falls eingeblendet) Kacheln rund um diesen Startplatz zur Nutzung ohne Verbindung.',
+      progress: 'Kacheln werden gespeichert… {{done}} / {{total}}',
+      cancel: 'Abbrechen',
+      done: '{{tiles}} Kacheln offline gespeichert.',
+      donePartial: '{{tiles}} Kacheln gespeichert; {{failed}} konnten nicht geladen werden.',
+      reduced: 'Die höchsten Zoomstufen wurden weggelassen, um das Größenlimit einzuhalten.',
+      error: 'Speichern fehlgeschlagen. Verbindung prüfen und erneut versuchen.',
+      needsOnline: 'Zum Speichern dieses Gebiets mit dem Internet verbinden.',
+      savedOn: 'Offline gespeichert am {{date}} ({{tiles}} Kacheln).',
+    },
+  },
+  pwa: {
+    updateAvailable: 'Eine neue Version von ThermalPath ist verfügbar.',
+    reload: 'Neu laden',
+    later: 'Später',
+    offlineReady: 'ThermalPath ist bereit für die Offline-Nutzung.',
+    ok: 'OK',
+    installText: 'ThermalPath installieren für schnellen Zugriff und Offline-Nutzung.',
+    install: 'Installieren',
+    iosHint: 'Zum Installieren auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.',
   },
 };

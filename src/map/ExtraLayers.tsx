@@ -7,6 +7,14 @@ import {
   snapAirspaceBBox,
   type AirspaceCollection,
 } from '../lib/airspace';
+import {
+  ForecastCache,
+  IdbStore,
+  MemoryStore,
+  type CacheEntry,
+  type KeyValueStore,
+} from '../lib/forecast/cache';
+import { isOffline } from '../store/forecastStore';
 import { useAirspaceStore } from '../store/airspaceStore';
 import { useForecastStore } from '../store/forecastStore';
 
@@ -16,6 +24,25 @@ const AS_FILL = 'airspace-fill';
 const AS_LINE = 'airspace-line';
 const AS_LABEL = 'airspace-label';
 const EMPTY: AirspaceCollection = { type: 'FeatureCollection', features: [] };
+
+let idbCache: ForecastCache<AirspaceCollection> | null = null;
+function airspaceCache() {
+  const a = config.airspace;
+  if (!idbCache) {
+    let store: KeyValueStore<CacheEntry<AirspaceCollection>>;
+    try {
+      store =
+        typeof indexedDB !== 'undefined'
+          ? new IdbStore(a.cacheDbName, 'airspaces')
+          : new MemoryStore();
+    } catch {
+      store = new MemoryStore();
+    }
+    idbCache = new ForecastCache(store, a.cacheTtlMs, Date.now, a.staleMaxAgeMs);
+    void idbCache.prune().catch(() => undefined);
+  }
+  return idbCache;
+}
 
 /** KK7 hotspot tiles and OpenAIP airspace polygons (Phase 1 layer toggles). */
 export function ExtraLayers({ map }: { map: MlMap }) {
@@ -115,15 +142,23 @@ export function ExtraLayers({ map }: { map: MlMap }) {
     }
     let cancelled = false;
     store.set('loading');
-    fetch(airspaceUrl(a.openAipBaseUrl, bbox, a.apiKey))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<unknown>;
-      })
-      .then((json) => {
-        const fc = airspacesToGeoJson(json);
-        cache.current.set(key, fc);
-        if (!cancelled) show(fc);
+    // Parsed airspaces are kept in IndexedDB under the bbox only: the request URL carries the
+    // API key and is never stored (the service worker does not cache OpenAIP either).
+    airspaceCache()
+      .getOrFetch(
+        key,
+        async () => {
+          const r = await fetch(airspaceUrl(a.openAipBaseUrl, bbox, a.apiKey));
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return airspacesToGeoJson(await r.json());
+        },
+        isOffline,
+      )
+      .then((res) => {
+        if (!res.staleSince) cache.current.set(key, res.data);
+        if (cancelled) return;
+        show(res.data);
+        if (res.staleSince) useAirspaceStore.getState().setStale(res.staleSince);
       })
       .catch(() => {
         if (!cancelled) useAirspaceStore.getState().set('error');

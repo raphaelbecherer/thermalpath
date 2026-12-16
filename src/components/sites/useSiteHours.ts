@@ -35,6 +35,7 @@ export function useSiteDays(): Record<string, SiteDay> {
         hotspots,
         defaultSlope: config.sites.defaultSlope,
         windFit: config.sites.windFit,
+        staleSince: forecasts.staleSince,
       });
       out[site.id] = { hours, rating: siteRating(hours, config.sites.bestWindow) };
     }
