@@ -1,0 +1,75 @@
+{
+  "taskType": "CLASSIC",
+  "version": 1,
+  "earthModel": "WGS84",
+  "turnpoints": [
+    {
+      "type": "TAKEOFF",
+      "radius": 400,
+      "waypoint": {
+        "name": "Gmundnerberg",
+        "description": "Launch",
+        "lat": 47.85,
+        "lon": 13.6,
+        "altSmoothed": 1000
+      }
+    },
+    {
+      "type": "SSS",
+      "radius": 1000,
+      "waypoint": {
+        "name": "Gmundnerberg",
+        "description": "Start (exit)",
+        "lat": 47.85,
+        "lon": 13.6,
+        "altSmoothed": 1000
+      }
+    },
+    {
+      "radius": 400,
+      "waypoint": {
+        "name": "TP1 <North>",
+        "description": "Turnpoint 1",
+        "lat": 47.95,
+        "lon": 13.707089,
+        "altSmoothed": 600
+      }
+    },
+    {
+      "radius": 400,
+      "waypoint": {
+        "name": "TP2 & East",
+        "description": "Turnpoint 2",
+        "lat": 47.85,
+        "lon": 13.814179,
+        "altSmoothed": 550
+      }
+    },
+    {
+      "type": "ESS",
+      "radius": 400,
+      "waypoint": {
+        "name": "Gmundnerberg",
+        "description": "Goal",
+        "lat": 47.85,
+        "lon": 13.6,
+        "altSmoothed": 1000
+      }
+    }
+  ],
+  "takeoff": {
+    "timeOpen": "09:00:00Z",
+    "timeClose": "17:00:00Z"
+  },
+  "sss": {
+    "type": "RACE",
+    "direction": "EXIT",
+    "timeGates": [
+      "09:00:00Z"
+    ]
+  },
+  "goal": {
+    "type": "CYLINDER",
+    "deadline": "17:00:00Z"
+  }
+}

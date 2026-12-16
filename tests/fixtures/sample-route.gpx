@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ThermalPath" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Sample triangle</name>
+    <desc>Suggested route from a thermal forecast: estimates, not guarantees.</desc>
+    <time>2026-06-01T09:00:00Z</time>
+  </metadata>
+  <wpt lat="47.850000" lon="13.600000"><ele>1000</ele><name>Gmundnerberg</name><type>launch</type></wpt>
+  <wpt lat="47.950000" lon="13.707089"><ele>600</ele><name>TP1 &lt;North&gt;</name><type>turnpoint</type></wpt>
+  <wpt lat="47.850000" lon="13.814179"><ele>550</ele><name>TP2 &amp; East</name><type>turnpoint</type></wpt>
+  <wpt lat="47.850000" lon="13.600000"><ele>1000</ele><name>Gmundnerberg</name><type>goal</type></wpt>
+  <wpt lat="47.865000" lon="13.604016"><ele>500</ele><name>TH01</name><desc>thermal, score 60, confidence 70 %, climb 1.9 m/s, 811–2300 m</desc><type>thermal</type></wpt>
+  <wpt lat="47.900000" lon="13.657561"><ele>500</ele><name>TH02</name><desc>thermal, score 60, confidence 60 %, climb 1.9 m/s, 1680–2300 m</desc><type>thermal</type></wpt>
+  <wpt lat="47.935000" lon="13.711105"><ele>500</ele><name>TH03</name><desc>thermal, score 60, confidence 70 %, climb 1.9 m/s, 1369–2300 m</desc><type>thermal</type></wpt>
+  <wpt lat="47.900000" lon="13.764650"><ele>500</ele><name>TH04</name><desc>thermal, score 70, confidence 70 %, climb 1.9 m/s, 1680–2300 m</desc><type>thermal</type></wpt>
+  <wpt lat="47.865000" lon="13.764650"><ele>500</ele><name>TH05</name><desc>thermal, score 60, confidence 65 %, climb 1.9 m/s, 1106–2179 m</desc><type>thermal</type></wpt>
+  <rte>
+    <name>Suggested route</name>
+    <desc>44.4 km, 112 min, confidence 65 %</desc>
+    <rtept lat="47.850000" lon="13.600000"><ele>1000</ele><time>2026-06-01T09:00:00Z</time><name>Gmundnerberg</name><desc>launch, 1000–1000 m</desc><type>launch</type></rtept>
+    <rtept lat="47.865000" lon="13.604016"><ele>811</ele><time>2026-06-01T09:02:41Z</time><name>TH01</name><desc>thermal, score 60, confidence 70 %, climb 1.9 m/s, 811–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.900000" lon="13.657561"><ele>1680</ele><time>2026-06-01T09:24:28Z</time><name>TH02</name><desc>thermal, score 60, confidence 60 %, climb 1.9 m/s, 1680–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.950000" lon="13.707089"><ele>1557</ele><time>2026-06-01T09:40:28Z</time><name>TP1 &lt;North&gt;</name><desc>turnpoint, 1557–1557 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.935000" lon="13.711105"><ele>1369</ele><time>2026-06-01T09:43:10Z</time><name>TH03</name><desc>thermal, score 60, confidence 70 %, climb 1.9 m/s, 1369–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.900000" lon="13.764650"><ele>1680</ele><time>2026-06-01T10:00:07Z</time><name>TH04</name><desc>thermal, score 70, confidence 70 %, climb 1.9 m/s, 1680–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.814179"><ele>1557</ele><time>2026-06-01T10:16:07Z</time><name>TP2 &amp; East</name><desc>turnpoint, 1557–1557 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.865000" lon="13.764650"><ele>1106</ele><time>2026-06-01T10:22:33Z</time><name>TH05</name><desc>thermal, score 60, confidence 65 %, climb 1.9 m/s, 1106–2179 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.600000"><ele>800</ele><time>2026-06-01T10:51:34Z</time><name>Gmundnerberg</name><desc>goal, 800–800 m</desc><type>goal</type></rtept>
+  </rte>
+  <rte>
+    <name>Alternative 1</name>
+    <desc>50.5 km, 127 min, confidence 65 %</desc>
+    <rtept lat="47.850000" lon="13.600000"><ele>1000</ele><time>2026-06-01T09:00:00Z</time><name>Gmundnerberg</name><desc>launch, 1000–1000 m</desc><type>launch</type></rtept>
+    <rtept lat="47.830000" lon="13.604016"><ele>750</ele><time>2026-06-01T09:03:34Z</time><name>TH01</name><desc>thermal, score 65, confidence 65 %, climb 1.9 m/s, 750–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.935000" lon="13.657561"><ele>927</ele><time>2026-06-01T09:36:38Z</time><name>TH02</name><desc>thermal, score 70, confidence 65 %, climb 1.9 m/s, 927–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.950000" lon="13.707089"><ele>1849</ele><time>2026-06-01T09:54:59Z</time><name>TP1 &lt;North&gt;</name><desc>turnpoint, 1849–1849 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.935000" lon="13.764650"><ele>1337</ele><time>2026-06-01T10:02:19Z</time><name>TH03</name><desc>thermal, score 65, confidence 75 %, climb 1.9 m/s, 1337–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.865000" lon="13.818195"><ele>1327</ele><time>2026-06-01T10:24:35Z</time><name>TH04</name><desc>thermal, score 65, confidence 70 %, climb 1.9 m/s, 1327–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.814179"><ele>2111</ele><time>2026-06-01T10:35:44Z</time><name>TP2 &amp; East</name><desc>turnpoint, 2111–2111 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.830000" lon="13.764650"><ele>1632</ele><time>2026-06-01T10:42:35Z</time><name>TH05</name><desc>thermal, score 65, confidence 60 %, climb 1.9 m/s, 1632–2188 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.600000"><ele>800</ele><time>2026-06-01T11:07:15Z</time><name>Gmundnerberg</name><desc>goal, 800–800 m</desc><type>goal</type></rtept>
+  </rte>
+  <rte>
+    <name>Alternative 2</name>
+    <desc>55.7 km, 140 min, confidence 65 %</desc>
+    <rtept lat="47.850000" lon="13.600000"><ele>1000</ele><time>2026-06-01T09:00:00Z</time><name>Gmundnerberg</name><desc>launch, 1000–1000 m</desc><type>launch</type></rtept>
+    <rtept lat="47.830000" lon="13.604016"><ele>750</ele><time>2026-06-01T09:03:34Z</time><name>TH01</name><desc>thermal, score 65, confidence 65 %, climb 1.9 m/s, 750–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.900000" lon="13.604016"><ele>1434</ele><time>2026-06-01T09:29:23Z</time><name>TH02</name><desc>thermal, score 70, confidence 75 %, climb 1.9 m/s, 1434–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.935000" lon="13.604016"><ele>1867</ele><time>2026-06-01T09:43:05Z</time><name>TH03</name><desc>thermal, score 65, confidence 60 %, climb 1.9 m/s, 1867–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.950000" lon="13.707089"><ele>1425</ele><time>2026-06-01T09:59:21Z</time><name>TP1 &lt;North&gt;</name><desc>turnpoint, 1425–1425 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.900000" lon="13.711105"><ele>805</ele><time>2026-06-01T10:08:13Z</time><name>TH04</name><desc>thermal, score 65, confidence 65 %, climb 1.9 m/s, 805–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.814179"><ele>1245</ele><time>2026-06-01T10:36:16Z</time><name>TP2 &amp; East</name><desc>turnpoint, 1245–1245 m</desc><type>turnpoint</type></rtept>
+    <rtept lat="47.830000" lon="13.818195"><ele>995</ele><time>2026-06-01T10:39:50Z</time><name>TH05</name><desc>thermal, score 70, confidence 65 %, climb 1.9 m/s, 995–2300 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.830000" lon="13.711105"><ele>1411</ele><time>2026-06-01T11:03:52Z</time><name>TH06</name><desc>thermal, score 60, confidence 75 %, climb 1.9 m/s, 1411–1755 m</desc><type>thermal</type></rtept>
+    <rtept lat="47.850000" lon="13.600000"><ele>800</ele><time>2026-06-01T11:20:29Z</time><name>Gmundnerberg</name><desc>goal, 800–800 m</desc><type>goal</type></rtept>
+  </rte>
+</gpx>
