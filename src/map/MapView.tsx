@@ -1,10 +1,16 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 looks for its worker next to its own module, which a bundler doesn't emit.
+// Ship the (self-contained) worker as a hashed asset and point MapLibre at it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
 import { useUiStore } from '../store/uiStore';
 
 const DEM_SOURCE = 'terrain-dem';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 export function MapView() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -22,7 +28,7 @@ export function MapView() {
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'top-right');
     map.addControl(
       new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
       'top-right',
@@ -52,8 +58,18 @@ export function MapView() {
     if (map?.isStyleLoaded() && map.getSource(DEM_SOURCE)) applyTerrain(map, terrain3d);
   }, [terrain3d]);
 
-  return <div ref={containerRef} data-testid="map" className="absolute inset-0" />;
+  return (
+    <>
+      {/* MapLibre's CSS (loaded with this chunk) sets position: relative on the container,
+          so size it with h-full/w-full inside an absolutely positioned wrapper. */}
+      <div className="absolute inset-0">
+        <div ref={containerRef} data-testid="map" className="h-full w-full" />
+      </div>
+    </>
+  );
 }
+
+export default MapView;
 
 function applyTerrain(map: MlMap, enabled: boolean) {
   if (enabled) {

@@ -2,7 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '../../src/i18n';
 import i18n from '../../src/i18n';
 
-vi.mock('../../src/map/MapView', () => ({ MapView: () => <div data-testid="map" /> }));
+vi.mock('../../src/map/MapView', () => {
+  const MapView = () => <div data-testid="map" />;
+  return { MapView, default: MapView };
+});
 
 import { App } from '../../src/app/App';
 
@@ -11,10 +14,10 @@ beforeAll(async () => {
 });
 
 describe('App shell', () => {
-  it('shows the persistent disclaimer and the map by default', () => {
+  it('shows the persistent disclaimer and the map by default', async () => {
     render(<App />);
     expect(screen.getByRole('note')).toHaveTextContent(/estimates, not guarantees/);
-    expect(screen.getByTestId('map')).toBeInTheDocument();
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
   });
 
   it('switches tabs via the bottom tab bar', () => {

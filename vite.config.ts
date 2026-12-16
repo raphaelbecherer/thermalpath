@@ -9,6 +9,8 @@ const base = process.env.VITE_BASE ?? '/thermalpath/';
 export default defineConfig({
   base,
   plugins: [react(), tailwindcss()],
+  // MapLibre (~1.1 MB minified) lives in its own lazily loaded chunk; the app shell stays small.
+  build: { chunkSizeWarningLimit: 1200 },
   test: {
     globals: true,
     environment: 'jsdom',
