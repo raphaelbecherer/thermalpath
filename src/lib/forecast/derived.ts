@@ -1,51 +1,11 @@
 import { pointCount } from './grid';
 import { slice, WIND_VARS } from './interpolate';
 import type { ForecastGrid, WindLevel } from './types';
+import { usableCeiling, type Ceiling } from '../scoring/ceiling';
 
-/** Convective cloud base above ground (m), Espy's approximation: 125 m per °C of spread. */
-export function cloudBaseAgl(temperature: number, dewPoint: number): number {
-  return Math.max(0, 125 * (temperature - dewPoint));
-}
-
-export interface CeilingInput {
-  blh?: number;
-  temperature?: number;
-  dewPoint?: number;
-  cloudLow?: number;
-  elevation?: number;
-}
-
-export interface Ceiling {
-  agl: number;
-  msl: number;
-  source: 'blh' | 'cloudbase';
-}
-
-/** Low cloud cover (%) above which we assume cumulus caps the climb at cloud base. */
-export const CUMULUS_THRESHOLD = 20;
-
-/**
- * Usable ceiling (SPEC §4.2): terrain + boundary layer height, capped at cloud base if
- * cumulus is forecast. Without BLH (not provided by ICON) the cloud base estimate is used.
- */
-export function usableCeiling(i: CeilingInput): Ceiling | null {
-  const elev = finite(i.elevation) ? i.elevation : 0;
-  const base =
-    finite(i.temperature) && finite(i.dewPoint) ? cloudBaseAgl(i.temperature, i.dewPoint) : NaN;
-  if (finite(i.blh)) {
-    const capped =
-      finite(base) && finite(i.cloudLow) && i.cloudLow >= CUMULUS_THRESHOLD
-        ? Math.min(i.blh, base)
-        : i.blh;
-    return { agl: capped, msl: elev + capped, source: 'blh' };
-  }
-  if (finite(base)) return { agl: base, msl: elev + base, source: 'cloudbase' };
-  return null;
-}
-
-function finite(x: number | undefined): x is number {
-  return typeof x === 'number' && Number.isFinite(x);
-}
+// Ceiling helpers live in the scoring library (SPEC §7); re-exported here for the map layers.
+export { cloudBaseAgl, usableCeiling, CUMULUS_THRESHOLD } from '../scoring/ceiling';
+export type { Ceiling, CeilingInput } from '../scoring/ceiling';
 
 /** Usable ceiling (m MSL) at every grid point for time step t. NaN where unknown. */
 export function ceilingSlice(
