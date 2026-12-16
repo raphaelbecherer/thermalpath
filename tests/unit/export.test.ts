@@ -1,5 +1,3 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   buildXctsk,
   escapeXml,
@@ -56,13 +54,6 @@ function sample(): ExportInput {
   };
 }
 
-/** Write the sample outputs when UPDATE_FIXTURES=1, otherwise compare with them. */
-function matchFixture(name: string, content: string) {
-  const url = resolve(__dirname, '../fixtures', name);
-  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(url, content);
-  expect(content).toBe(readFileSync(url, 'utf8'));
-}
-
 describe('XCTrack task (.xctsk v1)', () => {
   it('has takeoff, SSS, turnpoints and ESS/goal with radii', () => {
     const t = buildXctsk(sample());
@@ -104,10 +95,11 @@ describe('XCTrack task (.xctsk v1)', () => {
     expect(utcTimeOfDay(new Date('2026-01-01T05:04:03Z'))).toBe('05:04:03Z');
   });
 
-  it('matches the sample file in tests/fixtures', () => {
+  // Sample output, kept in tests/fixtures (update with `npx vitest -u`).
+  it('matches the sample file in tests/fixtures', async () => {
     const text = writeXctsk(sample());
     expect(JSON.parse(text)).toEqual(buildXctsk(sample()));
-    matchFixture('sample-task.xctsk', text);
+    await expect(text).toMatchFileSnapshot('../fixtures/sample-task.xctsk');
   });
 });
 
@@ -144,8 +136,8 @@ describe('GPX', () => {
     );
   });
 
-  it('matches the sample file in tests/fixtures', () => {
-    matchFixture('sample-route.gpx', writeGpx(sample()));
+  it('matches the sample file in tests/fixtures', async () => {
+    await expect(writeGpx(sample())).toMatchFileSnapshot('../fixtures/sample-route.gpx');
   });
 });
 
