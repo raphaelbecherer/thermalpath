@@ -8,6 +8,7 @@ import { IconClose, IconWarning } from './ui/icons';
 import {
   DEFAULT_SCORE_CONFIG as CFG,
   SCORE_STOPS,
+  badgeTextColor,
   evaluatePoint,
   riskLevel,
   scoreColor,
@@ -136,8 +137,8 @@ export function InfoCard() {
       <div className="mb-3 flex items-start gap-3">
         <div
           data-testid="info-score"
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card text-3xl font-extrabold tracking-tight text-navy-950 tabular-nums shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
-          style={{ background: `rgb(${r},${g},${b})` }}
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card text-3xl font-extrabold tracking-tight tabular-nums shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
+          style={{ background: `rgb(${r},${g},${b})`, color: badgeTextColor(r, g, b) }}
           aria-label={`${t('info.score')} ${round(e.score)}`}
         >
           {round(e.score)}

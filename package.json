@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "icons": "pwa-assets-generator",
-    "screenshots": "playwright test -c playwright.screens.config.ts --trace off"
+    "screenshots": "playwright test -c playwright.screens.config.ts --trace off",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@turf/turf": "^7.5.1",

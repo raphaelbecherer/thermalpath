@@ -7,3 +7,4 @@ export * from './evaluate';
 export * from './grid';
 export * from './heatmap';
 export * from './view';
+export * from './badge';

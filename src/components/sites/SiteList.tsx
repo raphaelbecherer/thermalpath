@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SCORE_STOPS, scoreColor, type Rgba } from '../../lib/scoring';
+import { SCORE_STOPS, badgeTextColor, scoreColor, type Rgba } from '../../lib/scoring';
 import { filterAndSortSites, type LaunchSite, type SiteSort } from '../../lib/sites';
 import { useSitesStore } from '../../store/sitesStore';
 import { hh, type SiteDay } from './useSiteHours';
@@ -21,8 +21,8 @@ function Badge({ day, loading }: { day: SiteDay | undefined; loading: boolean })
   const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(best.score, 25), [0, 0, 0, 0] as Rgba);
   return (
     <span
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-xl font-extrabold text-navy-950 tabular-nums"
-      style={{ background: `rgb(${r},${g},${b})` }}
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-xl font-extrabold tabular-nums"
+      style={{ background: `rgb(${r},${g},${b})`, color: badgeTextColor(r, g, b) }}
     >
       {Math.round(best.score)}
     </span>
