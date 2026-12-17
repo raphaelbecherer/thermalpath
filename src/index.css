@@ -1,20 +1,635 @@
 @import 'tailwindcss';
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
+/*
+ * ThermalPath design system (docs/DESIGN.md). Tokens are Tailwind v4 theme variables, so every
+ * token is a utility (`bg-surface`, `text-muted`, `rounded-card`, `shadow-float`, ...) and a CSS
+ * variable (`var(--color-surface)`). Colours come from the brand imagery (docs/BRAND.md).
+ *
+ * Dark is the default theme. `data-theme="light"` on <html> switches to the "sunlight" theme
+ * (Map, Plan and Learn); the Fly HUD forces `data-theme="dark"` on its own subtree.
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-body {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  background: #0f172a;
-  color: #f8fafc;
-  overscroll-behavior: none;
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@theme static {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* Brand palette (raw; prefer the semantic roles below in components) */
+  --color-navy-950: #0c1a25;
+  --color-navy-900: #14202b;
+  --color-slate-blue-800: #192d3e;
+  --color-slate-blue-700: #284152;
+  --color-slate-blue-600: #3a5b6e;
+  --color-mist-500: #72878c;
+  --color-mist-300: #a9b9bd;
+  --color-wing-500: #f28c28;
+  --color-wing-400: #f6a54f;
+  --color-amber-sand: #d5ae82;
+
+  /* Semantic roles: dark theme (default) */
+  --color-bg: #0c1a25;
+  --color-surface: #12222f;
+  --color-raised: #1a2f40;
+  --color-raised-2: #233c4f;
+  --color-border: #2a4356;
+  --color-border-strong: #44667a;
+  --color-text: #eef3f4;
+  --color-muted: #b1c0c4;
+  --color-subtle: #93a6ac;
+  --color-accent: #f28c28;
+  --color-accent-hover: #f6a54f;
+  --color-on-accent: #0c1a25;
+  --color-accent-text: #f7a755;
+  --color-highlight: #d5ae82;
+  --color-success: #5ccf95;
+  --color-success-bg: #10301f;
+  --color-caution: #f2c14e;
+  --color-caution-bg: #33290f;
+  --color-danger: #ff7a70;
+  --color-danger-bg: #3d1616;
+  --color-danger-strong: #d93a2f;
+  --color-info: #74c0e6;
+  --color-info-bg: #0f2a3b;
+  /* Planned route: same cyan as the route line on the map */
+  --color-route: #22d3ee;
+  --color-route-bg: #0d3442;
+  --color-focus: #ffd59e;
+  --color-scrim: rgb(4 10 15 / 0.62);
+  --color-glass: rgb(18 34 47 / 0.92);
+
+  /* Fly HUD: always dark, maximum contrast */
+  --color-hud-bg: #000000;
+  --color-hud-panel: #0d1720;
+  --color-hud-line: #4b6a7d;
+  --color-hud-text: #ffffff;
+  --color-hud-muted: #c4d0d4;
+  --color-hud-ok: #3fd17f;
+  --color-hud-warn: #ffc53d;
+  --color-hud-bad: #e0342a;
+  --color-hud-demo: #7c4dcc;
+
+  /* Radii */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-sheet: 1.5rem;
+
+  /* Elevation */
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.28);
+  --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.35);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.5);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-sheet-in: sheet-in 240ms var(--ease-standard);
+  --animate-fade-in: fade-in 180ms var(--ease-standard);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+}
+
+/* "Sunlight" theme: light surfaces, darker accents for contrast in bright light. */
+:root[data-theme='light'] {
+  --color-bg: #f3f0ea;
+  --color-surface: #fdfcfa;
+  --color-raised: #efeae2;
+  --color-raised-2: #e2dbcf;
+  --color-border: #d3cabb;
+  --color-border-strong: #8e8270;
+  --color-text: #0c1a25;
+  --color-muted: #34495a;
+  --color-subtle: #4d6170;
+  --color-accent: #f28c28;
+  --color-accent-hover: #e07a14;
+  --color-on-accent: #0c1a25;
+  --color-accent-text: #9a4a05;
+  --color-highlight: #7a5426;
+  --color-success: #17683f;
+  --color-success-bg: #dff3e7;
+  --color-caution: #7a4f00;
+  --color-caution-bg: #fbefd2;
+  --color-danger: #a8180e;
+  --color-danger-bg: #fde6e3;
+  --color-danger-strong: #c0271b;
+  --color-info: #0f5a82;
+  --color-info-bg: #e0eff8;
+  --color-route: #0b6477;
+  --color-route-bg: #dcf3f8;
+  --color-focus: #0c1a25;
+  --color-scrim: rgb(12 26 37 / 0.45);
+  --color-glass: rgb(253 252 250 / 0.94);
+  --shadow-float: 0 1px 2px rgb(12 26 37 / 0.12), 0 8px 24px rgb(12 26 37 / 0.14);
+  --shadow-sheet: 0 -4px 24px rgb(12 26 37 / 0.16);
+  color-scheme: light;
+}
+
+/* The Fly HUD and other always-dark areas re-declare the dark roles. */
+[data-theme='dark'] {
+  --color-bg: #0c1a25;
+  --color-surface: #12222f;
+  --color-raised: #1a2f40;
+  --color-raised-2: #233c4f;
+  --color-border: #2a4356;
+  --color-border-strong: #44667a;
+  --color-text: #eef3f4;
+  --color-muted: #b1c0c4;
+  --color-subtle: #93a6ac;
+  --color-accent-text: #f7a755;
+  --color-highlight: #d5ae82;
+  --color-success: #5ccf95;
+  --color-success-bg: #10301f;
+  --color-caution: #f2c14e;
+  --color-caution-bg: #33290f;
+  --color-danger: #ff7a70;
+  --color-danger-bg: #3d1616;
+  --color-info: #74c0e6;
+  --color-info-bg: #0f2a3b;
+  --color-route: #22d3ee;
+  --color-route-bg: #0d3442;
+  --color-focus: #ffd59e;
+  --color-glass: rgb(18 34 47 / 0.92);
+  color-scheme: dark;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss03';
+    background: var(--color-bg);
+    color: var(--color-text);
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(242 140 40 / 0.35);
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  /* Numbers line up in tables, HUD and charts. */
+  output,
+  td,
+  dd,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  /* Buttons: 48 px minimum height for gloves. */
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+    padding-inline: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background-color 150ms var(--ease-standard),
+      color 150ms var(--ease-standard),
+      box-shadow 150ms var(--ease-standard),
+      transform 100ms var(--ease-standard);
+    user-select: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+  .btn-secondary {
+    background: var(--color-raised);
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--color-raised-2);
+  }
+  .btn-ghost {
+    color: var(--color-text);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  .btn-danger {
+    background: var(--color-danger-strong);
+    color: #fff;
+  }
+  .btn-danger-outline {
+    color: var(--color-danger);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    background: var(--color-raised);
+  }
+  .btn-icon {
+    min-width: 3rem;
+    padding-inline: 0;
+  }
+  .btn-sm {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+  .btn-lg {
+    min-height: 3.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .btn-block {
+    width: 100%;
+  }
+
+  /* Floating map control (over the map, readable on any base map). */
+  .map-btn {
+    display: inline-flex;
+    min-height: 3rem;
+    min-width: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+    background: var(--color-glass);
+    color: var(--color-text);
+    box-shadow:
+      var(--shadow-float),
+      inset 0 0 0 1px var(--color-border);
+    font-weight: 600;
+    transition: background-color 150ms var(--ease-standard);
+  }
+  .map-btn:hover {
+    background: var(--color-raised);
+  }
+  .map-btn[aria-pressed='true'],
+  .map-btn[aria-expanded='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* Toggle chip: pressed state comes from aria-pressed. */
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: var(--radius-control);
+    background: var(--color-raised);
+    color: var(--color-text);
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    transition:
+      background-color 150ms var(--ease-standard),
+      color 150ms var(--ease-standard);
+  }
+  .chip:hover {
+    background: var(--color-raised-2);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: none;
+  }
+
+  /* Segmented control: a row of .seg buttons inside .segmented. */
+  .segmented {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.25rem;
+    border-radius: var(--radius-control);
+    background: var(--color-raised);
+    padding: 0.25rem;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .seg {
+    min-height: 2.75rem;
+    border-radius: calc(var(--radius-control) - 0.25rem);
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    transition:
+      background-color 150ms var(--ease-standard),
+      color 150ms var(--ease-standard);
+  }
+  .seg:hover {
+    color: var(--color-text);
+  }
+  .seg[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* Form fields */
+  .field {
+    min-height: 3rem;
+    width: 100%;
+    border-radius: var(--radius-control);
+    background: var(--color-raised);
+    color: var(--color-text);
+    padding-inline: 0.875rem;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .field::placeholder {
+    color: var(--color-subtle);
+  }
+  .field:hover {
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393a6ac' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem;
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  /* Small uppercase section heading */
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-subtle);
+  }
+
+  /* Surfaces */
+  .card {
+    border-radius: var(--radius-card);
+    background: var(--color-raised);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .panel {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  /* Alerts: never dismissible when they carry a safety message. */
+  .alert {
+    display: flex;
+    gap: 0.625rem;
+    border-radius: var(--radius-control);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--color-text);
+    border-left: 4px solid;
+  }
+  .alert-danger {
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+  }
+  .alert-danger > svg:first-child {
+    color: var(--color-danger);
+  }
+  .alert-caution {
+    background: var(--color-caution-bg);
+    border-color: var(--color-caution);
+  }
+  .alert-caution > svg:first-child {
+    color: var(--color-caution);
+  }
+  .alert-info {
+    background: var(--color-info-bg);
+    border-color: var(--color-info);
+  }
+  .alert-info > svg:first-child {
+    color: var(--color-info);
+  }
+  .alert-success {
+    background: var(--color-success-bg);
+    border-color: var(--color-success);
+  }
+  .alert-success > svg:first-child {
+    color: var(--color-success);
+  }
+
+  /* Loading skeleton */
+  .skeleton {
+    border-radius: var(--radius-control);
+    background: linear-gradient(
+      90deg,
+      var(--color-raised) 25%,
+      var(--color-raised-2) 50%,
+      var(--color-raised) 75%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  /* Range slider (time) with a big thumb */
+  .range {
+    appearance: none;
+    height: 3rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--color-accent) 0 var(--fill, 0%),
+      var(--color-raised-2) var(--fill, 0%) 100%
+    );
+  }
+  .range::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-raised-2);
+  }
+  .range::-moz-range-progress {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -0.875rem;
+    height: 2.25rem;
+    width: 2.25rem;
+    border-radius: 999px;
+    background: var(--color-text);
+    border: 4px solid var(--color-accent);
+    box-shadow: var(--shadow-float);
+  }
+  .range::-moz-range-thumb {
+    height: 1.75rem;
+    width: 1.75rem;
+    border-radius: 999px;
+    background: var(--color-text);
+    border: 4px solid var(--color-accent);
+  }
+  .range:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+
+/* MapLibre controls: same look and 48 px targets. */
+.maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: var(--radius-control) !important;
+  background: var(--color-glass) !important;
+  box-shadow:
+    var(--shadow-float),
+    inset 0 0 0 1px var(--color-border) !important;
+}
+.maplibregl-ctrl-group button {
+  height: 3rem !important;
+  width: 3rem !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-border) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.1);
+}
+:root[data-theme='light'] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: none;
+}
+/* On the Map tab the app's own control column sits above MapLibre's. */
+[data-tab='map'] .maplibregl-ctrl-top-right {
+  top: 13rem;
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0.75rem 0.75rem 0 0 !important;
+}
+.maplibregl-ctrl-scale {
+  border-color: var(--color-text) !important;
+  background: var(--color-glass) !important;
+  color: var(--color-text) !important;
+  font: 600 11px/1.4 var(--font-sans) !important;
+}
+@media (max-width: 767px) {
+  /* Pinch to zoom on phones; keep compass (reset north) and locate. */
+  .maplibregl-ctrl-zoom-in,
+  .maplibregl-ctrl-zoom-out {
+    display: none !important;
+  }
+  .maplibregl-ctrl-group button + button {
+    border-top: 0 !important;
+  }
+  .maplibregl-ctrl-compass + * {
+    border-top: 1px solid var(--color-border) !important;
+  }
+  .maplibregl-ctrl-scale {
+    display: none;
+  }
+}
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--color-glass) !important;
+  color: var(--color-text);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-text) !important;
 }
