@@ -1,0 +1,196 @@
+import { test, expect, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { mockNetwork, type MapHandle } from '../e2e/helpers';
+
+/**
+ * Renders every screen on a phone (390 × 844) and a desktop (1440 × 900) for visual QA.
+ * SCREEN_DIR (default docs/screenshots/qa) is where they go; the README picks a few
+ * (README_SHOTS=1 writes those to docs/screenshots/).
+ */
+const OUT = process.env.SCREEN_DIR ?? 'docs/screenshots/qa';
+const README = process.env.README_SHOTS === '1';
+mkdirSync(OUT, { recursive: true });
+
+const VIEWPORTS = {
+  phone: { width: 390, height: 844 },
+  desktop: { width: 1440, height: 900 },
+} as const;
+type Vp = keyof typeof VIEWPORTS;
+const LANGS = (process.env.SCREEN_LANGS ?? 'en').split(',');
+
+async function open(
+  page: Page,
+  opts: { welcome?: boolean; terrain?: boolean; varied?: boolean } = {},
+) {
+  const noon = new Date();
+  noon.setHours(13, 0, 0, 0);
+  await page.clock.install({ time: noon });
+  await mockNetwork(
+    page,
+    [],
+    { ok: opts.terrain ?? true },
+    { realBaseMap: true, strongDay: true, varied: opts.varied ?? true, welcome: opts.welcome },
+  );
+  await page.goto('./');
+  if (!opts.welcome)
+    await expect(page.getByTestId('forecast-status')).toContainText(/ICON-D2|Modell/, {
+      timeout: 30_000,
+    });
+}
+
+async function settle(page: Page, ms = 1500) {
+  await page
+    .waitForFunction(
+      () =>
+        (
+          globalThis as unknown as { __thermalpathMap?: { loaded: () => boolean } }
+        ).__thermalpathMap?.loaded() !== false,
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => undefined);
+  await page.waitForTimeout(ms);
+}
+
+async function shot(page: Page, name: string, readmeName?: string) {
+  // No focus ring from the last scripted interaction.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  if (README && readmeName) await page.screenshot({ path: `docs/screenshots/${readmeName}.png` });
+}
+
+async function tapMap(page: Page, lon: number, lat: number) {
+  const pt = await page.evaluate(
+    (ll) => (globalThis as unknown as { __thermalpathMap: MapHandle }).__thermalpathMap.project(ll),
+    [lon, lat] as [number, number],
+  );
+  const box = (await page.getByTestId('map').boundingBox())!;
+  await page.mouse.click(box.x + pt.x, box.y + pt.y);
+}
+
+const nav = (page: Page, i: number) => page.getByRole('navigation').getByRole('button').nth(i);
+
+for (const lang of LANGS) {
+  for (const vp of Object.keys(VIEWPORTS) as Vp[]) {
+    test.describe(`${lang} ${vp}`, () => {
+      test.use({
+        viewport: VIEWPORTS[vp],
+        deviceScaleFactor: README ? 2 : 1,
+        locale: lang === 'de' ? 'de-DE' : 'en-GB',
+        hasTouch: vp === 'phone',
+      });
+      const n = (s: string) => `${lang}-${vp}-${s}`;
+
+      test('welcome', async ({ page }) => {
+        await open(page, { welcome: true });
+        await expect(page.getByTestId('welcome')).toBeVisible();
+        await page.waitForTimeout(800);
+        await shot(page, n('01-welcome'), vp === 'phone' && lang === 'en' ? 'welcome' : undefined);
+      });
+
+      test('map, layers, info card, light theme, about', async ({ page }) => {
+        await open(page);
+        await page.getByRole('slider').fill('14');
+        await settle(page, 2500);
+        await shot(page, n('02-map'), lang === 'en' ? `map-${vp}` : undefined);
+
+        await page.getByRole('toolbar').getByRole('button').first().click();
+        await page.waitForTimeout(500);
+        await shot(page, n('03-layers'));
+        await page.keyboard.press('Escape');
+
+        await tapMap(page, 13.62, vp === 'phone' ? 47.98 : 47.8);
+        await expect(page.getByTestId('info-card')).toBeVisible();
+        await page.waitForTimeout(500);
+        await shot(page, n('04-info'));
+        await page.getByTestId('info-card').getByRole('button').first().click();
+
+        await page.getByRole('toolbar').getByRole('button').nth(2).click();
+        await settle(page, 800);
+        await shot(page, n('05-map-light'));
+        await page.getByRole('toolbar').getByRole('button').nth(2).click();
+
+        await page.getByRole('toolbar').getByRole('button').nth(3).click();
+        await page.waitForTimeout(600);
+        await shot(page, n('06-about'));
+      });
+
+      test('sites and best window', async ({ page }) => {
+        await open(page);
+        await page.getByRole('button', { name: /Launch sites|Startplätze/ }).click();
+        await expect(page.getByTestId('site-list').getByRole('button').first()).toBeVisible();
+        await expect(page.getByTestId('sites-panel')).toContainText(/\d\d:00/, {
+          timeout: 20_000,
+        });
+        await page.waitForTimeout(500);
+        await shot(page, n('07-sites'));
+        await page.getByTestId('site-list').getByRole('button').first().click();
+        await expect(page.getByTestId('site-detail')).toBeVisible();
+        await page.waitForTimeout(600);
+        await shot(page, n('08-site-detail'), lang === 'en' ? `sites-${vp}` : undefined);
+      });
+
+      test('plan', async ({ page }) => {
+        test.setTimeout(120_000);
+        // Same setup as the plan E2E test (synthetic terrain tiles off).
+        await open(page, { terrain: false, varied: false });
+        await nav(page, 1).click();
+        await page.waitForTimeout(500);
+        await shot(page, n('09-plan-empty'));
+        await page.locator('#plan-site').selectOption('gruenberg');
+        // On phones the sheet covers the goal: fold it, tap, unfold.
+        const fold = page.getByTestId('plan-panel').locator('header button[aria-expanded]');
+        if (vp === 'phone') await fold.click();
+        await tapMap(page, 13.97, 47.86);
+        if (vp === 'phone') await fold.click();
+        await page.getByLabel(/^(Time|Uhrzeit)$/).selectOption('14');
+        await page
+          .getByTestId('plan-panel')
+          .getByRole('button', { name: /route|Route/ })
+          .last()
+          .click();
+        await expect(page.getByTestId('plan-routes')).toBeVisible({ timeout: 30_000 });
+        await settle(page, 1500);
+        await shot(page, n('10-plan-route'), lang === 'en' ? `plan-${vp}` : undefined);
+        await page.getByTestId('plan-routes').scrollIntoViewIfNeeded();
+        await page.getByTestId('plan-waypoints').scrollIntoViewIfNeeded();
+        await shot(page, n('11-plan-table'));
+      });
+
+      test('learn', async ({ page }) => {
+        test.setTimeout(120_000);
+        await open(page);
+        await nav(page, 2).click();
+        await page.waitForTimeout(800);
+        await shot(page, n('12-learn-empty'));
+        await page
+          .getByTestId('igc-input')
+          .setInputFiles('tests/fixtures/igc/xc-3h-feuerkogel.igc');
+        await expect(page.getByTestId('learn-stats')).toBeVisible();
+        await expect(page.getByTestId('learn-match')).toBeVisible({ timeout: 30_000 });
+        await settle(page, 1500);
+        await shot(page, n('13-learn-flight'), lang === 'en' ? `learn-${vp}` : undefined);
+      });
+
+      test('fly', async ({ page }) => {
+        await open(page);
+        await nav(page, 3).click();
+        await expect(page.getByTestId('fly-disclaimer')).toBeVisible();
+        await page.waitForTimeout(600);
+        await shot(page, n('14-fly-disclaimer'));
+        await page.getByTestId('fly-disclaimer').getByRole('button').click();
+        await expect(page.getByTestId('fly-start')).toBeVisible();
+        await shot(page, n('15-fly-start'));
+        await page.getByTestId('fly-start').getByRole('button').nth(1).click();
+        await expect(page.getByTestId('fly-hud')).toBeVisible();
+        await expect(page.getByTestId('fly-distance')).not.toContainText('—', { timeout: 30_000 });
+        await page.waitForTimeout(1500);
+        await shot(
+          page,
+          n('16-fly-hud'),
+          lang === 'en' && vp === 'phone' ? 'fly-phone' : undefined,
+        );
+      });
+    });
+  }
+}

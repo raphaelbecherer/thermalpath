@@ -13,13 +13,23 @@ export async function mockNetwork(
   page: Page | BrowserContext,
   requests: string[],
   tiles: { ok: boolean },
-  opts: { strongDay?: boolean } = {},
+  opts: { strongDay?: boolean; realBaseMap?: boolean; welcome?: boolean; varied?: boolean } = {},
 ) {
+  // The first-run welcome screen is covered by its own test; skip it elsewhere.
+  if (!opts.welcome)
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('thermalpath.welcomeSeen', '1');
+      } catch {
+        // Opaque origins (about:blank) have no storage.
+      }
+    });
   const openMeteo = async (route: Route) => {
     const url = new URL(route.request().url());
     const model = url.searchParams.get('models') ?? '';
     requests.push(model);
     const lats = url.searchParams.get('latitude')!.split(',');
+    const lons = url.searchParams.get('longitude')!.split(',');
     const date = url.searchParams.get('start_date')!;
     const body = lats.map((_, i) => {
       const loc = fixture[i % fixture.length]!;
@@ -40,6 +50,24 @@ export async function mockNetwork(
           cape: loc.hourly.cape.map(() => 150),
           wind_speed_850hPa: scale(loc.hourly.wind_speed_850hPa, 0.5),
           cloud_cover_low: loc.hourly.cloud_cover_low.map(() => 10),
+        });
+      }
+      if (opts.varied) {
+        // Screenshots: a smooth spatial pattern so the heatmap shows structure.
+        const la = Number(lats[i]);
+        const lo = Number(lons[i]);
+        const f = Math.max(
+          0.05,
+          0.5 + 0.5 * Math.sin(la * 14 + lo * 5) * Math.cos(lo * 9 - la * 4),
+        );
+        const scale = (xs: Array<number | null>, k: number) =>
+          xs.map((x) => (x === null ? x : x * k));
+        Object.assign(hourly, {
+          sensible_heat_flux: scale(hourly.sensible_heat_flux, 0.3 + 1.2 * f),
+          boundary_layer_height: scale(hourly.boundary_layer_height, 0.5 + 0.9 * f),
+          cloud_cover_low: hourly.cloud_cover_low.map((x) =>
+            x === null ? x : Math.min(100, x + 60 * (1 - f)),
+          ),
         });
       }
       return { ...loc, hourly };
@@ -85,6 +113,7 @@ export async function mockNetwork(
       },
     }),
   );
+  if (opts.realBaseMap) return;
   await page.route('https://tiles.openfreemap.org/styles/**', (route) =>
     route.fulfill({
       json: {

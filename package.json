@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "screenshots": "playwright test -c playwright.screens.config.ts --trace off"
   },
   "dependencies": {
     "@turf/turf": "^7.5.1",
