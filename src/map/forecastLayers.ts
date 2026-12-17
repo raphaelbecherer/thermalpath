@@ -43,23 +43,24 @@ function firstSymbolLayer(map: MlMap): string | undefined {
   return map.getStyle().layers?.find((l) => l.type === 'symbol')?.id;
 }
 
-function arrowImage(size = 32): ImageData {
+/** A fine streak with an open chevron head, pointing up (north); rotated downwind. */
+function arrowImage(size = 48): ImageData {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#fff';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.2;
+  const m = size / 2;
   ctx.beginPath();
-  // Arrow pointing up (north); rotated to the direction the wind blows towards.
-  ctx.moveTo(size / 2, 2);
-  ctx.lineTo(size - 7, size / 2);
-  ctx.lineTo(size / 2 + 3, size / 2);
-  ctx.lineTo(size / 2 + 3, size - 2);
-  ctx.lineTo(size / 2 - 3, size - 2);
-  ctx.lineTo(size / 2 - 3, size / 2);
-  ctx.lineTo(7, size / 2);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(m, size - 6);
+  ctx.lineTo(m, 7);
+  ctx.moveTo(m - 7, 15);
+  ctx.lineTo(m, 7);
+  ctx.lineTo(m + 7, 15);
+  ctx.stroke();
   return ctx.getImageData(0, 0, size, size);
 }
 
@@ -100,13 +101,14 @@ export function ensureForecastLayers(map: MlMap) {
       'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
-      'icon-size': ['interpolate', ['linear'], ['get', 'speed'], 0, 0.55, 40, 1],
+      'icon-size': ['interpolate', ['linear'], ['get', 'speed'], 0, 0.42, 40, 0.75],
     },
     paint: {
       // @ts-expect-error expression assembled at runtime from WIND_BANDS
       'icon-color': colorExpr,
-      'icon-halo-color': 'rgba(15,23,42,0.9)',
-      'icon-halo-width': 1.5,
+      'icon-opacity': ['interpolate', ['linear'], ['get', 'speed'], 0, 0.45, 25, 0.8, 35, 0.95],
+      'icon-halo-color': 'rgba(4,10,16,0.55)',
+      'icon-halo-width': 1,
     },
   });
 }

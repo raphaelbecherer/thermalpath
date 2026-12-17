@@ -145,10 +145,11 @@ export function windPoints(
 
 /** Wind speed bands (km/h) used for arrow colours and the legend. */
 export const WIND_BANDS = [
-  { max: 15, color: '#22c55e' },
-  { max: 25, color: '#eab308' },
-  { max: 35, color: '#f97316' },
-  { max: Infinity, color: '#dc2626' },
+  // Calm winds stay neutral (they are information, not a warning); only strong wind is coloured.
+  { max: 15, color: '#9fb2c0' },
+  { max: 25, color: '#e9eff3' },
+  { max: 35, color: '#f5a524' },
+  { max: Infinity, color: '#f0506e' },
 ] as const;
 
 export type WeatherWarning = 'strongWind' | 'precipitation' | 'overdevelopment';

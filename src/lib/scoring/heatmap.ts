@@ -7,13 +7,20 @@ export interface ColorStop {
   color: Rgba;
 }
 
-/** SPEC §6: transparent (0) → yellow → orange → red (100). */
+/**
+ * SPEC §6: transparent (0) → yellow → orange → red (100). Weak scores stay fully transparent so
+ * the terrain reads through, and colour (and opacity) only builds where thermals are worth
+ * flying: the map then shows *where*, not a uniform wash.
+ */
 export const SCORE_STOPS: readonly ColorStop[] = [
-  { at: 0, color: [255, 235, 59, 0] },
-  { at: 20, color: [255, 235, 59, 110] },
-  { at: 45, color: [255, 167, 38, 160] },
-  { at: 70, color: [244, 81, 30, 190] },
-  { at: 100, color: [183, 28, 28, 215] },
+  // Magma-style ramp: poor hours stay clear, good ones glow brighter, best are near-white gold.
+  { at: 0, color: [140, 34, 116, 0] },
+  { at: 44, color: [140, 34, 116, 0] },
+  { at: 54, color: [168, 42, 120, 60] },
+  { at: 64, color: [222, 70, 72, 140] },
+  { at: 74, color: [248, 128, 34, 195] },
+  { at: 87, color: [252, 194, 52, 220] },
+  { at: 100, color: [253, 246, 170, 238] },
 ];
 
 /** Colour for a score, written into `out` (no allocation). */
@@ -119,10 +126,11 @@ export function renderScoreHeatmap(
         if (k < opts.lowConfidence) {
           const onHatch = (row + col) % opts.hatchPeriod < 1.5;
           if (onHatch) {
-            px[o] = 40;
-            px[o + 1] = 40;
-            px[o + 2] = 48;
-            px[o + 3] = Math.max(90, c[3]);
+            // Fine light hatch: reads on the dark base map without turning into a grey wash.
+            px[o] = 226;
+            px[o + 1] = 234;
+            px[o + 2] = 240;
+            px[o + 3] = Math.max(70, Math.round(c[3] * 0.8));
             continue;
           }
           c[3] = Math.round(c[3] * opts.lowConfidenceAlpha);

@@ -134,16 +134,18 @@ describe('computeScoreGrid', () => {
 });
 
 describe('heatmap', () => {
-  it('palette: transparent at 0, yellow → orange → red', () => {
+  it('palette: clear for poor scores, magenta → orange → bright gold, brighter = better', () => {
     const c: Rgba = [0, 0, 0, 0];
     expect(scoreColor(SCORE_STOPS, 0, c)[3]).toBe(0);
+    expect(scoreColor(SCORE_STOPS, 30, c)[3]).toBe(0);
     expect(scoreColor(SCORE_STOPS, NaN, c)).toEqual([0, 0, 0, 0]);
-    const lo = [...scoreColor(SCORE_STOPS, 20, c)];
+    const mid = [...scoreColor(SCORE_STOPS, 50, c)];
     const hi = [...scoreColor(SCORE_STOPS, 100, c)];
-    expect(lo[0]).toBeGreaterThan(lo[2]!); // yellow
-    expect(lo[1]).toBeGreaterThan(200);
-    expect(hi[1]).toBeLessThan(60); // red
-    expect(hi[3]).toBeGreaterThan(lo[3]!);
+    expect(mid[2]).toBeGreaterThan(mid[1]!); // magenta
+    expect(hi[1]).toBeGreaterThan(220); // bright gold
+    const lum = (x: number[]) => 0.2126 * x[0]! + 0.7152 * x[1]! + 0.0722 * x[2]!;
+    expect(lum(hi)).toBeGreaterThan(lum(mid));
+    expect(hi[3]).toBeGreaterThan(mid[3]!);
     expect(scoreColor(SCORE_STOPS, 150, c)).toEqual(SCORE_STOPS[SCORE_STOPS.length - 1]!.color);
   });
 
@@ -165,7 +167,7 @@ describe('heatmap', () => {
     let hatch = 0;
     let faded = 0;
     for (let i = 0; i < px.length; i += 4) {
-      if (px[i] === 40 && px[i + 2] === 48) hatch++;
+      if (px[i] === 226 && px[i + 2] === 240) hatch++;
       else if (px[i + 3]! < full) faded++;
     }
     expect(hatch).toBeGreaterThan(0);
