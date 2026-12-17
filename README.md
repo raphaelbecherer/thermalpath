@@ -22,7 +22,7 @@ for areas you have viewed or saved)
 <p align="center">
   <img src="docs/screenshots/sites-phone.jpg" alt="Launch site detail on a phone: best window and an hourly thermal score chart with the launch-wind fit" width="32%" />
   &nbsp;
-  <img src="docs/screenshots/fly-phone.jpg" alt="Fly mode HUD in demo replay: big arrow to the next thermal, distance, expected climb and a green glide-margin block" width="32%" />
+  <img src="docs/screenshots/fly-phone.jpg" alt="Fly mode HUD in demo replay: big arrow to the next thermal, distance, expected climb and a glide-margin ring" width="32%" />
 </p>
 
 <p align="center">
