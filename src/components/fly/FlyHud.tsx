@@ -24,8 +24,9 @@ import {
 } from '../ui/icons';
 
 const MARGIN_STYLE: Record<MarginClass, string> = {
-  green: 'bg-hud-ok text-black',
-  amber: 'bg-hud-warn text-black',
+  // Tinted with a strong ring: colour-coded at a glance, bright text on black for sunlight.
+  green: 'bg-hud-ok/10 text-hud-ok shadow-[inset_0_0_0_2px_var(--color-hud-ok)]',
+  amber: 'bg-hud-warn/10 text-hud-warn shadow-[inset_0_0_0_2px_var(--color-hud-warn)]',
   red: 'bg-hud-bad text-white',
   unknown: 'bg-hud-panel text-hud-text shadow-[inset_0_0_0_2px_var(--color-hud-line)]',
 };
@@ -51,13 +52,15 @@ function Big({
 }) {
   return (
     <div
-      className="rounded-card bg-hud-panel px-2 py-2.5 text-center shadow-[inset_0_0_0_1px_var(--color-hud-line)]"
+      className="rounded-card bg-hud-panel px-2 pt-2 pb-2.5 text-center shadow-[inset_0_0_0_1px_var(--color-hud-line),inset_0_1px_0_rgb(255_255_255/0.05)]"
       data-testid={testId}
     >
-      <div className="text-sm font-bold tracking-wide text-hud-muted uppercase">{label}</div>
-      <div className="text-5xl leading-tight font-extrabold tracking-tight tabular-nums">
+      <div className="text-xs font-semibold tracking-[0.14em] text-hud-muted uppercase">
+        {label}
+      </div>
+      <div className="text-5xl leading-tight font-bold tracking-[-0.03em] tabular-nums">
         {value}
-        {unit && <span className="ml-1 text-2xl font-bold text-hud-muted">{unit}</span>}
+        {unit && <span className="ml-1 text-xl font-semibold text-hud-muted">{unit}</span>}
       </div>
       {note && <div className="text-base font-bold text-hud-warn tabular-nums">{note}</div>}
     </div>
@@ -107,13 +110,13 @@ export function FlyHud() {
     >
       {s.source === 'demo' && (
         <div
-          className="flex items-center justify-between gap-2 bg-hud-demo px-3 py-2 text-lg font-extrabold text-white"
+          className="flex items-center justify-between gap-2 border-b border-hud-demo bg-hud-demo/25 px-3 py-2 text-lg font-bold text-white"
           data-testid="fly-demo-banner"
         >
           <span>{t('fly.demoBanner')}</span>
           <button
             type="button"
-            className="min-h-12 rounded-control border-2 border-white px-3 tabular-nums"
+            className="min-h-12 rounded-control bg-white/10 px-3 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.35)]"
             onClick={() => s.setDemoSpeed(s.demoSpeed === 1 ? 4 : s.demoSpeed === 4 ? 16 : 1)}
           >
             {t('fly.speed', { x: s.demoSpeed })}
@@ -144,7 +147,7 @@ export function FlyHud() {
         )}
         {v.airspaceGap && (
           <p
-            className="flex items-center gap-2 rounded-card border-2 border-hud-warn p-3 font-bold text-hud-warn"
+            className="flex items-center gap-2 rounded-card bg-hud-warn/10 p-3 font-bold text-hud-warn shadow-[inset_0_0_0_2px_var(--color-hud-warn)]"
             data-testid="fly-airspace-gap"
           >
             <IconAirspace size={24} />
@@ -156,7 +159,7 @@ export function FlyHud() {
       </div>
 
       <section className="flex flex-col items-center px-2" data-testid="fly-target">
-        <div className="mt-2 text-center text-2xl font-extrabold tracking-tight">
+        <div className="mt-2 text-center text-2xl font-bold tracking-[-0.02em]">
           {v.target ? t(`fly.next.${v.target.kind}`) : '—'}
           {v.target?.name ? `: ${v.target.name}` : ''}
         </div>
@@ -199,10 +202,10 @@ export function FlyHud() {
           data-testid="fly-margin"
           data-margin={v.margin}
         >
-          <div className="text-sm font-bold tracking-wide uppercase">{t('fly.glide')}</div>
-          <div className="text-4xl font-extrabold tracking-tight">
-            {t(`fly.margin.${v.margin}`)}
+          <div className="text-xs font-semibold tracking-[0.14em] uppercase opacity-90">
+            {t('fly.glide')}
           </div>
+          <div className="text-4xl font-bold tracking-[-0.02em]">{t(`fly.margin.${v.margin}`)}</div>
           {v.glide &&
             (v.glide.reachable ? (
               <div className="text-lg font-bold">
@@ -296,7 +299,7 @@ export function FlyHud() {
         {canFullscreen && (
           <button
             type="button"
-            className="flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-hud-line bg-hud-panel text-lg font-bold"
+            className="flex min-h-16 items-center justify-center gap-2 rounded-card bg-hud-panel text-lg font-semibold shadow-[inset_0_0_0_1px_var(--color-hud-line)]"
             onClick={() => {
               if (document.fullscreenElement) void document.exitFullscreen();
               else void document.documentElement.requestFullscreen().catch(() => undefined);
@@ -308,7 +311,7 @@ export function FlyHud() {
         )}
         <button
           type="button"
-          className="flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-hud-bad bg-hud-panel text-lg font-bold"
+          className="flex min-h-16 items-center justify-center gap-2 rounded-card bg-hud-panel text-lg font-semibold shadow-[inset_0_0_0_2px_var(--color-hud-bad)]"
           onClick={s.stop}
         >
           <IconStop size={22} className="text-hud-bad" />

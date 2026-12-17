@@ -24,10 +24,10 @@ export function Toggle({
       aria-pressed={on}
       data-testid={testId}
       onClick={() => onChange(!on)}
-      className={`flex min-h-16 items-center justify-center gap-2 rounded-card border-2 px-3 text-lg font-bold transition-colors ${
+      className={`flex min-h-16 items-center justify-center gap-2 rounded-card px-3 text-lg font-semibold transition-colors ${
         on
-          ? 'border-accent bg-accent text-black'
-          : 'border-hud-line bg-hud-panel text-hud-text hover:bg-raised'
+          ? 'bg-accent/15 text-accent-text shadow-[inset_0_0_0_2px_var(--color-accent)]'
+          : 'bg-hud-panel text-hud-text shadow-[inset_0_0_0_1px_var(--color-hud-line)] hover:bg-raised'
       }`}
     >
       {icon}

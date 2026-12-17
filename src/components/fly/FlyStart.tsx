@@ -20,7 +20,7 @@ export function FlyStart() {
   return (
     <div className="scroll-area flex h-full flex-col items-center overflow-y-auto bg-hud-bg p-4 text-hud-text md:justify-center md:p-8">
       <div className="w-full max-w-xl space-y-4" data-testid="fly-start">
-        <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
+        <h1 className="flex items-center gap-3 text-3xl font-bold tracking-[-0.025em]">
           <IconGlider size={34} className="text-accent" />
           {t('fly.start.title')}
         </h1>
@@ -30,7 +30,7 @@ export function FlyStart() {
             void requestCompassPermission();
             start('gps');
           }}
-          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-card bg-accent px-4 text-xl font-extrabold text-black transition-transform active:scale-[0.98]"
+          className="btn-primary flex min-h-20 w-full items-center justify-center gap-3 rounded-card px-4 text-xl font-bold transition-transform active:scale-[0.98]"
         >
           <IconGps size={28} />
           {t('fly.start.gps')}
@@ -38,7 +38,7 @@ export function FlyStart() {
         <button
           type="button"
           onClick={() => start('demo')}
-          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-card border-2 border-hud-line bg-hud-panel px-4 text-xl font-bold transition-colors hover:bg-raised"
+          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-card bg-hud-panel px-4 text-xl font-semibold shadow-[inset_0_0_0_1px_var(--color-hud-line)] transition-colors hover:bg-raised"
         >
           <IconPlay size={24} />
           {t('fly.start.demo')}

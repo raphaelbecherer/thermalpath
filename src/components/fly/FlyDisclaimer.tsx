@@ -52,7 +52,7 @@ export function FlyDisclaimer() {
           <button
             type="button"
             onClick={acknowledge}
-            className="min-h-20 w-full rounded-card bg-hud-warn px-4 text-xl font-extrabold text-black transition-transform active:scale-[0.98]"
+            className="min-h-20 w-full rounded-card bg-hud-warn px-4 text-xl font-bold text-black shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform active:scale-[0.98]"
           >
             {t('fly.disclaimer.ack')}
           </button>
