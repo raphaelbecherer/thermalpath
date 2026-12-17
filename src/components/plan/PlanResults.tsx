@@ -5,6 +5,7 @@ import { useForecastStore } from '../../store/forecastStore';
 import { clockTime, confidenceRating } from '../../app/plan/runPlanner';
 import { exportFileName, writeGpx, writeXctsk, type ExportInput } from '../../lib/export';
 import type { PlannedRoute } from '../../lib/routing';
+import { IconAirspace, IconCheck, IconDownload } from '../ui/icons';
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -82,9 +83,9 @@ export function PlanResults() {
   const exportName = () => done?.task[0]?.name ?? '';
 
   return (
-    <div className="space-y-3" data-testid="plan-results">
+    <div className="space-y-4" data-testid="plan-results">
       {message && (
-        <p role="status" data-testid="plan-status" className="rounded-lg bg-slate-800 p-2 text-sm">
+        <p role="status" data-testid="plan-status" className="alert alert-info">
           {message}
         </p>
       )}
@@ -96,17 +97,16 @@ export function PlanResults() {
             <p
               role={done.airspaceGap ? 'alert' : 'status'}
               data-testid="plan-airspace"
-              className={`rounded-lg p-2 text-sm font-semibold ${
-                done.airspaceGap ? 'bg-red-900/80 text-white' : 'bg-emerald-900/70 text-emerald-100'
-              }`}
+              className={`alert font-semibold ${done.airspaceGap ? 'alert-danger' : 'alert-success'}`}
             >
+              {done.airspaceGap ? <IconAirspace size={20} /> : <IconCheck size={20} />}
               {done.airspaceGap
                 ? t(`plan.airspace.${done.airspaceGap}`)
                 : t('plan.airspace.checked', { count: done.restrictedCount })}
             </p>
           )}
           {done.result.status === 'ok' && (
-            <p className="text-xs text-slate-400" data-testid="plan-status">
+            <p className="text-xs text-muted" data-testid="plan-status">
               {t('plan.status.done', { ms: Math.round(done.ms), thermals: done.thermals })}
             </p>
           )}
@@ -114,7 +114,7 @@ export function PlanResults() {
       )}
       {done && route && (
         <>
-          <h2 className="text-sm font-semibold text-slate-300">{t('plan.routes')}</h2>
+          <h2 className="eyebrow">{t('plan.routes')}</h2>
           <ul className="space-y-2" data-testid="plan-routes">
             {routes.map((r, i) => {
               const rating = confidenceRating(r.confidence);
@@ -124,16 +124,20 @@ export function PlanResults() {
                     type="button"
                     aria-pressed={i === selected}
                     onClick={() => select(i)}
-                    className={`w-full rounded-xl p-3 text-left ${
+                    className={`w-full rounded-card p-3 text-left transition-colors ${
                       i === selected
-                        ? 'bg-cyan-900/80 ring-2 ring-cyan-400'
-                        : 'bg-slate-800/70 text-slate-300'
+                        ? 'bg-route-bg shadow-[inset_0_0_0_2px_var(--color-route)]'
+                        : 'card hover:bg-raised-2'
                     }`}
                   >
-                    <span className="block font-semibold">
+                    <span className="flex items-center gap-2 font-semibold">
+                      <span
+                        aria-hidden
+                        className={`h-1 w-5 rounded-full ${i === selected ? 'bg-route' : 'bg-subtle'}`}
+                      />
                       {i === 0 ? t('plan.best') : t('plan.alternative', { n: i })}
                     </span>
-                    <span className="block text-sm">
+                    <span className="mt-1 block text-sm tabular-nums">
                       {t('plan.routeSummary', {
                         km: (r.distanceM / 1000).toFixed(1),
                         time: duration(r.durationS),
@@ -145,12 +149,12 @@ export function PlanResults() {
                       })}
                     </span>
                     <span
-                      className={`block text-sm ${
+                      className={`block text-sm font-semibold ${
                         rating === 'high'
-                          ? 'text-emerald-300'
+                          ? 'text-success'
                           : rating === 'medium'
-                            ? 'text-amber-300'
-                            : 'text-red-300'
+                            ? 'text-caution'
+                            : 'text-danger'
                       }`}
                     >
                       {t('plan.confidence', {
@@ -163,53 +167,58 @@ export function PlanResults() {
               );
             })}
           </ul>
-          <table className="w-full text-left text-sm" aria-label={t('plan.table.label')}>
-            <thead className="text-xs text-slate-400">
-              <tr>
-                <th className="py-1">{t('plan.table.n')}</th>
-                <th>{t('plan.table.point')}</th>
-                <th>{t('plan.table.eta')}</th>
-                <th>{t('plan.table.climb')}</th>
-                <th>{t('plan.table.band')}</th>
-              </tr>
-            </thead>
-            <tbody data-testid="plan-waypoints">
-              {route.waypoints.map((w, i) => (
-                <tr key={i} data-kind={w.kind} className="border-t border-slate-800 align-top">
-                  <td className="py-1 pr-1">{i}</td>
-                  <td className="pr-1">
-                    {w.name ?? t(`plan.kind.${w.kind}`)}
-                    {w.kind === 'thermal' && (
-                      <span className="block text-xs text-slate-400">
-                        {t('plan.thermalDetail', {
-                          score: Math.round(w.score ?? 0),
-                          pct: Math.round((w.confidence ?? 0) * 100),
-                        })}
-                      </span>
-                    )}
-                  </td>
-                  <td className="pr-1">{clockTime(done.takeoff, w.etaS, done.utcOffsetSeconds)}</td>
-                  <td className="pr-1">
-                    {w.kind === 'thermal'
-                      ? t('plan.climbValue', {
-                          v: (w.climbMs ?? 0).toFixed(1),
-                          min: Math.round((w.climbTimeS ?? 0) / 60),
-                        })
-                      : '—'}
-                  </td>
-                  <td>
-                    {Math.round(w.arrivalAltM)}
-                    {w.departAltM > w.arrivalAltM + 1 ? `–${Math.round(w.departAltM)}` : ''}
-                  </td>
+          <div className="card overflow-x-auto px-3 py-1">
+            <table
+              className="w-full text-left text-sm tabular-nums"
+              aria-label={t('plan.table.label')}
+            >
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-2">{t('plan.table.n')}</th>
+                  <th>{t('plan.table.point')}</th>
+                  <th>{t('plan.table.eta')}</th>
+                  <th>{t('plan.table.climb')}</th>
+                  <th>{t('plan.table.band')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-xs text-slate-400">{t('plan.note')}</p>
+              </thead>
+              <tbody data-testid="plan-waypoints">
+                {route.waypoints.map((w, i) => (
+                  <tr key={i} data-kind={w.kind} className="border-t border-border align-top">
+                    <td className="py-2 pr-1 text-muted">{i}</td>
+                    <td className="pr-1">
+                      {w.name ?? t(`plan.kind.${w.kind}`)}
+                      {w.kind === 'thermal' && (
+                        <span className="block text-xs text-muted">
+                          {t('plan.thermalDetail', {
+                            score: Math.round(w.score ?? 0),
+                            pct: Math.round((w.confidence ?? 0) * 100),
+                          })}
+                        </span>
+                      )}
+                    </td>
+                    <td className="pr-1">
+                      {clockTime(done.takeoff, w.etaS, done.utcOffsetSeconds)}
+                    </td>
+                    <td className="pr-1">
+                      {w.kind === 'thermal'
+                        ? t('plan.climbValue', {
+                            v: (w.climbMs ?? 0).toFixed(1),
+                            min: Math.round((w.climbTimeS ?? 0) / 60),
+                          })
+                        : '—'}
+                    </td>
+                    <td>
+                      {Math.round(w.arrivalAltM)}
+                      {w.departAltM > w.arrivalAltM + 1 ? `–${Math.round(w.departAltM)}` : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs leading-snug text-muted">{t('plan.note')}</p>
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-semibold text-slate-300">
-              {t('plan.export')}
-            </legend>
+            <legend className="eyebrow mb-1.5">{t('plan.export')}</legend>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -222,8 +231,9 @@ export function PlanResults() {
                       'application/json',
                     );
                 }}
-                className="min-h-12 flex-1 rounded-xl bg-slate-700 font-semibold"
+                className="btn btn-secondary flex-1"
               >
+                <IconDownload size={20} />
                 {t('plan.exportXctsk')}
               </button>
               <button
@@ -237,17 +247,18 @@ export function PlanResults() {
                       'application/gpx+xml',
                     );
                 }}
-                className="min-h-12 flex-1 rounded-xl bg-slate-700 font-semibold"
+                className="btn btn-secondary flex-1"
               >
+                <IconDownload size={20} />
                 {t('plan.exportGpx')}
               </button>
             </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={includeThermals}
                 onChange={(e) => setIncludeThermals(e.target.checked)}
-                className="h-5 w-5"
+                className="h-5 w-5 accent-accent"
               />
               {t('plan.includeThermals')}
             </label>

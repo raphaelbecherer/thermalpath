@@ -9,11 +9,9 @@ import { pointsNeeded, type PlanPoint, type TaskMode } from '../../lib/plans';
 import { POLAR_PRESETS, validatePolar, type PolarId } from '../../lib/routing';
 import { PlanResults } from './PlanResults';
 import { SavedPlans } from './SavedPlans';
-
-const chip = (active: boolean) =>
-  `min-h-12 rounded-xl px-3 text-sm font-semibold ${
-    active ? 'bg-orange-500 text-slate-950' : 'bg-slate-800 text-slate-200'
-  }`;
+import { useUiStore } from '../../store/uiStore';
+import { PanelShell } from '../ui/PanelShell';
+import { IconAirspace, IconCheck, IconClose, IconPin, IconRoute, IconSun } from '../ui/icons';
 
 const MODES: TaskMode[] = ['goal', 'triangle'];
 const POLARS: PolarId[] = ['en-a', 'en-b', 'en-c', 'custom'];
@@ -62,59 +60,66 @@ export function PlanPanel() {
   const pointLabel = (pt: PlanPoint) =>
     pt.name ?? t('plan.coords', { lat: pt.lat.toFixed(4), lon: pt.lon.toFixed(4) });
 
+  const theme = useUiStore((st) => st.theme);
+  const toggleTheme = useUiStore((st) => st.toggleTheme);
+
   return (
-    <section
-      aria-label={t('plan.title')}
-      data-testid="plan-panel"
-      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col bg-slate-900/95 text-white shadow-2xl sm:inset-y-3 sm:right-auto sm:left-3 sm:w-[26rem] sm:rounded-2xl ${
-        open ? 'max-h-[60%] sm:max-h-none' : ''
-      }`}
-    >
-      <header className="flex items-center gap-2 border-b border-slate-800 p-3">
-        <h1 className="flex-1 text-lg font-bold">{t('plan.title')}</h1>
+    <PanelShell
+      label={t('plan.title')}
+      testId="plan-panel"
+      title={t('plan.title')}
+      icon={<IconRoute size={22} />}
+      open={open}
+      onToggle={() => setOpen(!open)}
+      expandLabel={t('plan.expand')}
+      collapseLabel={t('plan.collapse')}
+      actions={
         <button
           type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          aria-label={open ? t('plan.collapse') : t('plan.expand')}
-          className="min-h-12 min-w-12 rounded-xl bg-slate-800 px-3 text-lg font-bold"
+          aria-pressed={theme === 'light'}
+          aria-label={t('map.themeLight')}
+          title={t('map.themeLight')}
+          onClick={toggleTheme}
+          className="btn btn-ghost btn-icon aria-pressed:text-accent-text"
         >
-          {open ? '▾' : '▴'}
+          <IconSun size={22} />
         </button>
-      </header>
-      {/* Airspace and weather-risk warnings stay visible even when the panel is collapsed. */}
-      {keyMissing && (
-        <p
-          role="alert"
-          data-testid="plan-airspace-nokey"
-          className="mx-3 mt-2 rounded-lg bg-red-900/80 p-2 text-sm font-semibold"
-        >
-          {t('plan.airspace.noKey')}
-        </p>
-      )}
-      {open && (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
-          <fieldset>
-            <legend className="mb-1 text-sm font-semibold text-slate-300">
-              {t('plan.taskType')}
-            </legend>
-            <div className="flex gap-2">
+      }
+      pinned={
+        /* Airspace and weather-risk warnings stay visible even when the panel is collapsed. */
+        keyMissing && (
+          <p
+            role="alert"
+            data-testid="plan-airspace-nokey"
+            className="alert alert-danger mx-3 mt-3"
+          >
+            <IconAirspace size={20} />
+            <span className="font-semibold">{t('plan.airspace.noKey')}</span>
+          </p>
+        )
+      }
+    >
+      <div className="space-y-6 p-4">
+        <section className="space-y-3">
+          <div role="group" aria-label={t('plan.taskType')}>
+            <h2 className="eyebrow mb-1.5">{t('plan.taskType')}</h2>
+            <div className="segmented">
               {MODES.map((m) => (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={p.mode === m}
                   onClick={() => p.setMode(m)}
-                  className={chip(p.mode === m)}
+                  className="seg"
                 >
                   {t(`plan.mode.${m}`)}
                 </button>
               ))}
             </div>
-          </fieldset>
+          </div>
 
           <div>
-            <label className="mb-1 block text-sm font-semibold text-slate-300" htmlFor="plan-site">
+            <label className="field-label" htmlFor="plan-site">
               {t('plan.pickSite')}
             </label>
             <select
@@ -131,7 +136,7 @@ export function PlanPanel() {
                     altitude: site.elevation,
                   });
               }}
-              className="min-h-12 w-full rounded-xl bg-slate-800 px-3"
+              className="field"
             >
               <option value="">{t('plan.pickSitePlaceholder')}</option>
               {[...sites]
@@ -144,100 +149,117 @@ export function PlanPanel() {
             </select>
           </div>
 
-          <ol className="space-y-2" data-testid="plan-points">
-            {slots.map(({ i, point }) => {
-              const label = t(`plan.point.${pointKey(p.mode, i)}`);
+          <ol className="card divide-y divide-border" data-testid="plan-points">
+            {slots.map(({ i, point }, n) => {
+              const key = pointKey(p.mode, i);
+              const label = t(`plan.point.${key}`);
               return (
-                <li key={i} className="flex items-center gap-2 rounded-xl bg-slate-800/70 p-2">
-                  <span className="w-28 shrink-0 text-sm font-semibold">{label}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-200">
-                    {point ? pointLabel(point) : '—'}
+                <li key={i} className="flex min-h-14 items-center gap-3 py-1.5 pr-1.5 pl-3">
+                  <span
+                    aria-hidden
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      point
+                        ? 'bg-route text-navy-950'
+                        : 'border-2 border-dashed border-border-strong text-subtle'
+                    }`}
+                  >
+                    {key === 'launch' ? 'L' : key === 'goal' ? 'G' : n}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-muted">{label}</span>
+                    <span className="block truncate text-sm">
+                      {point ? pointLabel(point) : '—'}
+                    </span>
                   </span>
                   {point && (
                     <button
                       type="button"
                       onClick={() => p.removePoint(i)}
                       aria-label={t('plan.remove', { point: label })}
-                      className="min-h-11 min-w-11 rounded-lg bg-slate-700 font-bold"
+                      className="btn btn-ghost btn-icon text-muted"
                     >
-                      ✕
+                      <IconClose size={20} />
                     </button>
                   )}
                 </li>
               );
             })}
           </ol>
-          <p className="text-sm text-orange-300" data-testid="plan-hint">
-            {next
-              ? t('plan.tapHint', { point: t(`plan.point.${pointKey(p.mode, next.i)}`) })
-              : t('plan.taskReady')}
-          </p>
-          {(p.launch || p.points.length > 0) && (
-            <button
-              type="button"
-              onClick={p.clearTask}
-              className="min-h-11 rounded-xl bg-slate-800 px-3 text-sm"
+          <div className="flex items-center gap-3">
+            <p
+              className={`flex flex-1 items-center gap-2 text-sm font-medium ${
+                next ? 'text-accent-text' : 'text-success'
+              }`}
+              data-testid="plan-hint"
             >
-              {t('plan.clear')}
-            </button>
-          )}
+              {next ? <IconPin size={18} /> : <IconCheck size={18} />}
+              {next
+                ? t('plan.tapHint', { point: t(`plan.point.${pointKey(p.mode, next.i)}`) })
+                : t('plan.taskReady')}
+            </p>
+            {(p.launch || p.points.length > 0) && (
+              <button type="button" onClick={p.clearTask} className="btn btn-ghost btn-sm">
+                {t('plan.clear')}
+              </button>
+            )}
+          </div>
+        </section>
 
-          <fieldset>
-            <legend className="mb-1 text-sm font-semibold text-slate-300">
-              {t('plan.glider')}
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {POLARS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={p.polarId === id}
-                  onClick={() => p.setPolarId(id)}
-                  className={chip(p.polarId === id)}
-                >
-                  {t(`plan.polar.${id}`)}
-                </button>
+        <fieldset>
+          <legend className="eyebrow mb-1.5">{t('plan.glider')}</legend>
+          <div className="segmented">
+            {POLARS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={p.polarId === id}
+                onClick={() => p.setPolarId(id)}
+                className="seg"
+              >
+                {t(`plan.polar.${id}`)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted tabular-nums">
+            {t('plan.polarSummary', {
+              trim: spec.trimSpeedKmh,
+              glide: spec.bestGlide,
+              sink: spec.minSinkMs,
+            })}
+          </p>
+          {p.polarId === 'custom' && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {(
+                [
+                  ['trim', 'trimSpeedKmh', 1],
+                  ['glide', 'bestGlide', 0.1],
+                  ['sink', 'minSinkMs', 0.05],
+                  ['max', 'maxSpeedKmh', 1],
+                ] as const
+              ).map(([key, field, step]) => (
+                <label key={key} className="text-xs font-semibold text-muted">
+                  {t(`plan.custom.${key}`)}
+                  <input
+                    type="number"
+                    step={step}
+                    value={p.customPolar[field]}
+                    onChange={(e) => p.setCustomPolar({ [field]: Number(e.target.value) })}
+                    className="field mt-1 text-base font-normal text-text"
+                  />
+                </label>
               ))}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              {t('plan.polarSummary', {
-                trim: spec.trimSpeedKmh,
-                glide: spec.bestGlide,
-                sink: spec.minSinkMs,
-              })}
+          )}
+          {polarIssues.map((issue) => (
+            <p key={issue} role="alert" className="mt-1 text-sm text-danger">
+              {t(`plan.polarIssue.${issue}`)}
             </p>
-            {p.polarId === 'custom' && (
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ['trim', 'trimSpeedKmh', 1],
-                    ['glide', 'bestGlide', 0.1],
-                    ['sink', 'minSinkMs', 0.05],
-                    ['max', 'maxSpeedKmh', 1],
-                  ] as const
-                ).map(([key, field, step]) => (
-                  <label key={key} className="text-xs text-slate-300">
-                    {t(`plan.custom.${key}`)}
-                    <input
-                      type="number"
-                      step={step}
-                      value={p.customPolar[field]}
-                      onChange={(e) => p.setCustomPolar({ [field]: Number(e.target.value) })}
-                      className="mt-1 min-h-11 w-full rounded-lg bg-slate-800 px-2 text-base text-white"
-                    />
-                  </label>
-                ))}
-              </div>
-            )}
-            {polarIssues.map((issue) => (
-              <p key={issue} role="alert" className="mt-1 text-sm text-red-300">
-                {t(`plan.polarIssue.${issue}`)}
-              </p>
-            ))}
-          </fieldset>
+          ))}
+        </fieldset>
 
-          <label className="block text-sm font-semibold text-slate-300">
-            {t('plan.margin')}
+        <div className="grid grid-cols-1 gap-4">
+          <label className="block">
+            <span className="field-label">{t('plan.margin')}</span>
             <input
               type="number"
               min={0}
@@ -245,20 +267,18 @@ export function PlanPanel() {
               step={50}
               value={p.glideMarginM}
               onChange={(e) => p.setGlideMargin(Math.max(0, Number(e.target.value) || 0))}
-              className="mt-1 min-h-12 w-full rounded-xl bg-slate-800 px-3 text-base text-white"
+              className="field text-base tabular-nums"
             />
           </label>
 
           <fieldset>
-            <legend className="mb-1 text-sm font-semibold text-slate-300">
-              {t('plan.takeoff')}
-            </legend>
+            <legend className="field-label">{t('plan.takeoff')}</legend>
             <div className="flex gap-2">
               <select
                 aria-label={t('forecast.date')}
                 value={f.date}
                 onChange={(e) => f.setDate(e.target.value)}
-                className="min-h-12 flex-1 rounded-xl bg-slate-800 px-3"
+                className="field flex-1"
               >
                 {f.dates.map((d, i) => (
                   <option key={d} value={d}>
@@ -270,7 +290,7 @@ export function PlanPanel() {
                 aria-label={t('forecast.hour')}
                 value={f.hour}
                 onChange={(e) => f.setHour(Number(e.target.value))}
-                className="min-h-12 w-28 rounded-xl bg-slate-800 px-3"
+                className="field w-32 tabular-nums"
               >
                 {HOURS.map((h) => (
                   <option key={h} value={h}>
@@ -279,23 +299,24 @@ export function PlanPanel() {
                 ))}
               </select>
             </div>
-            <p className="mt-1 text-xs text-slate-400">{t('plan.takeoffHint')}</p>
+            <p className="mt-1.5 text-xs text-muted">{t('plan.takeoffHint')}</p>
           </fieldset>
-
-          <button
-            type="button"
-            disabled={next !== undefined || polarIssues.length > 0 || p.status === 'needsArea'}
-            onClick={() => p.compute()}
-            className="min-h-14 w-full rounded-xl bg-orange-500 text-lg font-bold text-slate-950 disabled:opacity-40"
-          >
-            {p.status === 'needsArea' ? t('plan.computing') : t('plan.compute')}
-          </button>
-
-          <PlanResults />
-          <SavedPlans />
         </div>
-      )}
-    </section>
+
+        <button
+          type="button"
+          disabled={next !== undefined || polarIssues.length > 0 || p.status === 'needsArea'}
+          onClick={() => p.compute()}
+          className="btn btn-primary btn-lg btn-block"
+        >
+          <IconRoute size={22} />
+          {p.status === 'needsArea' ? t('plan.computing') : t('plan.compute')}
+        </button>
+
+        <PlanResults />
+        <SavedPlans />
+      </div>
+    </PanelShell>
   );
 }
 

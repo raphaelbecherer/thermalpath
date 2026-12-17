@@ -6,6 +6,7 @@ import { BestWindowChart } from './BestWindowChart';
 import { hh, type SiteDay } from './useSiteHours';
 import { FIT_STYLE } from './fitStyle';
 import { SaveAreaButton } from './SaveAreaButton';
+import { IconMap, IconWarning } from '../ui/icons';
 
 const round = (x: number, step = 1) => Math.round(x / step) * step;
 
@@ -68,36 +69,34 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
 
   return (
     <div data-testid="site-detail">
-      <div className="mb-2">
-        <h3 className="text-lg font-bold">{site.name}</h3>
-        <p className="text-xs text-slate-400">
+      <div className="mb-4">
+        <h3 className="text-xl font-bold tracking-tight">{site.name}</h3>
+        <p className="text-xs text-muted">
           {site.region} · {t('sites.elevation', { m: site.elevation })} ·{' '}
           {t('sites.launchWind', { dirs })}
         </p>
-        <p className="mt-1 text-sm text-slate-300">{site.note[lang]}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{site.note[lang]}</p>
       </div>
 
       {warnings.length > 0 && (
-        <div
-          role="alert"
-          className="mb-2 rounded-xl border-2 border-red-500 bg-red-950/95 px-3 py-2 text-sm"
-        >
+        <div role="alert" className="alert alert-danger mb-4">
+          <IconWarning size={20} />
           <ul className="list-none space-y-1">
             {warnings.map((x) => (
-              <li key={x}>⚠ {x}</li>
+              <li key={x}>{x}</li>
             ))}
           </ul>
         </div>
       )}
 
-      <h4 className="font-semibold">{t('sites.chart.title')}</h4>
-      <p data-testid="best-window" className="mb-2 text-sm">
+      <h4 className="eyebrow mb-1">{t('sites.chart.title')}</h4>
+      <p data-testid="best-window" className="mb-3 text-sm">
         {w ? (
           <>
-            <strong className="text-orange-300">
+            <strong className="text-lg text-accent-text">
               {t('sites.chart.window', { start: hh(w.start), end: hh(w.end) })}
             </strong>
-            <span className="block text-xs text-slate-300">
+            <span className="block text-xs text-muted">
               {t('sites.chart.peak', {
                 score: round(w.peakScore),
                 time: hh(w.peakHour),
@@ -123,7 +122,7 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
       )}
 
       {sel && Number.isFinite(sel.score) && (
-        <p data-testid="site-hour" className="mt-2 rounded-lg bg-slate-800 px-3 py-2 text-sm">
+        <p data-testid="site-hour" className="card mt-3 px-3 py-2 text-sm tabular-nums">
           <strong>{hh(sel.hour)}</strong> · {round(sel.score)} / 100 · {round(sel.confidence * 100)}{' '}
           % · {sel.climb.toFixed(1)} m/s
           {Number.isFinite(sel.ceiling) ? ` · ${round(sel.ceiling, 10)} m` : ''}
@@ -134,15 +133,15 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
             ` · ${round(sel.wind.speed)} km/h ${t(`compass16.${compass16(sel.wind.dirFrom)}`)}`}
         </p>
       )}
-      <p className="mt-1 text-[11px] text-slate-400">{t('sites.chart.tapHint')}</p>
+      <p className="mt-1.5 text-2xs text-subtle">{t('sites.chart.tapHint')}</p>
 
       {day && (
-        <details className="mt-2 text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 text-slate-300">
+        <details className="group mt-2 text-sm">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-muted hover:text-text">
             {t('sites.chart.table')}
           </summary>
-          <table className="w-full text-right text-xs">
-            <thead className="text-slate-400">
+          <table className="w-full text-right text-xs tabular-nums">
+            <thead className="text-muted">
               <tr>
                 {(['time', 'score', 'conf', 'climb', 'ceiling', 'wind'] as const).map((c) => (
                   <th key={c} className="px-1 py-1 font-normal first:text-left">
@@ -153,7 +152,7 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
             </thead>
             <tbody>
               {day.hours.map((x) => (
-                <tr key={x.hour} className="border-t border-slate-800">
+                <tr key={x.hour} className="border-t border-border">
                   <td className="px-1 py-1 text-left">{hh(x.hour)}</td>
                   <td className="px-1">{Number.isFinite(x.score) ? round(x.score) : '–'}</td>
                   <td className="px-1">
@@ -176,11 +175,8 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
         </details>
       )}
 
-      <button
-        type="button"
-        onClick={onShowOnMap}
-        className="mt-3 min-h-12 w-full rounded-xl bg-slate-800 font-semibold"
-      >
+      <button type="button" onClick={onShowOnMap} className="btn btn-secondary btn-block mt-3">
+        <IconMap size={20} />
         {t('sites.showOnMap')}
       </button>
       <SaveAreaButton key={site.id} site={site} />

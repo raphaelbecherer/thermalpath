@@ -42,7 +42,7 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
     <figure aria-label={t('sites.chart.label', { name: site.name })} className="select-none">
       <div className="flex">
         {/* y axis */}
-        <div className="relative mr-1 h-32 w-6 shrink-0 text-right text-[10px] text-slate-400">
+        <div className="relative mr-1.5 h-32 w-6 shrink-0 text-right text-2xs text-subtle tabular-nums">
           {[100, 50, 0].map((v) => (
             <span
               key={v}
@@ -59,11 +59,11 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
             {[0, 25, 50, 75].map((v) => (
               <div
                 key={v}
-                className="absolute inset-x-0 border-t border-slate-700/70"
+                className="absolute inset-x-0 border-t border-border"
                 style={{ top: `${v}%` }}
               />
             ))}
-            <div className="absolute inset-x-0 bottom-0 border-t border-slate-500" />
+            <div className="absolute inset-x-0 bottom-0 border-t border-border-strong" />
           </div>
           <div className="relative grid grid-cols-12 gap-0.5" role="group">
             {hours.map((x) => {
@@ -89,9 +89,9 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
                   aria-pressed={sel}
                   title={label}
                   onClick={() => onSelectHour(x.hour)}
-                  className={`flex min-h-12 flex-col items-stretch rounded-md pb-1 ${
-                    inWindow(x.hour) ? 'bg-orange-500/20' : ''
-                  } ${sel ? 'ring-2 ring-white' : ''}`}
+                  className={`flex min-h-12 flex-col items-stretch rounded-md pb-1 transition-colors hover:bg-raised-2 ${
+                    inWindow(x.hour) ? 'bg-accent/15' : ''
+                  } ${sel ? 'ring-2 ring-text' : ''}`}
                 >
                   <div className="relative h-32">
                     {has && (
@@ -106,10 +106,10 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
                       />
                     )}
                   </div>
-                  <span className="mt-1 text-center text-[10px] text-slate-300">
+                  <span className="mt-1 text-center text-2xs font-semibold text-text tabular-nums">
                     {String(x.hour).padStart(2, '0')}
                   </span>
-                  <span className="text-center text-[10px] text-slate-400">
+                  <span className="text-center text-2xs text-subtle tabular-nums">
                     {Number.isFinite(conf) ? conf : '–'}
                   </span>
                   <span className="mt-0.5 flex justify-center">
@@ -121,7 +121,7 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
           </div>
         </div>
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-between gap-x-3 pl-7 text-[11px] text-slate-400">
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 pl-7 text-2xs text-subtle">
         <span>
           {t('sites.chart.confidence')} · {t('sites.chart.wind')}
         </span>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlanStore } from '../../store/planStore';
 import { isComplete } from '../../lib/plans';
+import { IconSave, IconTrash } from '../ui/icons';
 
 /** Save the current task and settings to localStorage; load or delete saved plans. */
 export function SavedPlans() {
@@ -15,7 +16,7 @@ export function SavedPlans() {
   const complete = usePlanStore((s) => isComplete(s));
 
   return (
-    <div className="space-y-2 border-t border-slate-800 pt-3" data-testid="saved-plans">
+    <div className="space-y-3 border-t border-border pt-5" data-testid="saved-plans">
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -30,31 +31,30 @@ export function SavedPlans() {
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
-          className="min-h-12 min-w-0 flex-1 rounded-xl bg-slate-800 px-3 text-base"
+          className="field min-w-0 flex-1 text-base"
         />
-        <button
-          type="submit"
-          disabled={!complete}
-          className="min-h-12 rounded-xl bg-slate-700 px-3 font-semibold disabled:opacity-40"
-        >
+        <button type="submit" disabled={!complete} className="btn btn-secondary">
+          <IconSave size={20} />
           {t('plan.save')}
         </button>
       </form>
       {!storageOk && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {t('plan.storageError')}
         </p>
       )}
-      <h2 className="text-sm font-semibold text-slate-300">{t('plan.saved')}</h2>
+      <h2 className="eyebrow">{t('plan.saved')}</h2>
       {saved.length === 0 ? (
-        <p className="text-sm text-slate-400">{t('plan.noSaved')}</p>
+        <p className="rounded-card border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
+          {t('plan.noSaved')}
+        </p>
       ) : (
         <ul className="space-y-2">
           {saved.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-xl bg-slate-800/70 p-2">
+            <li key={p.id} className="card flex items-center gap-2 py-2 pr-2 pl-3">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
-                <span className="block text-xs text-slate-400">
+                <span className="block text-xs text-muted">
                   {t(`plan.mode.${p.mode}`)}
                   {p.date && p.hour !== undefined
                     ? ` · ${t('plan.savedFor', { date: p.date, hour: String(p.hour).padStart(2, '0') })}`
@@ -64,7 +64,7 @@ export function SavedPlans() {
               <button
                 type="button"
                 onClick={() => loadPlan(p.id)}
-                className="min-h-11 rounded-lg bg-slate-700 px-3 text-sm font-semibold"
+                className="btn btn-secondary btn-sm"
               >
                 {t('plan.load')}
               </button>
@@ -72,9 +72,9 @@ export function SavedPlans() {
                 type="button"
                 onClick={() => deletePlan(p.id)}
                 aria-label={`${t('plan.delete')} ${p.name}`}
-                className="min-h-11 rounded-lg bg-slate-700 px-3 text-sm"
+                className="btn btn-ghost btn-sm btn-icon text-danger"
               >
-                {t('plan.delete')}
+                <IconTrash size={20} />
               </button>
             </li>
           ))}

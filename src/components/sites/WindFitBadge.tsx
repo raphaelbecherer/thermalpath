@@ -17,7 +17,7 @@ export function WindArrow({
       {dirFrom !== undefined && Number.isFinite(dirFrom) ? (
         <svg width={size} height={size} viewBox="-10 -10 20 20">
           <g transform={`rotate(${dirFrom + 180})`}>
-            <path d="M0,-8 L5,2 L1.5,1 L1.5,8 L-1.5,8 L-1.5,1 L-5,2 Z" fill={st.color} />
+            <path d="M0,-8 L5,2 L1.5,1 L1.5,8 L-1.5,8 L-1.5,1 L-5,2 Z" style={{ fill: st.color }} />
           </g>
         </svg>
       ) : (

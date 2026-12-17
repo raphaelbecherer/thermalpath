@@ -5,6 +5,8 @@ import { useSitesStore } from '../../store/sitesStore';
 import { SiteDetail } from './SiteDetail';
 import { SiteList } from './SiteList';
 import { useSiteDays } from './useSiteHours';
+import { IconBack, IconClose, IconPin } from '../ui/icons';
+import { ListSkeleton } from '../ui/Skeletons';
 
 function dayLabel(date: string, isToday: boolean, lang: string, today: string): string {
   if (isToday) return today;
@@ -44,37 +46,41 @@ export function SitesPanel() {
     <section
       aria-label={t('sites.title')}
       data-testid="sites-panel"
-      className="pointer-events-auto absolute inset-0 z-20 flex flex-col bg-slate-900 text-white shadow-2xl sm:inset-auto sm:top-3 sm:bottom-3 sm:left-3 sm:w-[26rem] sm:rounded-2xl"
+      className="panel pointer-events-auto absolute inset-0 z-30 flex flex-col motion-safe:animate-fade-in md:inset-auto md:top-3 md:bottom-3 md:left-3 md:w-[26rem] md:rounded-card md:shadow-float"
     >
-      <header className="flex items-center gap-2 border-b border-slate-800 p-3">
+      <header className="flex items-center gap-2 border-b border-border py-2 pr-2 pl-4">
         {site ? (
           <button
             type="button"
             onClick={() => selectSite(null)}
-            className="min-h-12 rounded-xl bg-slate-800 px-3 font-semibold"
+            className="btn btn-ghost -ml-3 px-3"
           >
-            ← {t('sites.back')}
+            <IconBack size={20} />
+            {t('sites.back')}
           </button>
         ) : (
-          <h2 className="flex-1 text-lg font-bold">{t('sites.title')}</h2>
+          <>
+            <IconPin size={22} className="text-accent-text" />
+            <h2 className="text-lg font-bold tracking-tight">{t('sites.title')}</h2>
+          </>
         )}
         <span className="flex-1" />
         <button
           type="button"
           onClick={() => setPanelOpen(false)}
           aria-label={t('sites.close')}
-          className="min-h-12 min-w-12 rounded-xl bg-slate-800 px-3 text-lg font-bold"
+          className="btn btn-ghost btn-icon"
         >
-          ✕
+          <IconClose size={22} />
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <p className="mb-2 text-xs text-slate-300">
+      <div className="scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+        <p className="mb-1 text-xs text-muted">
           {t('sites.ratingFor', {
             day: dayLabel(date, date === dates[0], i18n.language, t('forecast.today')),
           })}
         </p>
-        <p role="status" data-testid="sites-status" className="mb-2 text-xs text-slate-400">
+        <p role="status" data-testid="sites-status" className="mb-3 text-xs text-subtle">
           {sitesStatus === 'loading' && t('sites.loading')}
           {sitesStatus === 'error' && t('sites.loadError')}
           {sitesStatus === 'ready' && forecastStatus === 'loading' && t('sites.forecastLoading')}
@@ -95,10 +101,12 @@ export function SitesPanel() {
               setPanelOpen(false);
             }}
           />
+        ) : sitesStatus === 'ready' ? (
+          <SiteList days={days} loading={forecastStatus === 'loading'} />
         ) : (
-          sitesStatus === 'ready' && <SiteList days={days} />
+          sitesStatus === 'loading' && <ListSkeleton rows={6} />
         )}
-        <p className="mt-3 text-[11px] leading-tight text-slate-400">{t('sites.approximate')}</p>
+        <p className="mt-4 text-2xs leading-snug text-subtle">{t('sites.approximate')}</p>
       </div>
     </section>
   );

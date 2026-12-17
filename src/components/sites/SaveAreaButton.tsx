@@ -11,6 +11,7 @@ import {
   saveAreaOffline,
   type SaveProgress,
 } from '../../app/offline/saveArea';
+import { IconDownload } from '../ui/icons';
 
 type State =
   | { kind: 'idle' }
@@ -56,7 +57,7 @@ export function SaveAreaButton({ site }: { site: LaunchSite }) {
     : '';
 
   return (
-    <div className="mt-3 rounded-lg bg-slate-800 p-2 text-sm" data-testid="save-area">
+    <div className="mt-2 text-sm" data-testid="save-area">
       {state.kind === 'saving' ? (
         <div className="flex items-center gap-2">
           <span className="flex-1" role="status">
@@ -64,7 +65,7 @@ export function SaveAreaButton({ site }: { site: LaunchSite }) {
           </span>
           <button
             type="button"
-            className="min-h-11 rounded-lg bg-slate-700 px-3 font-semibold"
+            className="btn btn-secondary btn-sm"
             onClick={() => abort.current?.abort()}
           >
             {t('offline.save.cancel')}
@@ -75,12 +76,13 @@ export function SaveAreaButton({ site }: { site: LaunchSite }) {
           type="button"
           disabled={!online}
           onClick={() => void start()}
-          className="min-h-11 w-full rounded-lg bg-sky-600 px-3 font-semibold text-white disabled:opacity-50"
+          className="btn btn-secondary btn-block"
         >
+          <IconDownload size={20} />
           {t('offline.save.button', { km: config.pwa.saveArea.radiusKm })}
         </button>
       )}
-      <p className="mt-1 text-xs text-slate-400">
+      <p className="mt-2 text-xs leading-snug text-muted">
         {state.kind === 'done'
           ? t(state.failed ? 'offline.save.donePartial' : 'offline.save.done', {
               tiles: state.tiles,
