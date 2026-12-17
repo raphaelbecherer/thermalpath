@@ -123,7 +123,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       source: ROUTES,
       filter: ['get', 'selected'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#0f172a', 'line-width': 8 },
+      paint: { 'line-color': '#0c1a25', 'line-width': 8 },
     });
     map.addLayer({
       id: LAYERS.best,
@@ -141,7 +141,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
         'circle-radius': 7,
         'circle-color': '#22d3ee',
         'circle-opacity': ['interpolate', ['linear'], ['get', 'confidence'], 0.3, 0.45, 0.8, 1],
-        'circle-stroke-color': '#0f172a',
+        'circle-stroke-color': '#0c1a25',
         'circle-stroke-width': 2,
       },
     });
@@ -153,7 +153,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       paint: {
         'circle-radius': 11,
         'circle-color': '#f8fafc',
-        'circle-stroke-color': '#0f172a',
+        'circle-stroke-color': '#0c1a25',
         'circle-stroke-width': 3,
       },
     });
@@ -164,7 +164,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
         source: TASK,
         filter: ['==', ['geometry-type'], 'Point'],
         layout: { 'text-field': ['get', 'label'], 'text-size': 13, 'text-allow-overlap': true },
-        paint: { 'text-color': '#0f172a' },
+        paint: { 'text-color': '#0c1a25' },
       });
       map.addLayer({
         id: LAYERS.wptLabels,
@@ -177,7 +177,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
           'text-anchor': 'top',
           'text-optional': true,
         },
-        paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+        paint: { 'text-color': '#0c1a25', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
       });
     }
   }, [map]);
@@ -201,7 +201,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
   useEffect(() => {
     if (!fit) return;
     const [w, s, e, n] = fit.bbox;
-    const wide = map.getContainer().clientWidth >= 640;
+    const wide = map.getContainer().clientWidth >= 768;
     // Leave room for the plan panel (left on wide screens, bottom sheet on phones).
     const padding = wide
       ? { top: 40, bottom: 40, left: 440, right: 60 }

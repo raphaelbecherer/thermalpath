@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useForecastStore } from '../store/forecastStore';
+import { IconWarning } from './ui/icons';
 import { WARNING_THRESHOLDS, timeIndex, weatherWarnings } from '../lib/forecast';
 
 /** Weather-risk warnings for the loaded area. Always shown; never behind a toggle (CLAUDE.md). */
@@ -19,16 +20,16 @@ export function WeatherWarnings() {
     cape: WARNING_THRESHOLDS.cape,
   };
   return (
-    <div
-      role="alert"
-      className="pointer-events-auto rounded-xl border-2 border-red-500 bg-red-950/95 px-3 py-2 text-sm text-white shadow-lg"
-    >
-      <p className="font-bold">⚠ {t('forecast.warnings.title')}</p>
-      <ul className="list-disc pl-5">
-        {warnings.map((w) => (
-          <li key={w}>{t(`forecast.warnings.${w}`, params)}</li>
-        ))}
-      </ul>
+    <div role="alert" className="alert alert-danger pointer-events-auto max-w-md shadow-float">
+      <IconWarning size={20} />
+      <div>
+        <p className="font-bold">{t('forecast.warnings.title')}</p>
+        <ul className="mt-0.5 space-y-0.5">
+          {warnings.map((w) => (
+            <li key={w}>{t(`forecast.warnings.${w}`, params)}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

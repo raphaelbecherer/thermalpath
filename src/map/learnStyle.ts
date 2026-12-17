@@ -22,6 +22,6 @@ export const CLIMB_COLORS: Array<[number, string]> = [
   [-1.5, '#3b82f6'],
   [-0.5, '#94a3b8'],
   [0.5, '#facc15'],
-  [1.5, '#f97316'],
+  [1.5, '#f28c28'],
   [3, '#dc2626'],
 ];

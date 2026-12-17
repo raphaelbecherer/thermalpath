@@ -3,6 +3,8 @@ import i18n from '../../src/i18n';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
 import { ForecastPanel } from '../../src/components/ForecastPanel';
 import { WeatherWarnings } from '../../src/components/WeatherWarnings';
+import { LayerSheet } from '../../src/components/LayerSheet';
+import { useUiStore } from '../../src/store/uiStore';
 import { useForecastStore } from '../../src/store/forecastStore';
 import { assembleGrid, asLocationArray } from '../../src/lib/forecast';
 
@@ -48,7 +50,13 @@ describe('ForecastPanel', () => {
   });
 
   it('moves the hour slider and toggles layers and wind levels', () => {
-    render(<ForecastPanel />);
+    useUiStore.setState({ layersOpen: true });
+    render(
+      <>
+        <ForecastPanel />
+        <LayerSheet />
+      </>,
+    );
     fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });
     expect(useForecastStore.getState().hour).toBe(15);
     fireEvent.click(screen.getByRole('button', { name: 'Clouds' }));
@@ -57,6 +65,17 @@ describe('ForecastPanel', () => {
     expect(useForecastStore.getState().windLevel).toBe('700hPa');
     fireEvent.click(screen.getByRole('button', { name: 'Wind' }));
     expect(screen.queryByRole('group', { name: 'Wind level' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close layers' }));
+    expect(useUiStore.getState().layersOpen).toBe(false);
+  });
+
+  it('folds the legends but never the airspace notice', () => {
+    render(<ForecastPanel />);
+    const toggle = screen.getByRole('button', { name: 'Legend' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('score-legend')).not.toBeVisible();
+    expect(screen.getByTestId('airspace-status')).toBeVisible();
   });
 
   it('reports a missing hour and errors', () => {
@@ -72,7 +91,13 @@ describe('ForecastPanel', () => {
 
   it('is translated to German', async () => {
     await i18n.changeLanguage('de');
-    render(<ForecastPanel />);
+    useUiStore.setState({ layersOpen: true });
+    render(
+      <>
+        <ForecastPanel />
+        <LayerSheet />
+      </>,
+    );
     expect(screen.getByRole('button', { name: 'Heute' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Wolken' })).toBeInTheDocument();
   });

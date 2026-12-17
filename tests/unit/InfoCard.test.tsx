@@ -71,7 +71,8 @@ describe('InfoCard', () => {
   it('closes with a large close button', () => {
     render(<InfoCard />);
     const close = screen.getByRole('button', { name: 'Close' });
-    expect(close.className).toMatch(/min-h-12/);
+    // .btn-icon is a 48 × 48 px target (src/index.css).
+    expect(close.className).toMatch(/\bbtn-icon\b/);
     fireEvent.click(close);
     expect(useForecastStore.getState().selected).toBeNull();
   });

@@ -102,7 +102,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
       markerRef.current = null;
       return;
     }
-    markerRef.current ??= new maplibregl.Marker({ color: '#f97316' });
+    markerRef.current ??= new maplibregl.Marker({ color: '#f28c28' });
     markerRef.current.setLngLat([selected.lon, selected.lat]).addTo(map);
   }, [map, selected]);
 

@@ -4,6 +4,7 @@ import { useForecastStore } from '../store/forecastStore';
 import { useHotspotStore } from '../store/hotspotStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { compassPoint, sampleWind, SliceSampler, timeIndex, type WindLevel } from '../lib/forecast';
+import { IconClose, IconWarning } from './ui/icons';
 import {
   DEFAULT_SCORE_CONFIG as CFG,
   SCORE_STOPS,
@@ -26,11 +27,11 @@ const round = (x: number, step = 1) => Math.round(x / step) * step;
 
 function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-slate-800 py-1.5">
-      <dt className="text-slate-300">{label}</dt>
+    <div className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0">
+      <dt className="text-muted">{label}</dt>
       <dd className="text-right">
         <span className="font-semibold">{value}</span>
-        {sub && <span className="block text-xs text-slate-400">{sub}</span>}
+        {sub && <span className="block text-xs text-muted">{sub}</span>}
       </dd>
     </div>
   );
@@ -78,9 +79,9 @@ export function InfoCard() {
       type="button"
       onClick={() => setSelected(null)}
       aria-label={t('info.close')}
-      className="min-h-12 min-w-12 rounded-xl bg-slate-800 px-3 text-lg font-bold text-white"
+      className="btn btn-ghost btn-icon -mt-1 -mr-1"
     >
-      ✕
+      <IconClose size={22} />
     </button>
   );
 
@@ -91,10 +92,10 @@ export function InfoCard() {
       <section
         aria-label={t('info.title')}
         data-testid="info-card"
-        className="pointer-events-auto rounded-2xl bg-slate-900/95 p-3 text-white shadow-2xl"
+        className="panel pointer-events-auto rounded-card p-4 shadow-float motion-safe:animate-sheet-in"
       >
         <div className="flex items-center justify-between gap-2">
-          <p>{t('info.noData')}</p>
+          <p className="text-muted">{t('info.noData')}</p>
           {close}
         </div>
       </section>
@@ -130,47 +131,46 @@ export function InfoCard() {
     <section
       aria-label={t('info.title')}
       data-testid="info-card"
-      className="pointer-events-auto max-h-[60vh] overflow-y-auto rounded-2xl bg-slate-900/95 p-3 text-white shadow-2xl"
+      className="panel scroll-area pointer-events-auto max-h-[60vh] overflow-y-auto rounded-card p-4 shadow-float motion-safe:animate-sheet-in md:max-h-[calc(100vh-9rem)]"
     >
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold">{t('info.title')}</h2>
-          <p className="text-xs text-slate-400">
-            {coords} · {String(hour).padStart(2, '0')}:00
-          </p>
-        </div>
-        {close}
-      </div>
-
-      {warnings.length > 0 && (
-        <div
-          role="alert"
-          className="mb-2 rounded-xl border-2 border-red-500 bg-red-950/95 px-3 py-2 text-sm"
-        >
-          <ul className="list-none space-y-1">
-            {warnings.map((w) => (
-              <li key={w}>⚠ {w}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="mb-2 flex items-center gap-3">
+      <div className="mb-3 flex items-start gap-3">
         <div
           data-testid="info-score"
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-3xl font-black text-slate-950"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card text-3xl font-extrabold tracking-tight text-navy-950 tabular-nums shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
           style={{ background: `rgb(${r},${g},${b})` }}
           aria-label={`${t('info.score')} ${round(e.score)}`}
         >
           {round(e.score)}
         </div>
-        <div className="text-sm">
-          <p className="font-semibold">{t('info.score')} / 100</p>
-          <p>
-            {t('info.confidence')}: <strong>{round(e.confidence * 100)} %</strong>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base leading-tight font-bold">{t('info.title')}</h2>
+          <p className="text-xs text-muted tabular-nums">
+            {coords} · {String(hour).padStart(2, '0')}:00
           </p>
+          <div className="mt-1.5 flex items-center gap-2 text-xs">
+            <span className="text-muted">{t('info.confidence')}</span>
+            <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2">
+              <span
+                className="block h-full rounded-full bg-info"
+                style={{ width: `${round(e.confidence * 100)}%` }}
+              />
+            </span>
+            <strong className="tabular-nums">{round(e.confidence * 100)} %</strong>
+          </div>
         </div>
+        {close}
       </div>
+
+      {warnings.length > 0 && (
+        <div role="alert" className="alert alert-danger mb-3">
+          <IconWarning size={20} />
+          <ul className="list-none space-y-1">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <dl className="text-sm">
         <Row
@@ -198,15 +198,15 @@ export function InfoCard() {
               : '—'
           }
         />
-        <div className="border-b border-slate-800 py-1.5">
-          <dt className="text-slate-300">{t('info.wind')}</dt>
-          <dd className="mt-1 grid grid-cols-3 gap-2 text-center">
+        <div className="border-b border-border py-2">
+          <dt className="text-muted">{t('info.wind')}</dt>
+          <dd className="mt-1.5 grid grid-cols-3 gap-2 text-center">
             {winds.map(({ lv, w }) => (
-              <div key={lv} className="rounded-lg bg-slate-800 px-1 py-1">
-                <div className="text-xs text-slate-400">{t(`forecast.level.${lv}`)}</div>
+              <div key={lv} className="card px-1 py-1.5">
+                <div className="text-xs text-muted">{t(`forecast.level.${lv}`)}</div>
                 <div className="font-semibold">{w ? `${round(w.speed)} km/h` : '—'}</div>
                 {w && (
-                  <div className="text-xs text-slate-300">
+                  <div className="text-xs text-muted">
                     {t(`compass.${compassPoint(w.dirFrom)}`)} ({round(w.dirFrom)}°)
                   </div>
                 )}

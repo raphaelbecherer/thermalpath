@@ -61,6 +61,9 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   expect(renderMs).toBeLessThan(500);
   expect(Date.now() - t0).toBeLessThan(1500);
 
+  // Layer toggles live in the layer sheet.
+  await page.getByRole('button', { name: 'Layers', exact: true }).click();
+  await expect(page.getByTestId('layer-sheet')).toBeVisible();
   await page.getByRole('button', { name: 'Ceiling' }).click();
   await page.getByRole('button', { name: 'Clouds' }).click();
   await page.getByRole('button', { name: 'Wind', exact: true }).click();
@@ -87,6 +90,8 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   await expect(page.getByText(/thermal\.kk7\.ch/).first()).toBeVisible();
   await page.getByRole('button', { name: 'KK7 hotspots' }).click();
   await expect(page.getByTestId('airspace-status')).toContainText(/OpenAIP/);
+  await page.getByRole('button', { name: 'Close layers' }).click();
+  await expect(page.getByTestId('layer-sheet')).toBeHidden();
 
   // Tap the map: the info card opens with the score breakdown.
   await slider.fill('14');

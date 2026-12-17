@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForecastStore } from '../store/forecastStore';
 import { usePwaStore } from '../store/pwaStore';
+import { IconOffline } from './ui/icons';
 import { fetchTimeLabel, forecastAgeHours } from '../lib/offline';
 
 /**
@@ -35,13 +36,16 @@ export function OfflineBanner() {
     <div
       role="status"
       data-testid="offline-banner"
-      className="pointer-events-auto rounded-xl border-2 border-sky-400 bg-slate-950/95 px-3 py-2 text-sm text-white shadow-lg"
+      className="alert alert-info pointer-events-auto max-w-md shadow-float"
     >
-      <p className="font-bold">
-        {title}
-        {fetchedAt && forecast ? `: ${t('offline.forecastFrom', { time })}` : ''}
-      </p>
-      <p>{body}</p>
+      <IconOffline size={20} />
+      <div>
+        <p className="font-bold">
+          {title}
+          {fetchedAt && forecast ? `: ${t('offline.forecastFrom', { time })}` : ''}
+        </p>
+        <p>{body}</p>
+      </div>
     </div>
   );
 }

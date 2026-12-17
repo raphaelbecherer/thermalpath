@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HOURS, useForecastStore, type ForecastLayer } from '../store/forecastStore';
+import { HOURS, useForecastStore } from '../store/forecastStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { useAirspaceStore } from '../store/airspaceStore';
 import { SCORE_STOPS } from '../lib/scoring';
@@ -9,24 +10,18 @@ import {
   WIND_BANDS,
   timeIndex,
   type ForecastModel,
-  type WindLevel,
 } from '../lib/forecast';
+import { IconAirspace, IconChevronDown, IconChevronUp } from './ui/icons';
 
-const LAYERS: ForecastLayer[] = [
-  'score',
-  'ceiling',
-  'cloud',
-  'wind',
-  'hotspots',
-  'personal',
-  'airspace',
-];
-const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
 const MODEL_NAMES: Record<ForecastModel, string> = {
   icon_d2: 'ICON-D2',
   icon_eu: 'ICON-EU',
   gfs_seamless: 'GFS',
 };
+
+const H0 = HOURS[0]!;
+const H1 = HOURS[HOURS.length - 1]!;
+const TICKS = HOURS.filter((h) => h % 2 === 0);
 
 function gradient(stops: ReadonlyArray<{ color: readonly number[] }>): string {
   const cols = stops.map(({ color: [r, g, b, a] }) => `rgba(${r},${g},${b},${(a ?? 255) / 255})`);
@@ -40,11 +35,43 @@ function dateLabel(date: string, lang: string): string {
   );
 }
 
-const chip = (active: boolean) =>
-  `min-h-11 rounded-lg px-3 text-sm font-semibold ${
-    active ? 'bg-orange-500 text-slate-950' : 'bg-slate-800 text-slate-200'
-  }`;
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
+/** One legend: label, colour bar (over a checkerboard so transparency reads), range. */
+function Legend({
+  label,
+  range,
+  background,
+  children,
+  testId,
+}: {
+  label: string;
+  range?: string;
+  background?: string;
+  children?: React.ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div data-testid={testId}>
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="font-semibold text-text">{label}</span>
+        {range && <span className="text-muted tabular-nums">{range}</span>}
+      </div>
+      {background && (
+        <div
+          // Light, map-like base so the colours read as they do on the map.
+          className="mt-1 h-2 rounded-full bg-[#ece8e0] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+          style={{ backgroundImage: background }}
+        />
+      )}
+      {children}
+    </div>
+  );
+}
+
+const note = 'mt-1 text-2xs leading-snug text-muted';
+
+/** Bottom sheet (phones) / floating card (wide screens): day, hour, legends and status. */
 export function ForecastPanel() {
   const { t, i18n } = useTranslation();
   const s = useForecastStore();
@@ -61,7 +88,9 @@ export function ForecastPanel() {
       : 'ceilingFromCloudbase';
 
   let status: string;
+  let tone: 'ok' | 'busy' | 'warn' = 'busy';
   if (s.status === 'ready') {
+    tone = tIdx < 0 || s.staleSince !== null ? 'warn' : 'ok';
     status =
       tIdx < 0
         ? t('forecast.status.noHour')
@@ -72,179 +101,195 @@ export function ForecastPanel() {
               ? ` · ${t('forecast.status.cached')}`
               : '');
   } else if (s.status === 'error') {
+    tone = 'warn';
     status =
       s.error === 'offline'
         ? t('offline.noSavedForView')
         : t('forecast.status.error', { error: s.error ?? '' });
   } else {
+    if (s.status === 'tooLarge' || s.status === 'zoomIn') tone = 'warn';
     status = t(`forecast.status.${s.status}`);
   }
+  // Legends start folded on phones to keep the map visible; safety notices are never folded.
+  const [legendOpen, setLegendOpen] = useState(
+    () => typeof window === 'undefined' || !window.matchMedia?.('(max-width: 767px)').matches,
+  );
+  const airspaceWarn = airspace.status === 'noKey' || airspace.status === 'error';
+  const fill = `${((s.hour - H0) / (H1 - H0)) * 100}%`;
 
   return (
     <section
       aria-label={t('forecast.panel')}
-      className="pointer-events-auto max-h-[42vh] overflow-y-auto rounded-t-2xl bg-slate-900/95 px-3 pt-2 pb-2 text-white shadow-2xl sm:m-3 sm:max-w-md sm:rounded-2xl"
+      className="panel scroll-area pointer-events-auto max-h-[44vh] overflow-y-auto rounded-t-sheet px-4 pt-3 pb-3 shadow-sheet md:m-3 md:max-h-[calc(100vh-8rem)] md:w-[26rem] md:rounded-card md:shadow-float"
     >
-      <div role="group" aria-label={t('forecast.date')} className="mb-1 grid grid-cols-3 gap-2">
+      <div role="group" aria-label={t('forecast.date')} className="segmented mb-2">
         {s.dates.map((d, i) => (
           <button
             key={d}
             type="button"
             aria-pressed={s.date === d}
             onClick={() => s.setDate(d)}
-            className={chip(s.date === d)}
+            className="seg"
           >
             {i === 0 ? t('forecast.today') : dateLabel(d, i18n.language)}
           </button>
         ))}
       </div>
 
-      <label className="mb-1 flex items-center gap-3">
-        <span className="w-14 shrink-0 text-sm text-slate-300">{t('forecast.hour')}</span>
+      <label className="block">
+        <span className="flex items-baseline justify-between">
+          <span className="eyebrow">{t('forecast.hour')}</span>
+          <output className="text-2xl font-bold tracking-tight tabular-nums">{hh(s.hour)}</output>
+        </span>
         <input
           type="range"
-          min={HOURS[0]}
-          max={HOURS[HOURS.length - 1]}
+          min={H0}
+          max={H1}
           step={1}
           value={s.hour}
           onChange={(e) => s.setHour(Number(e.target.value))}
-          className="h-11 flex-1 accent-orange-500"
-          aria-valuetext={`${String(s.hour).padStart(2, '0')}:00`}
+          className="range block w-full"
+          style={{ '--fill': fill } as React.CSSProperties}
+          aria-valuetext={hh(s.hour)}
         />
-        <output className="w-14 text-right font-mono text-lg font-bold">
-          {String(s.hour).padStart(2, '0')}:00
-        </output>
       </label>
-
-      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-2">
-        <div role="group" aria-label={t('forecast.layers')} className="flex flex-wrap gap-2">
-          {LAYERS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={s.layers[l]}
-              onClick={() => s.toggleLayer(l)}
-              className={chip(s.layers[l])}
-            >
-              {t(`forecast.layer.${l}`)}
-            </button>
-          ))}
-        </div>
-
-        {s.layers.wind && (
-          <div
-            role="group"
-            aria-label={t('forecast.windLevel')}
-            className="mb-2 flex flex-wrap gap-2"
+      <div
+        aria-hidden
+        className="relative -mt-1.5 mb-3 h-4 text-2xs text-subtle tabular-nums"
+        // Thumb is 36 px wide: ticks are inset by half of it.
+        style={{ marginInline: '18px' }}
+      >
+        {TICKS.map((h) => (
+          <span
+            key={h}
+            className="absolute -translate-x-1/2"
+            style={{ left: `${((h - H0) / (H1 - H0)) * 100}%` }}
           >
-            {WIND_LEVELS.map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                aria-pressed={s.windLevel === lv}
-                title={t(`forecast.levelHint.${lv}`)}
-                onClick={() => s.setWindLevel(lv)}
-                className={chip(s.windLevel === lv)}
-              >
-                {t(`forecast.level.${lv}`)}
-              </button>
-            ))}
-          </div>
-        )}
+            {String(h).padStart(2, '0')}
+          </span>
+        ))}
       </div>
 
-      <div className="space-y-2 text-xs text-slate-300">
-        {s.layers.score && (
-          <div data-testid="score-legend">
-            <div className="flex justify-between">
-              <span>{t('forecast.legend.score')}</span>
-              <span>0–100</span>
-            </div>
-            <div
-              className="h-2 rounded bg-slate-700"
+      <div className="space-y-3 border-t border-border pt-2">
+        <button
+          type="button"
+          aria-expanded={legendOpen}
+          aria-controls="forecast-legends"
+          onClick={() => setLegendOpen(!legendOpen)}
+          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 text-left hover:bg-raised"
+        >
+          <span className="eyebrow">{t('forecast.legendToggle')}</span>
+          {!legendOpen && s.layers.score && (
+            <span
+              aria-hidden
+              className="h-2 flex-1 rounded-full bg-[#ece8e0]"
               style={{ backgroundImage: gradient(SCORE_STOPS) }}
             />
-            <p className="mt-1 flex items-center gap-2 text-[11px] leading-tight text-slate-400">
-              <span
-                aria-hidden
-                className="inline-block h-3 w-5 shrink-0 rounded-sm"
-                style={{
-                  background:
-                    'repeating-linear-gradient(135deg, rgba(40,40,48,0.9) 0 2px, rgba(255,167,38,0.35) 2px 7px)',
-                }}
-              />
-              {t('forecast.legend.scoreLowConfidence')} · {t('forecast.legend.scoreTap')}
-            </p>
-            {s.forecast && terrainSource !== 'dem' && (
-              <p className="mt-1 text-[11px] leading-tight text-slate-400">
-                {terrainSource === 'forecast'
-                  ? t('forecast.legend.scoreTerrainFallback')
-                  : t('forecast.legend.scoreTerrainLoading')}
-              </p>
-            )}
-          </div>
-        )}
-        {s.layers.ceiling && (
-          <div>
-            <div className="flex justify-between">
-              <span>{t('forecast.legend.ceiling')}</span>
-              <span>
-                {CEILING_STOPS[0]!.at}–{CEILING_STOPS[CEILING_STOPS.length - 1]!.at}
-              </span>
-            </div>
-            <div className="h-2 rounded" style={{ background: gradient(CEILING_STOPS) }} />
-            <p className="mt-1 text-[11px] leading-tight text-slate-400">
-              {t(`forecast.legend.${ceilingSource}`)}
-            </p>
-          </div>
-        )}
-        {s.layers.cloud && (
-          <div>
-            <div className="flex justify-between">
-              <span>{t('forecast.legend.cloud')}</span>
-              <span>0–100</span>
-            </div>
-            <div
-              className="h-2 rounded bg-slate-700"
-              style={{ backgroundImage: gradient(CLOUD_STOPS) }}
-            />
-          </div>
-        )}
-        {s.layers.wind && (
-          <div>
-            <span>{t('forecast.legend.wind')}</span>
-            <div className="mt-1 flex gap-2">
-              {WIND_BANDS.map((b, i) => (
-                <span key={b.color} className="flex items-center gap-1">
-                  <span
-                    className="inline-block h-3 w-3 rounded-sm"
-                    style={{ background: b.color }}
-                  />
-                  {i === 0
-                    ? `< ${b.max}`
-                    : Number.isFinite(b.max)
-                      ? `${WIND_BANDS[i - 1]!.max}–${b.max}`
-                      : `> ${WIND_BANDS[i - 1]!.max}`}
+          )}
+          <span className="ml-auto text-muted">
+            {legendOpen ? <IconChevronUp size={20} /> : <IconChevronDown size={20} />}
+          </span>
+        </button>
+        <div id="forecast-legends" hidden={!legendOpen} className="space-y-3">
+          {s.layers.score && (
+            <Legend
+              testId="score-legend"
+              label={t('forecast.legend.score')}
+              range="0–100"
+              background={gradient(SCORE_STOPS)}
+            >
+              <p className={`${note} flex items-center gap-2`}>
+                <span
+                  aria-hidden
+                  className="inline-block h-3 w-5 shrink-0 rounded-sm"
+                  style={{
+                    background:
+                      'repeating-linear-gradient(135deg, rgba(40,40,48,0.9) 0 2px, rgba(255,167,38,0.35) 2px 7px)',
+                  }}
+                />
+                <span>
+                  {t('forecast.legend.scoreLowConfidence')} · {t('forecast.legend.scoreTap')}
                 </span>
-              ))}
-            </div>
-          </div>
-        )}
-        {s.layers.hotspots && <p>{t('forecast.legend.hotspots')}</p>}
-        {s.layers.personal && <p>{t('forecast.legend.personal')}</p>}
+              </p>
+              {s.forecast && terrainSource !== 'dem' && (
+                <p className={note}>
+                  {terrainSource === 'forecast'
+                    ? t('forecast.legend.scoreTerrainFallback')
+                    : t('forecast.legend.scoreTerrainLoading')}
+                </p>
+              )}
+            </Legend>
+          )}
+          {s.layers.ceiling && (
+            <Legend
+              label={t('forecast.legend.ceiling')}
+              range={`${CEILING_STOPS[0]!.at}–${CEILING_STOPS[CEILING_STOPS.length - 1]!.at}`}
+              background={gradient(CEILING_STOPS)}
+            >
+              <p className={note}>{t(`forecast.legend.${ceilingSource}`)}</p>
+            </Legend>
+          )}
+          {s.layers.cloud && (
+            <Legend
+              label={t('forecast.legend.cloud')}
+              range="0–100"
+              background={gradient(CLOUD_STOPS)}
+            />
+          )}
+          {s.layers.wind && (
+            <Legend label={t('forecast.legend.wind')}>
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-muted tabular-nums">
+                {WIND_BANDS.map((b, i) => (
+                  <span key={b.color} className="flex items-center gap-1">
+                    <span
+                      className="inline-block h-2.5 w-2.5 rounded-full"
+                      style={{ background: b.color }}
+                    />
+                    {i === 0
+                      ? `< ${b.max}`
+                      : Number.isFinite(b.max)
+                        ? `${WIND_BANDS[i - 1]!.max}–${b.max}`
+                        : `> ${WIND_BANDS[i - 1]!.max}`}
+                  </span>
+                ))}
+              </div>
+            </Legend>
+          )}
+          {s.layers.hotspots && <p className={note}>{t('forecast.legend.hotspots')}</p>}
+          {s.layers.personal && <p className={note}>{t('forecast.legend.personal')}</p>}
+        </div>
         {/* Without a key the airspace notice shows even when the layer is off (safety). */}
         {(s.layers.airspace || airspace.status === 'noKey') && (
           <p
             data-testid="airspace-status"
             className={
-              airspace.status === 'noKey' || airspace.status === 'error' ? 'text-amber-300' : ''
+              airspaceWarn
+                ? 'alert alert-caution py-2 text-xs'
+                : 'flex items-start gap-2 text-2xs leading-snug text-muted'
             }
           >
-            {t(`forecast.legend.airspace.${airspace.status}`, { count: airspace.count })}
-            {airspace.staleSince !== null && ` ${t('forecast.legend.airspace.saved')}`}
+            <IconAirspace size={airspaceWarn ? 18 : 14} className="mt-px shrink-0" />
+            <span>
+              {t(`forecast.legend.airspace.${airspace.status}`, { count: airspace.count })}
+              {airspace.staleSince !== null && ` ${t('forecast.legend.airspace.saved')}`}
+            </span>
           </p>
         )}
-        <p role="status" data-testid="forecast-status" className="text-slate-200">
+        <p
+          role="status"
+          data-testid="forecast-status"
+          className="flex items-center gap-2 text-xs text-muted"
+        >
+          <span
+            aria-hidden
+            className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+              tone === 'ok'
+                ? 'bg-success'
+                : tone === 'warn'
+                  ? 'bg-caution'
+                  : 'bg-info motion-safe:animate-pulse'
+            }`}
+          />
           {status}
         </p>
       </div>

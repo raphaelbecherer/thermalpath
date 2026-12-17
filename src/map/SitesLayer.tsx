@@ -62,7 +62,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
         paint: {
           'circle-radius': ['case', ['get', 'selected'], 11, 8],
           'circle-color': ['get', 'color'],
-          'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0f172a'],
+          'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0c1a25'],
           'circle-stroke-width': ['case', ['get', 'selected'], 3, 2],
         },
       });
@@ -80,7 +80,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
             'text-optional': true,
           },
           paint: {
-            'text-color': '#0f172a',
+            'text-color': '#0c1a25',
             'text-halo-color': '#ffffff',
             'text-halo-width': 1.5,
           },

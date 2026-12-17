@@ -21,7 +21,7 @@ function ensureLayers(map: MlMap) {
     type: 'line',
     source: SRC.track,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#0f172a', 'line-width': 6, 'line-opacity': 0.55 },
+    paint: { 'line-color': '#0c1a25', 'line-width': 6, 'line-opacity': 0.55 },
   });
   map.addLayer({
     id: LEARN_LAYERS.track,
@@ -55,8 +55,8 @@ function ensureLayers(map: MlMap) {
     source: SRC.thermals,
     paint: {
       'circle-radius': ['case', ['get', 'selected'], 13, 9],
-      'circle-color': ['case', ['get', 'weak'], '#a3a3a3', '#f97316'],
-      'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0f172a'],
+      'circle-color': ['case', ['get', 'weak'], '#a3a3a3', '#f28c28'],
+      'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0c1a25'],
       'circle-stroke-width': ['case', ['get', 'selected'], 3, 1.5],
     },
   });
@@ -83,7 +83,7 @@ function ensureLayers(map: MlMap) {
 /** Keep the flight clear of the Learn panel (left on wide screens, bottom sheet on phones). */
 function panelPadding(map: MlMap) {
   const c = map.getContainer();
-  const wide = c.clientWidth >= 640;
+  const wide = c.clientWidth >= 768;
   return wide
     ? { top: 50, right: 60, bottom: 50, left: Math.min(450, c.clientWidth / 2) }
     : { top: 40, right: 50, bottom: Math.round(c.clientHeight * 0.6), left: 30 };
