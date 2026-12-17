@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SCORE_STOPS, badgeTextColor, scoreColor, type Rgba } from '../../lib/scoring';
 import { filterAndSortSites, type LaunchSite, type SiteSort } from '../../lib/sites';
 import { useSitesStore } from '../../store/sitesStore';
 import { hh, type SiteDay } from './useSiteHours';
 import { IconChevronRight, IconSearch } from '../ui/icons';
+import { ScoreRing } from '../ui/ScoreRing';
 
 const SORTS: SiteSort[] = ['rating', 'name', 'elevation'];
 
@@ -13,20 +13,12 @@ function Badge({ day, loading }: { day: SiteDay | undefined; loading: boolean })
   if (!best) {
     if (loading && !day) return <span className="skeleton h-12 w-12 shrink-0" />;
     return (
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-raised-2 text-lg font-bold text-muted">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold text-subtle shadow-[inset_0_0_0_4px_rgb(255_255_255/0.08)]">
         –
       </span>
     );
   }
-  const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(best.score, 25), [0, 0, 0, 0] as Rgba);
-  return (
-    <span
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-xl font-extrabold tabular-nums"
-      style={{ background: `rgb(${r},${g},${b})`, color: badgeTextColor(r, g, b) }}
-    >
-      {Math.round(best.score)}
-    </span>
-  );
+  return <ScoreRing score={best.score} size={48} />;
 }
 
 export function SiteList({

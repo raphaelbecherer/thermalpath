@@ -6,11 +6,14 @@ import { hh } from './useSiteHours';
 import { WindArrow } from './WindFitBadge';
 
 const LOW = DEFAULT_SCORE_CONFIG.confidence.lowThreshold;
-const HATCH = 'repeating-linear-gradient(135deg, rgba(15,23,42,0.75) 0 2px, transparent 2px 6px)';
+const HATCH =
+  'repeating-linear-gradient(135deg, rgba(226,234,240,0.55) 0 1.5px, transparent 1.5px 6px)';
 
-function barColor(score: number): string {
-  const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(score, 25), [0, 0, 0, 0] as Rgba);
-  return `rgb(${r},${g},${b})`;
+/** Bar fill: the score colour fading down into the panel, so the chart reads as one gradient. */
+function barFill(score: number, strong: boolean): string {
+  const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(score, 52), [0, 0, 0, 0] as Rgba);
+  const top = strong ? 1 : 0.42;
+  return `linear-gradient(to bottom, rgba(${r},${g},${b},${top}), rgba(${r},${g},${b},${top * 0.28}))`;
 }
 
 interface Props {
@@ -59,11 +62,11 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
             {[0, 25, 50, 75].map((v) => (
               <div
                 key={v}
-                className="absolute inset-x-0 border-t border-border"
+                className="absolute inset-x-0 border-t border-dashed border-border/60"
                 style={{ top: `${v}%` }}
               />
             ))}
-            <div className="absolute inset-x-0 bottom-0 border-t border-border-strong" />
+            <div className="absolute inset-x-0 bottom-0 border-t border-border" />
           </div>
           <div className="relative grid grid-cols-12 gap-0.5" role="group">
             {hours.map((x) => {
@@ -89,24 +92,25 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
                   aria-pressed={sel}
                   title={label}
                   onClick={() => onSelectHour(x.hour)}
-                  className={`flex min-h-12 flex-col items-stretch rounded-md pb-1 transition-colors hover:bg-raised-2 ${
-                    inWindow(x.hour) ? 'bg-accent/15' : ''
-                  } ${sel ? 'ring-2 ring-text' : ''}`}
+                  className={`flex min-h-12 flex-col items-stretch rounded-lg pb-1 transition-colors hover:bg-white/[0.05] ${
+                    inWindow(x.hour) ? 'bg-accent/[0.08]' : ''
+                  } ${sel ? 'ring-1 ring-text/70' : ''}`}
                 >
                   <div className="relative h-32">
                     {has && (
                       <div
-                        className="absolute inset-x-1 bottom-0 rounded-t"
+                        className="absolute inset-x-[22%] bottom-0 rounded-t-full"
                         style={{
                           height: `${Math.max(1.5, x.score)}%`,
-                          background: barColor(x.score),
-                          opacity: x.confidence < LOW ? 0.55 : 1,
-                          backgroundImage: x.confidence < LOW ? HATCH : undefined,
+                          backgroundImage:
+                            (x.confidence < LOW ? `${HATCH}, ` : '') +
+                            barFill(x.score, inWindow(x.hour) || sel),
+                          opacity: x.confidence < LOW ? 0.6 : 1,
                         }}
                       />
                     )}
                   </div>
-                  <span className="mt-1 text-center text-2xs font-semibold text-text tabular-nums">
+                  <span className="mt-1 text-center text-2xs font-medium text-muted tabular-nums">
                     {String(x.hour).padStart(2, '0')}
                   </span>
                   <span className="text-center text-2xs text-subtle tabular-nums">
@@ -129,7 +133,7 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
           <span
             aria-hidden
             className="inline-block h-3 w-4 rounded-sm"
-            style={{ background: 'rgb(255,167,38)', opacity: 0.55, backgroundImage: HATCH }}
+            style={{ backgroundImage: `${HATCH}, ${barFill(70, true)}`, opacity: 0.6 }}
           />
           {t('sites.chart.lowConfidence')}
         </span>

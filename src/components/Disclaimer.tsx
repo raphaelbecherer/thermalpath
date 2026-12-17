@@ -7,9 +7,9 @@ export function Disclaimer() {
   return (
     <p
       role="note"
-      className="relative z-40 flex items-center justify-center gap-2 border-b border-caution/30 bg-caution-bg px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 text-xs leading-snug text-text"
+      className="relative z-40 flex items-center justify-center gap-2 border-b border-border/70 bg-bg px-3 pt-[max(0.3125rem,env(safe-area-inset-top))] pb-[0.3125rem] text-[0.6875rem] leading-snug text-muted"
     >
-      <IconShield size={16} className="shrink-0 text-caution" />
+      <IconShield size={14} className="shrink-0 text-caution" />
       <span className="max-w-4xl">{t('disclaimer')}</span>
     </p>
   );

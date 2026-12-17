@@ -93,8 +93,9 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
       <p data-testid="best-window" className="mb-3 text-sm">
         {w ? (
           <>
-            <strong className="text-lg text-accent-text">
-              {t('sites.chart.window', { start: hh(w.start), end: hh(w.end) })}
+            {/* A window of hours h0..h1 covers h0:00 to (h1 + 1):00. */}
+            <strong className="display block text-xl text-text">
+              {t('sites.chart.window', { start: hh(w.start), end: hh(w.end + 1) })}
             </strong>
             <span className="block text-xs text-muted">
               {t('sites.chart.peak', {

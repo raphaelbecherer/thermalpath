@@ -5,16 +5,13 @@ import { useHotspotStore } from '../store/hotspotStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { compassPoint, sampleWind, SliceSampler, timeIndex, type WindLevel } from '../lib/forecast';
 import { IconClose, IconWarning } from './ui/icons';
+import { ScoreRing } from './ui/ScoreRing';
 import {
   DEFAULT_SCORE_CONFIG as CFG,
-  SCORE_STOPS,
-  badgeTextColor,
   evaluatePoint,
   riskLevel,
-  scoreColor,
   terrainSampleAt,
   viewScoreContext,
-  type Rgba,
 } from '../lib/scoring';
 
 const LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
@@ -28,7 +25,7 @@ const round = (x: number, step = 1) => Math.round(x / step) * step;
 
 function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0">
       <dt className="text-muted">{label}</dt>
       <dd className="text-right">
         <span className="font-semibold">{value}</span>
@@ -116,7 +113,6 @@ export function InfoCard() {
   if (precip > CFG.precip.start)
     warnings.push(t('info.warnings.precipitation', { mm: precip.toFixed(1) }));
 
-  const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(e.score, 25), [0, 0, 0, 0] as Rgba);
   const blhText =
     e.blhSource === 'model'
       ? t('info.blh.model', { m: round(e.blh, 10), model: MODEL_NAMES[blhModel ?? ''] ?? 'model' })
@@ -132,19 +128,17 @@ export function InfoCard() {
     <section
       aria-label={t('info.title')}
       data-testid="info-card"
-      className="panel scroll-area pointer-events-auto max-h-[60vh] overflow-y-auto rounded-card p-4 shadow-float motion-safe:animate-sheet-in md:max-h-[calc(100vh-9rem)]"
+      className="panel glass-panel scroll-area pointer-events-auto max-h-[60vh] overflow-y-auto rounded-card p-4 shadow-float motion-safe:animate-sheet-in md:max-h-[calc(100vh-9rem)]"
     >
       <div className="mb-3 flex items-start gap-3">
-        <div
-          data-testid="info-score"
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card text-3xl font-extrabold tracking-tight tabular-nums shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
-          style={{ background: `rgb(${r},${g},${b})`, color: badgeTextColor(r, g, b) }}
-          aria-label={`${t('info.score')} ${round(e.score)}`}
-        >
-          {round(e.score)}
-        </div>
+        <ScoreRing
+          score={e.score}
+          size={64}
+          testId="info-score"
+          label={`${t('info.score')} ${round(e.score)}`}
+        />
         <div className="min-w-0 flex-1">
-          <h2 className="text-base leading-tight font-bold">{t('info.title')}</h2>
+          <h2 className="text-base leading-tight font-semibold">{t('info.title')}</h2>
           <p className="text-xs text-muted tabular-nums">
             {coords} · {String(hour).padStart(2, '0')}:00
           </p>
@@ -152,7 +146,7 @@ export function InfoCard() {
             <span className="text-muted">{t('info.confidence')}</span>
             <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2">
               <span
-                className="block h-full rounded-full bg-info"
+                className="block h-full rounded-full bg-gradient-to-r from-info/60 to-info"
                 style={{ width: `${round(e.confidence * 100)}%` }}
               />
             </span>

@@ -59,8 +59,8 @@ function Legend({
       </div>
       {background && (
         <div
-          // Light, map-like base so the colours read as they do on the map.
-          className="mt-1 h-2 rounded-full bg-[#ece8e0] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+          // Map-coloured base so the colours read as they do on the map.
+          className="mt-1.5 h-1.5 rounded-full bg-[var(--color-map-land)] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]"
           style={{ backgroundImage: background }}
         />
       )}
@@ -120,7 +120,7 @@ export function ForecastPanel() {
   return (
     <section
       aria-label={t('forecast.panel')}
-      className="panel scroll-area pointer-events-auto max-h-[48vh] overflow-y-auto rounded-t-sheet px-4 pt-3 pb-3 shadow-sheet md:m-3 md:max-h-[calc(100vh-8rem)] md:w-[26rem] md:rounded-card md:shadow-float"
+      className="panel glass-panel scroll-area pointer-events-auto max-h-[48vh] overflow-y-auto rounded-t-sheet px-4 pt-3 pb-3 shadow-sheet md:m-3 md:max-h-[calc(100vh-8rem)] md:w-[26rem] md:rounded-card md:shadow-float"
     >
       <div role="group" aria-label={t('forecast.date')} className="segmented mb-2">
         {s.dates.map((d, i) => (
@@ -139,7 +139,7 @@ export function ForecastPanel() {
       <label className="block">
         <span className="flex items-baseline justify-between">
           <span className="eyebrow">{t('forecast.hour')}</span>
-          <output className="text-2xl font-bold tracking-tight tabular-nums">{hh(s.hour)}</output>
+          <output className="num text-[1.75rem] leading-none font-semibold">{hh(s.hour)}</output>
         </span>
         <input
           type="range"
@@ -156,8 +156,8 @@ export function ForecastPanel() {
       <div
         aria-hidden
         className="relative -mt-1.5 mb-3 h-4 text-2xs text-subtle tabular-nums"
-        // Thumb is 36 px wide: ticks are inset by half of it.
-        style={{ marginInline: '18px' }}
+        // Thumb is 26 px wide: ticks are inset by half of it.
+        style={{ marginInline: '13px' }}
       >
         {TICKS.map((h) => (
           <span
@@ -170,7 +170,7 @@ export function ForecastPanel() {
         ))}
       </div>
 
-      <div className="space-y-3 border-t border-border pt-2">
+      <div className="space-y-3 border-t border-border/70 pt-2">
         <button
           type="button"
           aria-expanded={legendOpen}
@@ -182,7 +182,7 @@ export function ForecastPanel() {
           {!legendOpen && s.layers.score && (
             <span
               aria-hidden
-              className="h-2 flex-1 rounded-full bg-[#ece8e0]"
+              className="h-1.5 flex-1 rounded-full bg-[var(--color-map-land)]"
               style={{ backgroundImage: gradient(SCORE_STOPS) }}
             />
           )}
@@ -204,7 +204,7 @@ export function ForecastPanel() {
                   className="inline-block h-3 w-5 shrink-0 rounded-sm"
                   style={{
                     background:
-                      'repeating-linear-gradient(135deg, rgba(40,40,48,0.9) 0 2px, rgba(255,167,38,0.35) 2px 7px)',
+                      'repeating-linear-gradient(135deg, rgba(226,234,240,0.8) 0 1.5px, rgba(255,190,70,0.3) 1.5px 7px)',
                   }}
                 />
                 <span>

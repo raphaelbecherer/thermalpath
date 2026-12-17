@@ -18,7 +18,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label={t('nav.main')}
-      className="relative z-30 order-last grid grid-cols-4 border-t border-border bg-surface px-1 pb-[env(safe-area-inset-bottom)] lg:order-first lg:flex lg:w-24 lg:flex-col lg:gap-1 lg:border-t-0 lg:border-r lg:px-2 lg:pt-3 lg:pb-3"
+      className="relative z-30 order-last grid grid-cols-4 border-t border-border/70 bg-bg px-1 pb-[env(safe-area-inset-bottom)] lg:order-first lg:flex lg:w-24 lg:flex-col lg:gap-1 lg:border-t-0 lg:border-r lg:border-border/70 lg:px-2 lg:pt-3 lg:pb-3"
     >
       <div className="hidden justify-center pb-4 lg:flex" title="ThermalPath">
         <BrandMark size={40} />
@@ -31,13 +31,15 @@ export function BottomTabBar() {
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => setTab(id)}
-            className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-control text-xs font-semibold transition-colors lg:min-h-18 ${
-              active ? 'text-text' : 'text-muted hover:text-text'
+            className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-control text-[0.6875rem] font-medium tracking-wide transition-colors lg:min-h-18 ${
+              active ? 'text-text' : 'text-subtle hover:text-text'
             }`}
           >
             <span
               className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
-                active ? 'bg-accent text-on-accent' : ''
+                active
+                  ? 'bg-accent/15 text-accent-text shadow-[inset_0_0_0_1px_rgb(255_138_61/0.3)]'
+                  : ''
               }`}
             >
               <Icon size={22} />
