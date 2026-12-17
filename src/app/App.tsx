@@ -3,19 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/uiStore';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { Disclaimer } from '../components/Disclaimer';
-import { AboutDialog } from '../components/AboutDialog';
-import { WelcomeScreen } from '../components/WelcomeScreen';
 import { PwaPrompts } from '../components/PwaPrompts';
 import { MapPage } from './MapPage';
 
 // Fly mode (routing, GPS, speech) is only needed on the Fly tab.
 const FlyPage = lazy(() => import('./fly/FlyPage'));
+// Shown rarely (first run, About): not in the main chunk.
+const AboutDialog = lazy(() =>
+  import('../components/AboutDialog').then((m) => ({ default: m.AboutDialog })),
+);
+const WelcomeScreen = lazy(() =>
+  import('../components/WelcomeScreen').then((m) => ({ default: m.WelcomeScreen })),
+);
 
 /** Browser UI colour per theme (matches --color-surface / --color-bg). */
 const THEME_COLOR = { dark: '#0c1a25', light: '#f3f0ea' } as const;
 
 export function App() {
   const tab = useUiStore((s) => s.tab);
+  const aboutOpen = useUiStore((s) => s.aboutOpen);
+  const welcomeOpen = useUiStore((s) => s.welcomeOpen);
   const theme = useUiStore((s) => s.theme);
   const { i18n } = useTranslation();
   // Fly mode is always dark (sunlight readability comes from contrast, not a light background).
@@ -55,8 +62,10 @@ export function App() {
         </main>
         <BottomTabBar />
       </div>
-      <AboutDialog />
-      <WelcomeScreen />
+      <Suspense fallback={null}>
+        {aboutOpen && <AboutDialog />}
+        {welcomeOpen && <WelcomeScreen />}
+      </Suspense>
       <PwaPrompts />
     </div>
   );

@@ -61,7 +61,7 @@
   --color-raised: #1a2f40;
   --color-raised-2: #233c4f;
   --color-border: #2a4356;
-  --color-border-strong: #44667a;
+  --color-border-strong: #4f7488;
   --color-text: #eef3f4;
   --color-muted: #b1c0c4;
   --color-subtle: #93a6ac;
@@ -94,7 +94,7 @@
   --color-hud-muted: #c4d0d4;
   --color-hud-ok: #3fd17f;
   --color-hud-warn: #ffc53d;
-  --color-hud-bad: #e0342a;
+  --color-hud-bad: #d32f24;
   --color-hud-demo: #7c4dcc;
 
   /* Radii */
@@ -153,8 +153,9 @@
   --color-text: #0c1a25;
   --color-muted: #34495a;
   --color-subtle: #4d6170;
-  --color-accent: #f28c28;
-  --color-accent-hover: #e07a14;
+  /* Deeper wing orange: 3:1 against the light surfaces, navy text on it stays 4.5:1+. */
+  --color-accent: #cf6d0b;
+  --color-accent-hover: #dd7d1c;
   --color-on-accent: #0c1a25;
   --color-accent-text: #9a4a05;
   --color-highlight: #7a5426;
@@ -184,7 +185,7 @@
   --color-raised: #1a2f40;
   --color-raised-2: #233c4f;
   --color-border: #2a4356;
-  --color-border-strong: #44667a;
+  --color-border-strong: #4f7488;
   --color-text: #eef3f4;
   --color-muted: #b1c0c4;
   --color-subtle: #93a6ac;

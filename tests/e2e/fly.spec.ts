@@ -188,7 +188,7 @@ test('fly mode with mocked GPS: altitude, vario, plan re-routing', async ({ page
   await expect(page.getByTestId('fly-mode')).toContainText('Following plan: Start');
   await expect(page.getByTestId('fly-target')).toContainText('Goal: Goal');
   await expect(page.getByTestId('fly-cue')).toContainText(
-    /^🔊 Goal [\d.]+ kilometres, bearing \d+\.$/,
+    /^Goal [\d.]+ kilometres, bearing \d+\.$/,
     {
       timeout: 20_000,
     },

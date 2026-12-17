@@ -41,11 +41,11 @@ describe('App shell', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the welcome screen on first run and remembers it', () => {
+  it('shows the welcome screen on first run and remembers it', async () => {
     localStorage.removeItem('thermalpath.welcomeSeen');
     useUiStore.setState({ welcomeOpen: true });
     render(<App />);
-    const welcome = screen.getByRole('dialog', { name: 'ThermalPath' });
+    const welcome = await screen.findByRole('dialog', { name: 'ThermalPath' });
     expect(welcome).toHaveTextContent('Thermal forecast map');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -64,11 +64,11 @@ describe('App shell', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it('opens the About dialog with data attributions', () => {
+  it('opens the About dialog with data attributions', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     fireEvent.click(screen.getByRole('button', { name: 'About' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Open-Meteo');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Open-Meteo');
     expect(screen.getByRole('dialog')).toHaveTextContent('OpenAIP');
     // Language switch.
     fireEvent.click(screen.getByRole('button', { name: 'Deutsch' }));

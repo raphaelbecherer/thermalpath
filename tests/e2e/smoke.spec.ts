@@ -5,7 +5,7 @@ test('app loads with welcome screen, map, disclaimer and tab bar', async ({ page
   // First run: the welcome screen, shown once.
   const welcome = page.getByRole('dialog', { name: 'ThermalPath' });
   await expect(welcome).toBeVisible();
-  await expect(welcome.getByRole('img').first()).toBeAttached();
+  await expect(welcome.locator('img[src*="brand/hero"]')).toBeVisible();
   await welcome.getByRole('button', { name: 'Start' }).click();
   await expect(welcome).toBeHidden();
 
