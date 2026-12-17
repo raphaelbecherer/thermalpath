@@ -104,14 +104,18 @@ for (const lang of LANGS) {
         await open(page, { welcome: true });
         await expect(page.getByTestId('welcome')).toBeVisible();
         await page.waitForTimeout(800);
-        await shot(page, n('01-welcome'), vp === 'phone' && lang === 'en' ? 'welcome' : undefined);
+        await shot(page, n('01-welcome'));
       });
 
       test('map, layers, info card, light theme, about', async ({ page }) => {
         await open(page);
         await page.getByRole('slider').fill('14');
         await settle(page, 2500);
-        await shot(page, n('02-map'), lang === 'en' ? `map-${vp}` : undefined);
+        await shot(
+          page,
+          n('02-map'),
+          lang === 'en' && vp === 'desktop' ? 'map-desktop' : undefined,
+        );
 
         await page.getByRole('toolbar').getByRole('button').first().click();
         await page.waitForTimeout(500);
@@ -146,7 +150,11 @@ for (const lang of LANGS) {
         await page.getByTestId('site-list').getByRole('button').first().click();
         await expect(page.getByTestId('site-detail')).toBeVisible();
         await page.waitForTimeout(600);
-        await shot(page, n('08-site-detail'), lang === 'en' ? `sites-${vp}` : undefined);
+        await shot(
+          page,
+          n('08-site-detail'),
+          lang === 'en' && vp === 'phone' ? 'sites-phone' : undefined,
+        );
       });
 
       test('plan', async ({ page }) => {
@@ -169,9 +177,38 @@ for (const lang of LANGS) {
           .last()
           .click();
         await expect(page.getByTestId('plan-routes')).toBeVisible({ timeout: 30_000 });
-        await settle(page, 1500);
-        await shot(page, n('10-plan-route'), lang === 'en' ? `plan-${vp}` : undefined);
+        // Frame the task next to the panel and show the route cards.
+        await page.evaluate(
+          (wide) => {
+            const m = (
+              globalThis as unknown as {
+                __thermalpathMap: {
+                  fitBounds: (b: [[number, number], [number, number]], o: object) => void;
+                };
+              }
+            ).__thermalpathMap;
+            m.fitBounds(
+              [
+                [13.78, 47.8],
+                [14.03, 47.93],
+              ],
+              {
+                padding: wide
+                  ? { top: 80, bottom: 80, left: 520, right: 120 }
+                  : { top: 40, bottom: 480, left: 40, right: 40 },
+                duration: 0,
+              },
+            );
+          },
+          vp !== 'phone' && vp !== 'small',
+        );
         await page.getByTestId('plan-routes').scrollIntoViewIfNeeded();
+        await settle(page, 1500);
+        await shot(
+          page,
+          n('10-plan-route'),
+          lang === 'en' && vp === 'desktop' ? 'plan-desktop' : undefined,
+        );
         await page.getByTestId('plan-waypoints').scrollIntoViewIfNeeded();
         await shot(page, n('11-plan-table'));
       });
@@ -188,7 +225,7 @@ for (const lang of LANGS) {
         await expect(page.getByTestId('learn-stats')).toBeVisible();
         await expect(page.getByTestId('learn-match')).toBeVisible({ timeout: 30_000 });
         await settle(page, 1500);
-        await shot(page, n('13-learn-flight'), lang === 'en' ? `learn-${vp}` : undefined);
+        await shot(page, n('13-learn-flight'));
       });
 
       test('fly', async ({ page }) => {
