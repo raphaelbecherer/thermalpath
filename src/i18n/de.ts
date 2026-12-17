@@ -4,7 +4,53 @@ export const de: Messages = {
   tabs: { map: 'Karte', plan: 'Planen', learn: 'Lernen', fly: 'Fliegen' },
   disclaimer:
     'ThermalPath liefert Schätzungen, keine Garantien. Verlasse dich immer auf dein eigenes Urteil, ein zugelassenes Instrument und offizielle Wetter- und Luftraum-Briefings.',
-  map: { terrain3d: '3D-Gelände', about: 'Info' },
+  nav: { main: 'Hauptnavigation' },
+  common: { loading: 'Lädt…' },
+  map: {
+    terrain3d: '3D-Gelände',
+    about: 'Info',
+    layers: 'Ebenen',
+    controls: 'Kartensteuerung',
+    themeLight: 'Sonnenlicht-Design',
+    themeDark: 'Dunkles Design',
+  },
+  layers: {
+    title: 'Kartenebenen',
+    close: 'Ebenen schließen',
+    forecast: 'Prognose',
+    overlays: 'Overlays',
+    desc: {
+      score: 'Wo Thermik wahrscheinlich ist, 0–100',
+      ceiling: 'Nutzbare Höhe über Meer',
+      cloud: 'Gesamtbewölkung',
+      wind: 'Stärke und Richtung, Pfeile zeigen windabwärts',
+      hotspots: 'Historische Thermik von thermal.kk7.ch',
+      personal: 'Thermik aus deinen hochgeladenen Flügen',
+      airspace: 'Lufträume von OpenAIP',
+    },
+    safety: 'Wetter- und Luftraumwarnungen werden immer angezeigt, egal welche Ebenen aktiv sind.',
+  },
+  welcome: {
+    label: 'Willkommen bei ThermalPath',
+    tagline: 'Finde die beste Thermik des Tages, vor und während des Flugs.',
+    points: {
+      forecast: {
+        title: 'Thermik-Prognosekarte',
+        text: 'Ein Thermikwert von 0–100 aus Wettermodellen, Gelände und Sonne, immer mit Konfidenz.',
+      },
+      plan: {
+        title: 'Streckenflüge planen',
+        text: 'Routen entlang der besten Thermik mit sicherer Gleitreserve, bereit für XCTrack.',
+      },
+      learn: {
+        title: 'Lernen und fliegen',
+        text: 'Vergleiche deine IGC-Flüge mit der Prognose und erhalte ruhige Hinweise in der Luft.',
+      },
+    },
+    safety:
+      'Schätzungen, keine Garantien. Flieg immer nach eigenem Urteil und offiziellen Briefings.',
+    start: 'Los geht’s',
+  },
   forecast: {
     panel: 'Prognose',
     date: 'Tag',
@@ -20,6 +66,7 @@ export const de: Messages = {
       personal: 'Meine Hotspots',
       airspace: 'Luftraum',
     },
+    legendToggle: 'Legende',
     windLevel: 'Windhöhe',
     level: { '10m': 'Boden', '850hPa': '850 hPa', '700hPa': '700 hPa' },
     levelHint: {
@@ -277,6 +324,10 @@ export const de: Messages = {
     savedFor: '{{date}} {{hour}}:00',
   },
   learn: {
+    empty: {
+      title: 'Lerne aus deinen Flügen',
+      text: 'Lade eine IGC-Datei aus deinem Vario oder Flugbuch hoch. ThermalPath findet deine Thermikbärte und vergleicht sie mit der Prognose des Tages.',
+    },
     title: 'Aus einem Flug lernen',
     collapse: 'Lern-Bereich ausblenden',
     expand: 'Lern-Bereich einblenden',
@@ -514,6 +565,12 @@ export const de: Messages = {
     intro: 'Ein Werkzeug für Thermikprognose und Routenplanung für Gleitschirmpiloten.',
     sources: 'Datenquellen und Lizenzen',
     close: 'Schließen',
+    settings: 'Einstellungen',
+    language: 'Sprache',
+    theme: 'Design',
+    showWelcome: 'Willkommensbildschirm zeigen',
+    imagery: 'Illustrationen für ThermalPath mit Higgsfield erstellt.',
+    source: 'Quellcode auf GitHub',
   },
   offline: {
     title: 'Offline',

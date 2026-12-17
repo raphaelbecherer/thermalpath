@@ -8,9 +8,14 @@ vi.mock('../../src/map/MapView', () => {
 });
 
 import { App } from '../../src/app/App';
+import { useUiStore } from '../../src/store/uiStore';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
+});
+
+beforeEach(() => {
+  useUiStore.setState({ welcomeOpen: false, aboutOpen: false, tab: 'map', theme: 'dark' });
 });
 
 describe('App shell', () => {
@@ -36,11 +41,40 @@ describe('App shell', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the welcome screen on first run and remembers it', () => {
+    localStorage.removeItem('thermalpath.welcomeSeen');
+    useUiStore.setState({ welcomeOpen: true });
+    render(<App />);
+    const welcome = screen.getByRole('dialog', { name: 'ThermalPath' });
+    expect(welcome).toHaveTextContent('Thermal forecast map');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(localStorage.getItem('thermalpath.welcomeSeen')).toBe('1');
+  });
+
+  it('switches to the sunlight theme, but keeps Fly dark', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sunlight theme' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Fly' }));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Sunlight theme' }));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
   it('opens the About dialog with data attributions', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     fireEvent.click(screen.getByRole('button', { name: 'About' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Open-Meteo');
     expect(screen.getByRole('dialog')).toHaveTextContent('OpenAIP');
+    // Language switch.
+    fireEvent.click(screen.getByRole('button', { name: 'Deutsch' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Datenquellen');
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

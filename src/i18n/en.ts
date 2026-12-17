@@ -2,7 +2,52 @@ export const en = {
   tabs: { map: 'Map', plan: 'Plan', learn: 'Learn', fly: 'Fly' },
   disclaimer:
     'ThermalPath gives estimates, not guarantees. Always use your own judgement, an approved instrument and official weather/airspace briefings.',
-  map: { terrain3d: '3D terrain', about: 'About' },
+  nav: { main: 'Main' },
+  common: { loading: 'Loading…' },
+  map: {
+    terrain3d: '3D terrain',
+    about: 'About',
+    layers: 'Layers',
+    controls: 'Map controls',
+    themeLight: 'Sunlight theme',
+    themeDark: 'Dark theme',
+  },
+  layers: {
+    title: 'Map layers',
+    close: 'Close layers',
+    forecast: 'Forecast',
+    overlays: 'Overlays',
+    desc: {
+      score: 'Where thermals are likely, 0–100',
+      ceiling: 'Usable height above sea level',
+      cloud: 'Total cloud cover',
+      wind: 'Speed and direction, arrows point downwind',
+      hotspots: 'Historical thermals from thermal.kk7.ch',
+      personal: 'Thermals from your uploaded flights',
+      airspace: 'Airspace from OpenAIP',
+    },
+    safety: 'Weather-risk and airspace warnings are always shown, whichever layers are on.',
+  },
+  welcome: {
+    label: 'Welcome to ThermalPath',
+    tagline: 'Find the day’s best thermals, before and during your flight.',
+    points: {
+      forecast: {
+        title: 'Thermal forecast map',
+        text: 'A 0–100 thermal score from weather models, terrain and sun, always with a confidence.',
+      },
+      plan: {
+        title: 'Plan cross-country routes',
+        text: 'Routes along the best thermals with a safe glide margin, ready for XCTrack.',
+      },
+      learn: {
+        title: 'Learn and fly',
+        text: 'Compare your IGC flights with the forecast and get calm guidance in the air.',
+      },
+    },
+    safety: 'Estimates, not guarantees. Always fly on your own judgement and official briefings.',
+    start: 'Start',
+  },
   forecast: {
     panel: 'Forecast',
     date: 'Day',
@@ -18,6 +63,7 @@ export const en = {
       personal: 'My hotspots',
       airspace: 'Airspace',
     },
+    legendToggle: 'Legend',
     windLevel: 'Wind level',
     level: { '10m': 'Surface', '850hPa': '850 hPa', '700hPa': '700 hPa' },
     levelHint: {
@@ -272,6 +318,10 @@ export const en = {
     savedFor: '{{date}} {{hour}}:00',
   },
   learn: {
+    empty: {
+      title: 'Learn from your flights',
+      text: 'Upload an IGC file from your vario or flight log. ThermalPath finds your thermals and compares them with the forecast for that day.',
+    },
     title: 'Learn from a flight',
     collapse: 'Hide learn panel',
     expand: 'Show learn panel',
@@ -503,6 +553,12 @@ export const en = {
     intro: 'A thermal forecast and route planning tool for paraglider pilots.',
     sources: 'Data sources and attribution',
     close: 'Close',
+    settings: 'Settings',
+    language: 'Language',
+    theme: 'Theme',
+    showWelcome: 'Show welcome screen',
+    imagery: 'Illustrations generated for ThermalPath with Higgsfield.',
+    source: 'Source code on GitHub',
   },
   offline: {
     title: 'Offline',

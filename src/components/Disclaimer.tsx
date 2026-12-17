@@ -1,11 +1,16 @@
 import { useTranslation } from 'react-i18next';
+import { IconShield } from './ui/icons';
 
 /** Persistent safety disclaimer (SPEC §9). Intentionally not dismissible. */
 export function Disclaimer() {
   const { t } = useTranslation();
   return (
-    <p role="note" className="bg-amber-400 px-3 py-1 text-center text-xs text-slate-950">
-      {t('disclaimer')}
+    <p
+      role="note"
+      className="relative z-40 flex items-center justify-center gap-2 border-b border-caution/30 bg-caution-bg px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 text-xs leading-snug text-text"
+    >
+      <IconShield size={16} className="shrink-0 text-caution" />
+      <span className="max-w-4xl">{t('disclaimer')}</span>
     </p>
   );
 }
