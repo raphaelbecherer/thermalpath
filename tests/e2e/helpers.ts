@@ -114,15 +114,25 @@ export async function mockNetwork(
     }),
   );
   if (opts.realBaseMap) return;
-  await page.route('https://tiles.openfreemap.org/styles/**', (route) =>
-    route.fulfill({
-      json: {
-        version: 8,
-        sources: {},
-        layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dde' } }],
-      },
-    }),
-  );
+  // The basemap style is built in code (src/map/basemapStyle.ts); serve its TileJSON, tiles and
+  // glyphs empty so tests do not depend on the real tile server.
+  await page.route('https://tiles.openfreemap.org/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/planet')
+      return route.fulfill({
+        json: {
+          tilejson: '3.0.0',
+          tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'],
+          minzoom: 0,
+          maxzoom: 14,
+        },
+      });
+    return route.fulfill({
+      status: 200,
+      body: Buffer.alloc(0),
+      contentType: 'application/x-protobuf',
+    });
+  });
 }
 
 export type MapHandle = {

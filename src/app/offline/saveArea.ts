@@ -4,6 +4,7 @@
  * caches, within a bounded tile count. The service worker serves them cache-first when offline.
  */
 import { config } from '../../config';
+import { buildBasemapStyle } from '../../map/basemapStyle';
 import {
   bboxAround,
   glyphUrls,
@@ -116,7 +117,7 @@ export async function saveAreaOffline(
   // Ask the browser not to evict our caches under storage pressure (best effort).
   void navigator.storage?.persist?.().catch(() => false);
 
-  const style = await getJson<StyleJson>(config.map.styleUrl);
+  const style = buildBasemapStyle() as unknown as StyleJson;
   const vectors = await vectorSources(style);
   const bbox = bboxAround(lat, lon, sa.radiusKm);
 
@@ -141,7 +142,6 @@ export async function saveAreaOffline(
 
   const c = P.caches;
   const jobs: Array<{ url: string; cache: string }> = [];
-  jobs.push({ url: config.map.styleUrl, cache: c.mapStyle.name });
   for (const s of Object.values(style.sources ?? {}))
     if (s.type === 'vector' && s.url) jobs.push({ url: s.url, cache: c.mapStyle.name });
   for (const url of spriteUrls(style.sprite)) jobs.push({ url, cache: c.sprites.name });

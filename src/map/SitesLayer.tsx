@@ -5,6 +5,7 @@ import { useSitesStore } from '../store/sitesStore';
 import { useSiteDays } from '../components/sites/useSiteHours';
 import { useUiStore } from '../store/uiStore';
 import { usePlanStore } from '../store/planStore';
+import { overlayLabelPaint, MAP_FONT } from './basemapStyle';
 
 const SOURCE = 'sites';
 /** Invisible, larger circle: the touch target (gloves). */
@@ -29,8 +30,8 @@ export function SitesLayer({ map }: { map: MlMap }) {
       features: sites.map((s) => {
         const best = days[s.id]?.rating.best;
         const [r, g, b] = best
-          ? scoreColor(SCORE_STOPS, Math.max(best.score, 25), [0, 0, 0, 0] as Rgba)
-          : [148, 163, 184];
+          ? scoreColor(SCORE_STOPS, Math.max(best.score, 52), [0, 0, 0, 0] as Rgba)
+          : [91, 114, 134];
         return {
           type: 'Feature' as const,
           geometry: { type: 'Point' as const, coordinates: [s.lon, s.lat] },
@@ -62,7 +63,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
         paint: {
           'circle-radius': ['case', ['get', 'selected'], 11, 8],
           'circle-color': ['get', 'color'],
-          'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0c1a25'],
+          'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', 'rgba(7,13,19,0.85)'],
           'circle-stroke-width': ['case', ['get', 'selected'], 3, 2],
         },
       });
@@ -74,16 +75,13 @@ export function SitesLayer({ map }: { map: MlMap }) {
           source: SOURCE,
           layout: {
             'text-field': ['get', 'name'],
+            'text-font': MAP_FONT,
             'text-size': 12,
             'text-offset': [0, 1.3],
             'text-anchor': 'top',
             'text-optional': true,
           },
-          paint: {
-            'text-color': '#0c1a25',
-            'text-halo-color': '#ffffff',
-            'text-halo-width': 1.5,
-          },
+          paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
         });
       }
     } else {

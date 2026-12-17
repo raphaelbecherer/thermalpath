@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // Ship the (self-contained) worker as a hashed asset and point MapLibre at it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
+import { applyBasemapTheme, BASEMAP_HILLSHADE_SOURCE, buildBasemapStyle } from './basemapStyle';
 import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
 import { SitesLayer } from './SitesLayer';
@@ -14,7 +15,8 @@ import { PlanLayer } from './PlanLayer';
 import { LearnLayer } from './LearnLayer';
 import { HotspotLayers } from './HotspotLayers';
 
-const DEM_SOURCE = 'terrain-dem';
+// 3D terrain shares the basemap's hillshade DEM source, so terrain tiles are fetched once.
+const DEM_SOURCE = BASEMAP_HILLSHADE_SOURCE;
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -23,12 +25,13 @@ export function MapView() {
   const mapRef = useRef<MlMap | null>(null);
   const [loadedMap, setLoadedMap] = useState<MlMap | null>(null);
   const terrain3d = useUiStore((s) => s.terrain3d);
+  const theme = useUiStore((s) => s.theme);
 
   useEffect(() => {
     if (!containerRef.current) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: config.map.styleUrl,
+      style: buildBasemapStyle(useUiStore.getState().theme),
       center: config.map.initialCenter,
       zoom: config.map.initialZoom,
       maxPitch: config.map.maxPitch,
@@ -41,14 +44,6 @@ export function MapView() {
       'top-right',
     );
     map.on('load', () => {
-      map.addSource(DEM_SOURCE, {
-        type: 'raster-dem',
-        tiles: [config.terrain.terrariumTilesUrl],
-        encoding: 'terrarium',
-        tileSize: 256,
-        maxzoom: config.terrain.maxZoom,
-        attribution: 'Terrain: Mapzen / AWS Terrain Tiles',
-      });
       applyTerrain(map, useUiStore.getState().terrain3d);
       setLoadedMap(map);
     });
@@ -66,6 +61,10 @@ export function MapView() {
     const map = mapRef.current;
     if (map?.isStyleLoaded() && map.getSource(DEM_SOURCE)) applyTerrain(map, terrain3d);
   }, [terrain3d]);
+
+  useEffect(() => {
+    if (loadedMap) applyBasemapTheme(loadedMap, theme);
+  }, [loadedMap, theme]);
 
   return (
     <>

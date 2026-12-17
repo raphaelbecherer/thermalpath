@@ -1,3 +1,4 @@
+import { MAP_FONT } from './basemapStyle';
 import { useEffect, useRef } from 'react';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import { config } from '../config';
@@ -95,6 +96,7 @@ export function ExtraLayers({ map }: { map: MlMap }) {
         layout: {
           'symbol-placement': 'line',
           'text-field': ['get', 'label'],
+          'text-font': MAP_FONT,
           'text-size': 11,
         },
         paint: {

@@ -3,6 +3,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { usePlanStore } from '../store/planStore';
 import { useUiStore } from '../store/uiStore';
+import { overlayLabelPaint, MAP_FONT } from './basemapStyle';
 import { clockTime } from '../app/plan/runPlanner';
 
 const TASK = 'plan-task';
@@ -123,7 +124,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       source: ROUTES,
       filter: ['get', 'selected'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#0c1a25', 'line-width': 8 },
+      paint: { 'line-color': 'rgba(94,224,255,0.18)', 'line-width': 10, 'line-blur': 4 },
     });
     map.addLayer({
       id: LAYERS.best,
@@ -131,7 +132,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       source: ROUTES,
       filter: ['get', 'selected'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#22d3ee', 'line-width': 4.5 },
+      paint: { 'line-color': '#5ee0ff', 'line-width': 3.5 },
     });
     map.addLayer({
       id: LAYERS.wpts,
@@ -139,7 +140,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
       source: WPTS,
       paint: {
         'circle-radius': 7,
-        'circle-color': '#22d3ee',
+        'circle-color': '#5ee0ff',
         'circle-opacity': ['interpolate', ['linear'], ['get', 'confidence'], 0.3, 0.45, 0.8, 1],
         'circle-stroke-color': '#0c1a25',
         'circle-stroke-width': 2,
@@ -163,7 +164,12 @@ export function PlanLayer({ map }: { map: MlMap }) {
         type: 'symbol',
         source: TASK,
         filter: ['==', ['geometry-type'], 'Point'],
-        layout: { 'text-field': ['get', 'label'], 'text-size': 13, 'text-allow-overlap': true },
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-font': MAP_FONT,
+          'text-size': 13,
+          'text-allow-overlap': true,
+        },
         paint: { 'text-color': '#0c1a25' },
       });
       map.addLayer({
@@ -172,12 +178,13 @@ export function PlanLayer({ map }: { map: MlMap }) {
         source: WPTS,
         layout: {
           'text-field': ['get', 'label'],
+          'text-font': MAP_FONT,
           'text-size': 12,
           'text-offset': [0, 1.2],
           'text-anchor': 'top',
           'text-optional': true,
         },
-        paint: { 'text-color': '#0c1a25', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+        paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
       });
     }
   }, [map]);

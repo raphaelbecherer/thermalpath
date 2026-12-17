@@ -14,6 +14,12 @@ export default defineConfig({
       ? { executablePath: process.env.PW_CHROMIUM_PATH }
       : {},
   },
+  projects: [
+    { name: 'e2e', testIgnore: /perf\.spec\.ts/ },
+    // The load-time budget is measured alone, after the rest, so other browsers do not share
+    // the CPU with it.
+    { name: 'perf', testMatch: /perf\.spec\.ts/, dependencies: ['e2e'] },
+  ],
   webServer: {
     command: `npm run build && npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}/thermalpath/`,

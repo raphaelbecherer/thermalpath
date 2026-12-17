@@ -6,8 +6,10 @@
 
 export const config = {
   map: {
-    /** OpenFreeMap vector style (free, no key, OSM-based). */
-    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+    /** OpenFreeMap OpenMapTiles vector tiles (TileJSON), styled by src/map/basemapStyle.ts. */
+    vectorTilesUrl: 'https://tiles.openfreemap.org/planet',
+    /** OpenFreeMap origin for glyphs (fonts). */
+    openFreeMapOrigin: 'https://tiles.openfreemap.org',
     /** Upper Austria / Salzkammergut. [lng, lat] */
     initialCenter: [13.6, 47.8] as [number, number],
     initialZoom: 8,
@@ -50,7 +52,7 @@ export const config = {
     lastHour: 19,
     /** Map overlay rendering. */
     rasterSize: 256,
-    maxWindArrows: 220,
+    maxWindArrows: 140,
     /** Minimum zoom for loading forecasts (wider views exceed the rate-limit budget). */
     minZoom: 6.5,
     /**

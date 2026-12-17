@@ -4,6 +4,7 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { climbSegments } from '../lib/igc';
 import { useLearnStore } from '../store/learnStore';
 import { useUiStore } from '../store/uiStore';
+import { overlayLabelPaint, MAP_FONT } from './basemapStyle';
 import { CLIMB_COLORS, LEARN_LAYERS, LEARN_SOURCES as SRC } from './learnStyle';
 
 const fc = (features: Feature<Geometry>[]): FeatureCollection<Geometry> => ({
@@ -55,15 +56,15 @@ function ensureLayers(map: MlMap) {
     source: SRC.thermals,
     paint: {
       'circle-radius': ['case', ['get', 'selected'], 13, 9],
-      'circle-color': ['case', ['get', 'weak'], '#a3a3a3', '#f28c28'],
-      'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', '#0c1a25'],
+      'circle-color': ['case', ['get', 'weak'], '#6f8290', '#ff8a3d'],
+      'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', 'rgba(7,13,19,0.85)'],
       'circle-stroke-width': ['case', ['get', 'selected'], 3, 1.5],
     },
   });
   if (map.getStyle().glyphs) {
     for (const [id, src, color] of [
-      [LEARN_LAYERS.thermalLabels, SRC.thermals, '#7c2d12'],
-      [LEARN_LAYERS.missedLabels, SRC.missed, '#155e75'],
+      [LEARN_LAYERS.thermalLabels, SRC.thermals, 'thermal'],
+      [LEARN_LAYERS.missedLabels, SRC.missed, 'missed'],
     ] as const)
       map.addLayer({
         id,
@@ -71,11 +72,12 @@ function ensureLayers(map: MlMap) {
         source: src,
         layout: {
           'text-field': ['get', 'label'],
+          'text-font': MAP_FONT,
           'text-size': 12,
           'text-offset': [0, 1.4],
           'text-allow-overlap': false,
         },
-        paint: { 'text-color': color, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+        paint: overlayLabelPaint(useUiStore.getState().theme, color),
       });
   }
 }
