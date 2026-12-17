@@ -21,7 +21,13 @@ export default defineConfig({
       manifest: pwaManifest(base),
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,json,webmanifest}'],
+        // The app shell only: code, styles, icons, sites and the Latin font subset. Brand
+        // illustrations and other font subsets are cached at runtime on first use (workbox.ts).
+        globPatterns: [
+          '**/*.{js,mjs,css,html,svg,png,ico,json,webmanifest}',
+          'assets/inter-latin-wght-normal-*.woff2',
+        ],
+        globIgnores: ['brand/**'],
         // MapLibre's chunk is ~1.1 MB; keep some head room.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: `${base}index.html`,

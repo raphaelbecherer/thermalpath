@@ -28,6 +28,11 @@ export const patterns = {
   sprites: new RegExp(`^${escapeRegExp(p.openFreeMapOrigin)}/sprites/`),
   terrain: new RegExp(`^${escapeRegExp(p.terrariumPrefix)}`),
   kk7: new RegExp(`^${escapeRegExp(p.kk7Prefix)}`),
+  /**
+   * Same origin (any host and base): brand illustrations and font files that are not in the
+   * precache. The shell precaches only the Latin font subset (vite.config.ts).
+   */
+  media: /^https?:\/\/[^?#]+\/(?:brand\/[^/?#]+\.(?:webp|jpg|png)|assets\/[^/?#]+\.woff2)$/,
 };
 
 type CacheName = keyof typeof p.caches;
@@ -60,6 +65,7 @@ function expiring(
  *   copy after 4 s or offline.
  * - Vector tiles, glyphs, terrain, KK7: cache first (immutable or slow-changing).
  * - Sprites: stale-while-revalidate.
+ * - Brand illustrations and extra font subsets (same origin): cache first, not precached.
  * - Open-Meteo and OpenAIP are deliberately not listed: they go straight to the network.
  */
 export function runtimeCaching(): RuntimeCaching[] {
@@ -70,6 +76,7 @@ export function runtimeCaching(): RuntimeCaching[] {
     expiring('sprites', 'StaleWhileRevalidate'),
     expiring('terrain', 'CacheFirst'),
     expiring('kk7', 'CacheFirst'),
+    expiring('media', 'CacheFirst'),
   ];
 }
 

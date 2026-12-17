@@ -40,6 +40,11 @@ describe('runtime caching rules', () => {
     expect(which(sprite)).toEqual(['sprites']);
     expect(which(terrain)).toEqual(['terrain']);
     expect(which(kk7)).toEqual(['kk7']);
+    const site = 'https://raphaelbecherer.github.io/thermalpath';
+    expect(which(`${site}/brand/hero-800.webp`)).toEqual(['media']);
+    expect(which(`${site}/assets/inter-latin-ext-wght-normal-abc123.woff2`)).toEqual(['media']);
+    expect(which(`${site}/assets/index-abc123.js`)).toEqual([]);
+    expect(which(`${site}/data/sites.json`)).toEqual([]);
   });
 
   it('never caches Open-Meteo or OpenAIP (API key in the URL)', () => {
@@ -48,7 +53,7 @@ describe('runtime caching rules', () => {
     for (const r of runtimeCaching()) {
       const re = r.urlPattern as RegExp;
       expect(re.test(openAip)).toBe(false);
-      expect(re.source.startsWith('^https:')).toBe(true);
+      expect(re.source).toMatch(/^\^https\??:/);
     }
   });
 

@@ -4,7 +4,7 @@ import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/conf
  * PWA icons generated from public/favicon.svg (`npm run icons`). The PNGs are committed so the
  * build does not depend on sharp. Maskable and Apple icons get the app's dark background.
  */
-const background = '#0f172a';
+const background = '#0c1a25';
 
 export default defineConfig({
   headLinkOptions: { preset: '2023' },

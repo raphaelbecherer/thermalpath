@@ -171,8 +171,8 @@ export const config = {
     name: 'ThermalPath',
     shortName: 'ThermalPath',
     description: 'Thermal forecast and route planning for paraglider pilots',
-    themeColor: '#0f172a',
-    backgroundColor: '#0f172a',
+    themeColor: '#0c1a25',
+    backgroundColor: '#0c1a25',
     /** Runtime caches: name, entry limit and max age (days). Shared with "Save area offline". */
     caches: {
       mapStyle: { name: 'tp-map-style', maxEntries: 30, maxAgeDays: 30 },
@@ -181,6 +181,8 @@ export const config = {
       sprites: { name: 'tp-map-sprites', maxEntries: 20, maxAgeDays: 30 },
       terrain: { name: 'tp-terrain', maxEntries: 3000, maxAgeDays: 60 },
       kk7: { name: 'tp-kk7', maxEntries: 1000, maxAgeDays: 60 },
+      /** Same-origin illustrations (public/brand) and extra font subsets, fetched on first use. */
+      media: { name: 'tp-media', maxEntries: 30, maxAgeDays: 365 },
     },
     /** URL prefixes the runtime cache routes match on. */
     openFreeMapOrigin: 'https://tiles.openfreemap.org',
