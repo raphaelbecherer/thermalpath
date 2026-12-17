@@ -13,12 +13,21 @@ import { OfflineBanner } from '../OfflineBanner';
 import { Arrow } from './Arrow';
 import { Radar } from './Radar';
 import { PlanSelect, Toggle } from './controls';
+import {
+  IconAirspace,
+  IconBattery,
+  IconExpand,
+  IconStop,
+  IconVolume,
+  IconVolumeOff,
+  IconWarning,
+} from '../ui/icons';
 
 const MARGIN_STYLE: Record<MarginClass, string> = {
-  green: 'bg-green-500 text-black',
-  amber: 'bg-amber-400 text-black',
-  red: 'bg-red-600 text-white',
-  unknown: 'bg-slate-700 text-white',
+  green: 'bg-hud-ok text-black',
+  amber: 'bg-hud-warn text-black',
+  red: 'bg-hud-bad text-white',
+  unknown: 'bg-hud-panel text-hud-text shadow-[inset_0_0_0_2px_var(--color-hud-line)]',
 };
 
 const signed = (x: number, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
@@ -41,13 +50,16 @@ function Big({
   note?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-slate-900 p-2 text-center" data-testid={testId}>
-      <div className="text-sm font-semibold text-slate-300 uppercase">{label}</div>
-      <div className="text-5xl leading-tight font-extrabold tabular-nums">
+    <div
+      className="rounded-card bg-hud-panel px-2 py-2.5 text-center shadow-[inset_0_0_0_1px_var(--color-hud-line)]"
+      data-testid={testId}
+    >
+      <div className="text-sm font-bold tracking-wide text-hud-muted uppercase">{label}</div>
+      <div className="text-5xl leading-tight font-extrabold tracking-tight tabular-nums">
         {value}
-        {unit && <span className="ml-1 text-2xl font-bold">{unit}</span>}
+        {unit && <span className="ml-1 text-2xl font-bold text-hud-muted">{unit}</span>}
       </div>
-      {note && <div className="text-sm font-semibold text-amber-300">{note}</div>}
+      {note && <div className="text-base font-bold text-hud-warn tabular-nums">{note}</div>}
     </div>
   );
 }
@@ -89,19 +101,19 @@ export function FlyHud() {
 
   return (
     <div
-      className="flex h-full flex-col overflow-y-auto bg-black text-white"
+      className="scroll-area flex h-full flex-col overflow-y-auto bg-hud-bg text-hud-text"
       data-testid="fly-hud"
       data-battery={s.batterySaver ? 'on' : 'off'}
     >
       {s.source === 'demo' && (
         <div
-          className="flex items-center justify-between gap-2 bg-fuchsia-700 px-3 py-2 text-lg font-extrabold"
+          className="flex items-center justify-between gap-2 bg-hud-demo px-3 py-2 text-lg font-extrabold text-white"
           data-testid="fly-demo-banner"
         >
           <span>{t('fly.demoBanner')}</span>
           <button
             type="button"
-            className="min-h-12 rounded-xl border-2 border-white px-3"
+            className="min-h-12 rounded-control border-2 border-white px-3 tabular-nums"
             onClick={() => s.setDemoSpeed(s.demoSpeed === 1 ? 4 : s.demoSpeed === 4 ? 16 : 1)}
           >
             {t('fly.speed', { x: s.demoSpeed })}
@@ -109,32 +121,34 @@ export function FlyHud() {
         </div>
       )}
 
-      <div className="space-y-2 px-2 pt-2">
+      <div className="space-y-2 px-2 pt-2 empty:hidden">
         {s.gpsError && (
-          <p role="alert" className="rounded-xl bg-red-700 p-2 text-lg font-bold">
+          <p role="alert" className="rounded-card bg-hud-bad p-3 text-lg font-bold text-white">
             {t(`fly.gps.${s.gpsError}`)}
           </p>
         )}
         {v.gpsLostS !== null && (
-          <p role="alert" className="rounded-xl bg-red-700 p-2 text-lg font-bold">
+          <p role="alert" className="rounded-card bg-hud-bad p-3 text-lg font-bold text-white">
             {t('fly.gps.lost', { s: v.gpsLostS })}
           </p>
         )}
         {v.airspaceInside.length > 0 && (
           <p
             role="alert"
-            className="rounded-xl bg-red-700 p-2 text-lg font-bold"
+            className="flex items-center gap-2 rounded-card bg-hud-bad p-3 text-lg font-bold text-white"
             data-testid="fly-airspace-inside"
           >
-            ⚠ {t('fly.airspace.inside', { names: v.airspaceInside.join(', ') })}
+            <IconWarning size={26} />
+            {t('fly.airspace.inside', { names: v.airspaceInside.join(', ') })}
           </p>
         )}
         {v.airspaceGap && (
           <p
-            className="rounded-xl border-2 border-amber-400 p-2 font-bold text-amber-300"
+            className="flex items-center gap-2 rounded-card border-2 border-hud-warn p-3 font-bold text-hud-warn"
             data-testid="fly-airspace-gap"
           >
-            ⚠ {t(`fly.airspace.${v.airspaceGap}`)}
+            <IconAirspace size={24} />
+            {t(`fly.airspace.${v.airspaceGap}`)}
           </p>
         )}
         <WeatherWarnings />
@@ -142,18 +156,18 @@ export function FlyHud() {
       </div>
 
       <section className="flex flex-col items-center px-2" data-testid="fly-target">
-        <div className="mt-1 text-2xl font-extrabold">
+        <div className="mt-2 text-center text-2xl font-extrabold tracking-tight">
           {v.target ? t(`fly.next.${v.target.kind}`) : '—'}
           {v.target?.name ? `: ${v.target.name}` : ''}
         </div>
         {v.target?.liveBoosted && (
-          <div className="rounded-full bg-green-600 px-3 text-sm font-bold text-black">
+          <div className="mt-1 rounded-full bg-hud-ok px-3 py-0.5 text-sm font-bold text-black">
             {t('fly.liveBoosted')}
           </div>
         )}
         {noTarget ? (
           <p
-            className="my-6 rounded-2xl bg-slate-800 p-4 text-center text-2xl font-bold"
+            className="my-6 rounded-card bg-hud-panel p-5 text-center text-2xl font-bold shadow-[inset_0_0_0_1px_var(--color-hud-line)]"
             data-testid="fly-no-target"
           >
             {noTarget}
@@ -181,12 +195,14 @@ export function FlyHud() {
           testId="fly-climb"
         />
         <div
-          className={`col-span-2 rounded-2xl p-2 text-center ${MARGIN_STYLE[v.margin]}`}
+          className={`col-span-2 rounded-card px-2 py-2.5 text-center ${MARGIN_STYLE[v.margin]}`}
           data-testid="fly-margin"
           data-margin={v.margin}
         >
-          <div className="text-sm font-semibold uppercase">{t('fly.glide')}</div>
-          <div className="text-3xl font-extrabold">{t(`fly.margin.${v.margin}`)}</div>
+          <div className="text-sm font-bold tracking-wide uppercase">{t('fly.glide')}</div>
+          <div className="text-4xl font-extrabold tracking-tight">
+            {t(`fly.margin.${v.margin}`)}
+          </div>
           {v.glide &&
             (v.glide.reachable ? (
               <div className="text-lg font-bold">
@@ -226,7 +242,7 @@ export function FlyHud() {
         </div>
       )}
 
-      <div className="space-y-1 px-3 py-2 text-base text-slate-300" data-testid="fly-info">
+      <div className="space-y-1 px-3 py-2 text-base text-hud-muted" data-testid="fly-info">
         <p data-testid="fly-mode">{modeText}</p>
         <p>{t(`fly.heading.${v.headingSource}`)}</p>
         {s.decidedAt !== null && (
@@ -255,8 +271,9 @@ export function FlyHud() {
         </p>
         {!speech && <p>{t('fly.speechUnsupported')}</p>}
         {s.lastCue && (
-          <p className="font-semibold text-white" data-testid="fly-cue">
-            🔊 {s.lastCue}
+          <p className="flex items-center gap-2 font-semibold text-hud-text" data-testid="fly-cue">
+            <IconVolume size={20} />
+            {s.lastCue}
           </p>
         )}
       </div>
@@ -267,30 +284,34 @@ export function FlyHud() {
           onChange={(on) => s.setMuted(!on)}
           label={s.muted ? t('fly.soundOff') : t('fly.soundOn')}
           testId="fly-sound"
+          icon={s.muted ? <IconVolumeOff size={22} /> : <IconVolume size={22} />}
         />
         <Toggle
           on={s.batterySaver}
           onChange={s.setBatterySaver}
           label={t('fly.battery')}
           testId="fly-battery"
+          icon={<IconBattery size={22} />}
         />
         {canFullscreen && (
           <button
             type="button"
-            className="min-h-16 rounded-2xl border-2 border-slate-500 text-lg font-bold"
+            className="flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-hud-line bg-hud-panel text-lg font-bold"
             onClick={() => {
               if (document.fullscreenElement) void document.exitFullscreen();
               else void document.documentElement.requestFullscreen().catch(() => undefined);
             }}
           >
+            <IconExpand size={22} />
             {t('fly.fullscreen')}
           </button>
         )}
         <button
           type="button"
-          className="min-h-16 rounded-2xl border-2 border-red-500 text-lg font-bold"
+          className="flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-hud-bad bg-hud-panel text-lg font-bold"
           onClick={s.stop}
         >
+          <IconStop size={22} className="text-hud-bad" />
           {t('fly.stop')}
         </button>
         <div className="col-span-2">

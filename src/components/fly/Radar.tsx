@@ -38,9 +38,9 @@ export function Radar({
       data-testid="fly-radar"
       className="h-full w-full"
     >
-      <circle r="47" fill="#020617" stroke="#334155" />
-      <circle r="23.5" fill="none" stroke="#1e293b" />
-      <text x="0" y="-40" fill="#94a3b8" fontSize="8" textAnchor="middle">
+      <circle r="47" fill="#0d1720" stroke="#4b6a7d" />
+      <circle r="23.5" fill="none" stroke="#284152" />
+      <text x="0" y="-40" fill="#c4d0d4" fontSize="8" textAnchor="middle">
         N
       </text>
       {thermals.map((th, i) => {
@@ -71,8 +71,8 @@ export function Radar({
       })}
       {tg && (
         <g>
-          <line x1="0" y1="0" x2={tg.x} y2={tg.y} stroke="#fb923c" strokeDasharray="3 2" />
-          <circle cx={tg.x} cy={tg.y} r="4" fill="#fb923c" />
+          <line x1="0" y1="0" x2={tg.x} y2={tg.y} stroke="#f28c28" strokeDasharray="3 2" />
+          <circle cx={tg.x} cy={tg.y} r="4" fill="#f28c28" />
         </g>
       )}
       <path d="M0,-5 L4,4 L0,2 L-4,4 Z" fill="#fff" />

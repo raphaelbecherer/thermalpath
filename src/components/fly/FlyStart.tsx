@@ -4,6 +4,7 @@ import { usePlanStore } from '../../store/planStore';
 import { isComplete } from '../../lib/plans';
 import { requestCompassPermission } from '../../app/fly/hooks';
 import { PlanSelect, Toggle } from './controls';
+import { IconBattery, IconGlider, IconGps, IconPlay, IconVolume } from '../ui/icons';
 
 /** Choose the position source (GPS or the demo replay), the plan and battery saver. */
 export function FlyStart() {
@@ -17,37 +18,52 @@ export function FlyStart() {
   const hasPlan = usePlanStore((s) => isComplete(s) || s.saved.some(isComplete));
 
   return (
-    <div className="flex h-full flex-col items-center overflow-y-auto bg-black p-4 text-white">
+    <div className="scroll-area flex h-full flex-col items-center overflow-y-auto bg-hud-bg p-4 text-hud-text md:justify-center md:p-8">
       <div className="w-full max-w-xl space-y-4" data-testid="fly-start">
-        <h1 className="text-2xl font-extrabold">{t('fly.start.title')}</h1>
+        <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
+          <IconGlider size={34} className="text-accent" />
+          {t('fly.start.title')}
+        </h1>
         <button
           type="button"
           onClick={() => {
             void requestCompassPermission();
             start('gps');
           }}
-          className="min-h-20 w-full rounded-2xl bg-orange-500 px-4 text-xl font-extrabold text-black"
+          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-card bg-accent px-4 text-xl font-extrabold text-black transition-transform active:scale-[0.98]"
         >
+          <IconGps size={28} />
           {t('fly.start.gps')}
         </button>
         <button
           type="button"
           onClick={() => start('demo')}
-          className="min-h-20 w-full rounded-2xl border-2 border-slate-400 px-4 text-xl font-bold"
+          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-card border-2 border-hud-line bg-hud-panel px-4 text-xl font-bold transition-colors hover:bg-raised"
         >
+          <IconPlay size={24} />
           {t('fly.start.demo')}
         </button>
         {gpsError && (
-          <p role="alert" className="rounded-xl bg-red-700 p-3 text-lg font-bold">
+          <p role="alert" className="rounded-card bg-hud-bad p-3 text-lg font-bold text-white">
             {t(`fly.gps.${gpsError}`)}
           </p>
         )}
         {hasPlan && <PlanSelect />}
         <div className="grid grid-cols-2 gap-3">
-          <Toggle on={!muted} onChange={(on) => setMuted(!on)} label={t('fly.sound')} />
-          <Toggle on={battery} onChange={setBattery} label={t('fly.battery')} />
+          <Toggle
+            on={!muted}
+            onChange={(on) => setMuted(!on)}
+            label={t('fly.sound')}
+            icon={<IconVolume size={22} />}
+          />
+          <Toggle
+            on={battery}
+            onChange={setBattery}
+            label={t('fly.battery')}
+            icon={<IconBattery size={22} />}
+          />
         </div>
-        <p className="text-sm text-slate-400">{t('fly.batteryHint')}</p>
+        <p className="text-sm leading-snug text-hud-muted">{t('fly.batteryHint')}</p>
       </div>
     </div>
   );
