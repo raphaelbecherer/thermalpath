@@ -24,7 +24,7 @@ export function FlyDisclaimer() {
           <img
             src={`${BASE}brand/pilot-600.webp`}
             alt=""
-            className="h-full w-full object-cover object-[50%_30%]"
+            className="h-full w-full object-cover object-[50%_46%]"
           />
           <div
             aria-hidden

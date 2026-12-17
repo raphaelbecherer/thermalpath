@@ -120,7 +120,7 @@ export function ForecastPanel() {
   return (
     <section
       aria-label={t('forecast.panel')}
-      className="panel scroll-area pointer-events-auto max-h-[44vh] overflow-y-auto rounded-t-sheet px-4 pt-3 pb-3 shadow-sheet md:m-3 md:max-h-[calc(100vh-8rem)] md:w-[26rem] md:rounded-card md:shadow-float"
+      className="panel scroll-area pointer-events-auto max-h-[48vh] overflow-y-auto rounded-t-sheet px-4 pt-3 pb-3 shadow-sheet md:m-3 md:max-h-[calc(100vh-8rem)] md:w-[26rem] md:rounded-card md:shadow-float"
     >
       <div role="group" aria-label={t('forecast.date')} className="segmented mb-2">
         {s.dates.map((d, i) => (

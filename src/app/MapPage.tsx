@@ -152,7 +152,7 @@ export function MapPage() {
           </div>
           {/* On phones the card covers the forecast panel until closed; on wider screens it sits
             bottom-right next to it. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2 md:inset-x-auto md:right-3 md:bottom-3 md:w-96 md:p-0">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2 md:inset-x-auto md:right-18 md:bottom-3 md:w-96 md:p-0">
             <InfoCard />
           </div>
           <LayerSheet />

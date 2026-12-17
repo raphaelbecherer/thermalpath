@@ -13,10 +13,13 @@ mkdirSync(OUT, { recursive: true });
 
 const VIEWPORTS = {
   phone: { width: 390, height: 844 },
+  small: { width: 360, height: 740 },
+  tablet: { width: 820, height: 1180 },
   desktop: { width: 1440, height: 900 },
 } as const;
 type Vp = keyof typeof VIEWPORTS;
 const LANGS = (process.env.SCREEN_LANGS ?? 'en').split(',');
+const VPS = (process.env.SCREEN_VIEWPORTS ?? 'phone,desktop').split(',') as Vp[];
 
 async function open(
   page: Page,
@@ -39,14 +42,24 @@ async function open(
 }
 
 async function settle(page: Page, ms = 1500) {
+  // Wait until MapLibre has loaded and drawn every visible tile.
   await page
-    .waitForFunction(
+    .evaluate(
       () =>
-        (
-          globalThis as unknown as { __thermalpathMap?: { loaded: () => boolean } }
-        ).__thermalpathMap?.loaded() !== false,
-      undefined,
-      { timeout: 15_000 },
+        new Promise<void>((resolve) => {
+          type M = {
+            loaded: () => boolean;
+            areTilesLoaded: () => boolean;
+            once: (e: string, f: () => void) => void;
+            triggerRepaint: () => void;
+          };
+          const m = (globalThis as unknown as { __thermalpathMap?: M }).__thermalpathMap;
+          if (!m) return resolve();
+          const done = () => (m.loaded() && m.areTilesLoaded() ? resolve() : m.once('idle', done));
+          setTimeout(resolve, 15_000);
+          m.once('idle', done);
+          m.triggerRepaint();
+        }),
     )
     .catch(() => undefined);
   await page.waitForTimeout(ms);
@@ -56,7 +69,13 @@ async function shot(page: Page, name: string, readmeName?: string) {
   // No focus ring from the last scripted interaction.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   await page.screenshot({ path: `${OUT}/${name}.png` });
-  if (README && readmeName) await page.screenshot({ path: `docs/screenshots/${readmeName}.png` });
+  // README images: JPEG keeps the 2× renders small in the repository.
+  if (README && readmeName)
+    await page.screenshot({
+      path: `docs/screenshots/${readmeName}.jpg`,
+      type: 'jpeg',
+      quality: 82,
+    });
 }
 
 async function tapMap(page: Page, lon: number, lat: number) {
@@ -71,13 +90,13 @@ async function tapMap(page: Page, lon: number, lat: number) {
 const nav = (page: Page, i: number) => page.getByRole('navigation').getByRole('button').nth(i);
 
 for (const lang of LANGS) {
-  for (const vp of Object.keys(VIEWPORTS) as Vp[]) {
+  for (const vp of VPS) {
     test.describe(`${lang} ${vp}`, () => {
       test.use({
         viewport: VIEWPORTS[vp],
         deviceScaleFactor: README ? 2 : 1,
         locale: lang === 'de' ? 'de-DE' : 'en-GB',
-        hasTouch: vp === 'phone',
+        hasTouch: vp !== 'desktop',
       });
       const n = (s: string) => `${lang}-${vp}-${s}`;
 
@@ -99,7 +118,7 @@ for (const lang of LANGS) {
         await shot(page, n('03-layers'));
         await page.keyboard.press('Escape');
 
-        await tapMap(page, 13.62, vp === 'phone' ? 47.98 : 47.8);
+        await tapMap(page, 13.62, vp === 'phone' || vp === 'small' ? 47.98 : 47.8);
         await expect(page.getByTestId('info-card')).toBeVisible();
         await page.waitForTimeout(500);
         await shot(page, n('04-info'));
@@ -140,9 +159,9 @@ for (const lang of LANGS) {
         await page.locator('#plan-site').selectOption('gruenberg');
         // On phones the sheet covers the goal: fold it, tap, unfold.
         const fold = page.getByTestId('plan-panel').locator('header button[aria-expanded]');
-        if (vp === 'phone') await fold.click();
+        if (vp === 'phone' || vp === 'small') await fold.click();
         await tapMap(page, 13.97, 47.86);
-        if (vp === 'phone') await fold.click();
+        if (vp === 'phone' || vp === 'small') await fold.click();
         await page.getByLabel(/^(Time|Uhrzeit)$/).selectOption('14');
         await page
           .getByTestId('plan-panel')

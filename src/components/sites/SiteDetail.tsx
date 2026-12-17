@@ -6,7 +6,7 @@ import { BestWindowChart } from './BestWindowChart';
 import { hh, type SiteDay } from './useSiteHours';
 import { FIT_STYLE } from './fitStyle';
 import { SaveAreaButton } from './SaveAreaButton';
-import { IconMap, IconWarning } from '../ui/icons';
+import { IconChevronDown, IconMap, IconWarning } from '../ui/icons';
 
 const round = (x: number, step = 1) => Math.round(x / step) * step;
 
@@ -137,8 +137,9 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
 
       {day && (
         <details className="group mt-2 text-sm">
-          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-muted hover:text-text">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold text-muted hover:text-text [&::-webkit-details-marker]:hidden">
             {t('sites.chart.table')}
+            <IconChevronDown size={20} className="transition-transform group-open:rotate-180" />
           </summary>
           <table className="w-full text-right text-xs tabular-nums">
             <thead className="text-muted">

@@ -6,57 +6,58 @@ import { IconClose, IconExternal, IconSparkle } from './ui/icons';
 
 const BASE = import.meta.env.BASE_URL;
 
+/** Names stay as published; notes are translated (about.notes.*). */
 const SOURCES = [
-  { name: 'OpenFreeMap', url: 'https://openfreemap.org', note: 'Base map tiles' },
+  { name: 'OpenFreeMap', url: 'https://openfreemap.org', note: 'openfreemap' },
   {
     name: '© OpenStreetMap contributors',
     url: 'https://www.openstreetmap.org/copyright',
-    note: 'Map data (ODbL)',
+    note: 'osm',
   },
-  { name: 'OpenMapTiles', url: 'https://openmaptiles.org', note: 'Vector tile schema' },
+  { name: 'OpenMapTiles', url: 'https://openmaptiles.org', note: 'openmaptiles' },
   {
     name: 'AWS Terrain Tiles / Mapzen',
     url: 'https://registry.opendata.aws/terrain-tiles/',
-    note: 'Elevation data',
+    note: 'terrain',
   },
-  { name: 'Open-Meteo', url: 'https://open-meteo.com', note: 'Weather forecast API (CC BY 4.0)' },
+  { name: 'Open-Meteo', url: 'https://open-meteo.com', note: 'openMeteo' },
   {
     name: 'Open-Meteo Historical Forecast API',
     url: 'https://open-meteo.com/en/docs/historical-forecast-api',
-    note: 'Archived forecasts for uploaded flights in Learn mode (CC BY 4.0)',
+    note: 'openMeteoHistorical',
   },
-  { name: 'DWD ICON', url: 'https://www.dwd.de', note: 'Weather model data' },
+  { name: 'DWD ICON', url: 'https://www.dwd.de', note: 'dwd' },
   {
     name: 'NOAA GFS',
     url: 'https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',
-    note: 'Boundary layer height and lifted index (via Open-Meteo)',
+    note: 'gfs',
   },
-  { name: 'suncalc', url: 'https://github.com/mourner/suncalc', note: 'Sun position (BSD-2)' },
+  { name: 'suncalc', url: 'https://github.com/mourner/suncalc', note: 'suncalc' },
   {
     name: 'Turf.js',
     url: 'https://turfjs.org',
-    note: 'Geometry for the airspace check in route planning (MIT)',
+    note: 'turf',
   },
-  { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'Airspace data (CC BY-NC 4.0)' },
+  { name: 'OpenAIP', url: 'https://www.openaip.net', note: 'openaip' },
   {
     name: 'KK7 thermal maps (Michael von Känel)',
     url: 'https://thermal.kk7.ch',
-    note: 'Historical thermal hotspots; also read into the thermal score while the layer is on (CC BY-NC-SA 4.0)',
+    note: 'kk7',
   },
   {
     name: 'Open Glider Network (OGN)',
     url: 'https://www.glidernet.org',
-    note: 'Live nearby-pilot climbs in Fly mode via the ThermalPath relay, when configured. OGN data usage rules apply: aircraft with no-tracking or stealth flags are never shown.',
+    note: 'ogn',
   },
   {
     name: 'Launch sites',
     url: 'https://github.com/raphaelbecherer/thermalpath/blob/main/public/data/sites.json',
-    note: 'Hand-curated from public knowledge; approximate',
+    note: 'sites',
   },
   {
     name: 'Inter typeface (Rasmus Andersson)',
     url: 'https://rsms.me/inter/',
-    note: 'UI font, bundled with the app (SIL Open Font License 1.1)',
+    note: 'inter',
   },
 ];
 
@@ -90,7 +91,7 @@ export function AboutDialog() {
             <img
               src={`${BASE}brand/pilot-600.webp`}
               alt=""
-              className="h-full w-full object-cover object-[50%_28%]"
+              className="h-full w-full object-cover object-[50%_46%]"
             />
             <div
               aria-hidden
@@ -143,7 +144,7 @@ export function AboutDialog() {
                       onClick={() => theme !== th && toggleTheme()}
                       className="seg"
                     >
-                      {th === 'dark' ? t('map.themeDark') : t('map.themeLight')}
+                      {th === 'dark' ? t('about.themeDark') : t('about.themeLight')}
                     </button>
                   ))}
                 </div>
@@ -177,7 +178,7 @@ export function AboutDialog() {
                       {s.name}
                       <IconExternal size={14} />
                     </a>
-                    <p className="text-sm leading-snug text-muted">{s.note}</p>
+                    <p className="text-sm leading-snug text-muted">{t(`about.notes.${s.note}`)}</p>
                   </li>
                 ))}
               </ul>
