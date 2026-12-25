@@ -1,9 +1,15 @@
 import { useMemo } from 'react';
 import { config } from '../../config';
-import { DEFAULT_SCORE_CONFIG } from '../../lib/scoring';
-import { siteHourlyScores, siteRating, type SiteHour, type SiteRating } from '../../lib/sites';
+import { DEFAULT_SCORE_CONFIG, type HotspotProvider } from '../../lib/scoring';
+import {
+  siteHourlyScores,
+  siteRating,
+  type LaunchSite,
+  type SiteHour,
+  type SiteRating,
+} from '../../lib/sites';
 import { HOURS, useForecastStore } from '../../store/forecastStore';
-import { useSitesStore } from '../../store/sitesStore';
+import { useSitesStore, type SiteForecasts } from '../../store/sitesStore';
 import { useHotspotStore } from '../../store/hotspotStore';
 
 export interface SiteDay {
@@ -11,16 +17,23 @@ export interface SiteDay {
   rating: SiteRating;
 }
 
-/** Hourly scores and the rating of every site for the selected day (empty until loaded). */
-export function useSiteDays(): Record<string, SiteDay> {
-  const sites = useSitesStore((s) => s.sites);
-  const forecasts = useSitesStore((s) => s.forecasts);
-  const date = useForecastStore((s) => s.date);
-  const hotspots = useHotspotStore((s) => s.provider);
-  return useMemo(() => {
-    const out: Record<string, SiteDay> = {};
-    if (!forecasts || forecasts.date !== date) return out;
-    const now = new Date();
+/** Site id → its hours and rating, for one date. */
+export type SiteDays = Record<string, SiteDay>;
+
+type Args = [LaunchSite[], SiteForecasts, HotspotProvider | undefined];
+let last: { args: Args; value: Record<string, SiteDays> } | null = null;
+
+/**
+ * All sites on all days. Several components need this at once (map markers, list, day selector),
+ * so the last result is shared instead of computed per component.
+ */
+function allSiteDays(...args: Args): Record<string, SiteDays> {
+  if (last && args.every((a, i) => a === last!.args[i])) return last.value;
+  const [sites, forecasts, hotspots] = args;
+  const now = new Date();
+  const value: Record<string, SiteDays> = {};
+  for (const date of forecasts.dates) {
+    const day: SiteDays = (value[date] = {});
     for (const site of sites) {
       const fc = forecasts.byId[site.id];
       if (!fc) continue;
@@ -37,10 +50,51 @@ export function useSiteDays(): Record<string, SiteDay> {
         windFit: config.sites.windFit,
         staleSince: forecasts.staleSince,
       });
-      out[site.id] = { hours, rating: siteRating(hours, config.sites.bestWindow) };
+      day[site.id] = { hours, rating: siteRating(hours, config.sites.bestWindow) };
     }
-    return out;
-  }, [sites, forecasts, date, hotspots]);
+  }
+  last = { args, value };
+  return value;
 }
 
-export const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
+function useAllSiteDays(): Record<string, SiteDays> {
+  const sites = useSitesStore((s) => s.sites);
+  const forecasts = useSitesStore((s) => s.forecasts);
+  const hotspots = useHotspotStore((s) => s.provider);
+  return useMemo(
+    () => (forecasts ? allSiteDays(sites, forecasts, hotspots) : {}),
+    [sites, forecasts, hotspots],
+  );
+}
+
+const NONE: SiteDays = {};
+
+/** Hourly scores and the rating of every site for the selected day (empty until loaded). */
+export function useSiteDays(): SiteDays {
+  const date = useForecastStore((s) => s.date);
+  return useAllSiteDays()[date] ?? NONE;
+}
+
+export interface DayBest {
+  site: LaunchSite;
+  score: number;
+  hour: number;
+}
+
+/** The best launch site of each day: date → site, score and hour; null when nothing fits. */
+export function useDayBests(): Record<string, DayBest | null> {
+  const all = useAllSiteDays();
+  const sites = useSitesStore((s) => s.sites);
+  return useMemo(() => {
+    const out: Record<string, DayBest | null> = {};
+    for (const [date, days] of Object.entries(all)) {
+      let best: DayBest | null = null;
+      for (const site of sites) {
+        const b = days[site.id]?.rating.best;
+        if (b && (!best || b.score > best.score)) best = { site, score: b.score, hour: b.hour };
+      }
+      out[date] = best;
+    }
+    return out;
+  }, [all, sites]);
+}

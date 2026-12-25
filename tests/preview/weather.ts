@@ -195,6 +195,20 @@ function hourValues(
   };
 }
 
+/** Local dates from `start` to `end`, inclusive. */
+export function dateRange(start: string, end: string): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(`${start}T12:00:00Z`); t <= Date.parse(`${end}T12:00:00Z`); t += 864e5)
+    out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+/** The two days after the scenario's date get steadily weaker, so days differ in the app. */
+function dayStrength(date: string, scenario: Scenario): number {
+  const days = Math.round((Date.parse(date) - Date.parse(SCENARIO_DATE[scenario])) / 864e5);
+  return [1, 0.72, 0.42][days] ?? 1;
+}
+
 /** Answer an Open-Meteo forecast request URL for a scenario. */
 export function previewForecast(url: URL, scenario: Scenario): Location[] {
   const q = url.searchParams;
@@ -202,19 +216,24 @@ export function previewForecast(url: URL, scenario: Scenario): Location[] {
   const lons = q.get('longitude')!.split(',').map(Number);
   const variables = (q.get('hourly') ?? '').split(',');
   const model = q.get('models') ?? 'icon_d2';
-  const date = q.get('start_date')!;
-  const offset = utcOffsetSeconds(date);
-  const midnight = Date.parse(`${date}T00:00:00Z`) - offset * 1000;
+  const dates = dateRange(q.get('start_date')!, q.get('end_date')!);
+  const offset = utcOffsetSeconds(dates[0]!);
   return lats.map((lat, i) => {
     const lon = lons[i]!;
     const elevation = modelElevation(lat, lon);
     const hourly: Location['hourly'] = { time: [] };
     for (const v of variables) hourly[v] = [];
-    for (let h = 0; h < 24; h++) {
-      const at = new Date(midnight + h * 3_600_000);
-      const values = hourValues(lat, lon, elevation, h, at, model, scenario);
-      hourly.time!.push(`${date}T${String(h).padStart(2, '0')}:00`);
-      for (const v of variables) hourly[v]!.push(values[v] ?? null);
+    for (const date of dates) {
+      const midnight = Date.parse(`${date}T00:00:00Z`) - offset * 1000;
+      const strength = dayStrength(date, scenario);
+      for (let h = 0; h < 24; h++) {
+        const at = new Date(midnight + h * 3_600_000);
+        const values = hourValues(lat, lon, elevation, h, at, model, scenario);
+        for (const v of ['boundary_layer_height', 'sensible_heat_flux'])
+          if (typeof values[v] === 'number') values[v] = round(values[v] * strength);
+        hourly.time!.push(`${date}T${String(h).padStart(2, '0')}:00`);
+        for (const v of variables) hourly[v]!.push(values[v] ?? null);
+      }
     }
     return {
       latitude: lat,

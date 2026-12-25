@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import { config } from '../config';
 import { loadPointForecasts, type ForecastGrid } from '../lib/forecast';
 import { parseSites, type LaunchSite, type SiteSort, type SitesMeta } from '../lib/sites';
-import { fetchJson, isOffline, loadConfig, makeCache } from './forecastStore';
+import { fetchJson, isOffline, loadConfig, makeCache, useForecastStore } from './forecastStore';
 
 export type { SiteSort };
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-interface SiteForecasts {
-  date: string;
+export interface SiteForecasts {
+  /** Local dates covered: today and the next two days, loaded together. */
+  dates: readonly string[];
   byId: Record<string, ForecastGrid>;
   comparisonById: Record<string, ForecastGrid> | null;
   fromCache: boolean;
@@ -31,13 +32,17 @@ interface SitesState {
   focus: { lat: number; lon: number; seq: number } | null;
   focusSite: (id: string) => void;
   loadSites: () => Promise<void>;
+  /** The launch-site sheet on phones and tablets (docked, always there, on wide screens). */
   setPanelOpen: (open: boolean) => void;
-  /** Select a site (opens its best-window chart) or go back to the list (null). */
+  /** Show a site: its card on the map, or its details where the site list is open. */
   selectSite: (id: string | null) => void;
   setQuery: (q: string) => void;
   setSort: (s: SiteSort) => void;
-  /** Load the point forecasts for all sites for a date (cached in IndexedDB, 1 h TTL). */
-  loadForecasts: (date: string) => Promise<void>;
+  /**
+   * Load the point forecasts of all sites for all days of the slider, once (cached in IndexedDB,
+   * 1 h TTL). After an error it can be called again.
+   */
+  loadForecasts: () => Promise<void>;
 }
 
 const s = config.sites;
@@ -79,24 +84,25 @@ export const useSitesStore = create<SitesState>((set, get) => ({
     set({ panelOpen });
     if (panelOpen) void get().loadSites();
   },
-  selectSite: (selectedId) => set({ selectedId, ...(selectedId ? { panelOpen: true } : {}) }),
+  selectSite: (selectedId) => set({ selectedId }),
   setQuery: (query) => set({ query }),
   setSort: (sort) => set({ sort }),
 
-  loadForecasts: async (date) => {
-    const { sites, forecasts, forecastStatus } = get();
-    if (sites.length === 0) return;
-    if (forecasts?.date === date && forecastStatus === 'ready') return;
+  loadForecasts: async () => {
+    const { sites, forecastStatus } = get();
+    if (sites.length === 0 || forecastStatus === 'loading' || forecastStatus === 'ready') return;
+    const { dates } = useForecastStore.getState();
     const my = ++seq;
     set({ forecastStatus: 'loading', forecastError: null });
     try {
       cache ??= makeCache<ForecastGrid[]>();
       const r = await loadPointForecasts(
         sites.map((x) => [x.lat, x.lon]),
-        date,
+        dates[0]!,
         loadConfig,
         { fetch: fetchJson, cache, offline: isOffline },
         { blh: f.supplements.blh, comparison: f.supplements.comparison },
+        dates[dates.length - 1],
       );
       if (my !== seq) return;
       const byId: Record<string, ForecastGrid> = {};
@@ -108,7 +114,7 @@ export const useSitesStore = create<SitesState>((set, get) => ({
       set({
         forecastStatus: 'ready',
         forecasts: {
-          date,
+          dates,
           byId,
           comparisonById: r.comparison ? comparisonById : null,
           fromCache: r.fromCache,

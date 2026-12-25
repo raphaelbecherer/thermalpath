@@ -62,9 +62,11 @@ export interface PointForecasts {
 }
 
 /**
- * Forecasts at a list of points (launch sites) for one date: one multi-location request per
- * model instead of a grid. Same model logic as `loadForecast` (primary model, fallback for
- * missing hours or outside its domain), plus the supplements. Supplement failures are ignored.
+ * Forecasts at a list of points (launch sites) for one date, or for the days up to `endDate`:
+ * one multi-location request per model instead of a grid. Open-Meteo weighs a request by its
+ * locations and variables, not by a few extra days, so all days together cost the same as one.
+ * Same model logic as `loadForecast` (primary model, fallback for missing hours or outside its
+ * domain), plus the supplements. Supplement failures are ignored.
  */
 export async function loadPointForecasts(
   points: ReadonlyArray<[number, number]>,
@@ -72,13 +74,15 @@ export async function loadPointForecasts(
   cfg: LoadConfig,
   deps: PointLoadDeps,
   supplements: PointSupplements = {},
+  endDate: string = date,
 ): Promise<PointForecasts> {
+  const period = endDate === date ? date : `${date}..${endDate}`;
   const bbox = pointsBBox(points);
   const tag = `pts-${pointsHash(points)}`;
   let fromCache = true;
   let staleSince: number | undefined;
   const load = async (model: ForecastModel, spec?: SupplementSpec): Promise<ForecastGrid[]> => {
-    const key = cacheKey(model, bbox, 0, date, spec ? `${tag}-${spec.tag}` : tag);
+    const key = cacheKey(model, bbox, 0, period, spec ? `${tag}-${spec.tag}` : tag);
     const r = await deps.cache.getOrFetch(key, () => fetchIt(model, spec), deps.offline);
     if (!r.fromCache) fromCache = false;
     staleSince = oldestStale(staleSince, r.staleSince);
@@ -89,6 +93,7 @@ export async function loadPointForecasts(
       baseUrl: cfg.baseUrl,
       model,
       date,
+      endDate,
       timezone: cfg.timezone,
       fetch: deps.fetch,
       maxLocationsPerRequest: cfg.maxLocationsPerRequest,

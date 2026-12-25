@@ -2,9 +2,23 @@ import type { BrowserContext, Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json' with { type: 'json' };
 import { serveCachedTile } from '../preview/tiles';
-import { previewForecast, type Scenario } from '../preview/weather';
+import { dateRange, previewForecast, type Scenario } from '../preview/weather';
 
 const terrainTile = readFileSync(new URL('../fixtures/terrarium-ridges.png', import.meta.url));
+
+type FixtureLocation = (typeof fixture)[number];
+
+function repeatDays(loc: FixtureLocation, dates: string[]): FixtureLocation {
+  const hourly = Object.fromEntries(
+    Object.entries(loc.hourly).map(([k, xs]) => [
+      k,
+      dates.flatMap((d) =>
+        k === 'time' ? (xs as string[]).map((t) => `${d}${t.slice(10)}`) : (xs as unknown[]),
+      ),
+    ]),
+  );
+  return { ...loc, hourly: hourly as unknown as FixtureLocation['hourly'] };
+}
 
 /**
  * Serve Open-Meteo from the fixture (one fixture location per requested point, cycled, with the
@@ -36,11 +50,12 @@ export async function mockNetwork(
     const model = url.searchParams.get('models') ?? '';
     requests.push(model);
     const lats = url.searchParams.get('latitude')!.split(',');
-    const date = url.searchParams.get('start_date')!;
     if (opts.preview) return route.fulfill({ json: previewForecast(url, opts.preview) });
+    const dates = dateRange(url.searchParams.get('start_date')!, url.searchParams.get('end_date')!);
     const body = lats.map((_, i) => {
-      const loc = fixture[i % fixture.length]!;
-      const time = loc.hourly.time.map((t) => `${date}${t.slice(10)}`);
+      // The same fixture day for every requested date.
+      const loc = repeatDays(fixture[i % fixture.length]!, dates);
+      const time = loc.hourly.time;
       // GFS supplies the boundary layer height that ICON lacks.
       const blh =
         model === 'gfs_seamless'

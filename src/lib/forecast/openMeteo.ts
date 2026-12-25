@@ -28,6 +28,8 @@ export interface RequestOptions {
   model: ForecastModel;
   /** Local date "YYYY-MM-DD". */
   date: string;
+  /** Last local date (inclusive) of a range; default: just `date`. */
+  endDate?: string;
   timezone: string;
   variables: readonly HourlyVariable[];
 }
@@ -41,7 +43,7 @@ export function buildForecastUrl(points: ReadonlyArray<[number, number]>, opts: 
     models: opts.model,
     timezone: opts.timezone,
     start_date: opts.date,
-    end_date: opts.date,
+    end_date: opts.endDate ?? opts.date,
     wind_speed_unit: 'kmh',
   });
   // Keep commas readable (and the URL shorter); Open-Meteo accepts both forms.
