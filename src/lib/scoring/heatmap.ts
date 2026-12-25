@@ -46,10 +46,10 @@ export interface ContrastOptions {
 }
 
 export const DEFAULT_CONTRAST: ContrastOptions = {
-  loPct: 0.25,
-  hiPct: 0.97,
-  minSpread: 9,
-  floor: 0.26,
+  loPct: 0.35,
+  hiPct: 0.98,
+  minSpread: 10,
+  floor: 0.16,
 };
 
 /** Percentile anchors for {@link ScoreContrast} from a score grid; null when it has no values. */

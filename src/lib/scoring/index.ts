@@ -6,6 +6,7 @@ export * from './confidence';
 export * from './evaluate';
 export * from './grid';
 export * from './heatmap';
+export * from './ramp';
 export * from './view';
 export * from './badge';
 export * from './outlook';

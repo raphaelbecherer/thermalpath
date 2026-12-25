@@ -8,6 +8,9 @@ import {
   computeScoreGrid,
   daySummary,
   dayGrade,
+  evaluatePoint,
+  pointOutlook,
+  terrainSampleAt,
   viewScoreContext,
   type OutlookHour,
 } from '../../src/lib/scoring';
@@ -70,6 +73,37 @@ describe('areaOutlook', () => {
     areaOutlook({ ...input, hours: Array.from({ length: 12 }, (_, i) => 8 + i) });
     // Generous bound for slow CI machines; typically ~10 ms.
     expect(performance.now() - t0).toBeLessThan(400);
+  });
+});
+
+describe('pointOutlook', () => {
+  const at = { lat: 47.8, lon: 13.6 };
+  const ground = terrainSampleAt(terrain, at.lat, at.lon, 700);
+  const point = { forecast, date, hours, now, config: CFG, ...at, ground };
+
+  it('matches the score the map shows at that point, hour by hour', () => {
+    const out = pointOutlook(point);
+    expect(out.map((h) => h.hour)).toEqual(hours);
+    for (const h of out) {
+      const t = forecast.times.indexOf(`${date}T${String(h.hour).padStart(2, '0')}:00`);
+      const e = evaluatePoint(
+        viewScoreContext({ forecast, t, now, config: CFG }),
+        at.lat,
+        at.lon,
+        ground,
+      );
+      expect(h.score).toBe(e.score);
+      expect(h.climb).toBe(e.climb);
+      expect(h.confidence).toBe(e.confidence);
+      expect(h.ceiling).toBe(e.ceiling!.msl);
+    }
+  });
+
+  it('gives empty hours outside the forecast and carries the weather risks', () => {
+    expect(pointOutlook({ ...point, date: '1999-01-01' }).every((h) => Number.isNaN(h.score))).toBe(
+      true,
+    );
+    expect(pointOutlook(point).find((h) => h.hour === 19)!.warnings).toContain('precipitation');
   });
 });
 

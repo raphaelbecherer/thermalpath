@@ -2,7 +2,7 @@ import type { ForecastGrid } from '../forecast';
 import { sampleWind, timeIndex, weatherWarnings, type WeatherWarning } from '../forecast';
 import { cellCentre, type TerrainGrid } from '../terrain/grid';
 import type { ScoreConfig } from './config';
-import { evaluatePoint, type HotspotProvider } from './evaluate';
+import { evaluatePoint, type HotspotProvider, type TerrainSample } from './evaluate';
 import { viewScoreContext } from './view';
 
 /** How one hour looks across the visible area. NaN where the forecast has no data. */
@@ -106,6 +106,41 @@ export function areaOutlook(i: OutlookInput): OutlookHour[] {
       climb: mean(top.map((e) => e.climb)),
       ceiling: mean(top.map((e) => e.ceiling?.msl ?? NaN)),
       wind: sampleWind(i.forecast, '850hPa', t, mid.lat, mid.lon),
+      warnings: weatherWarnings(i.forecast, t),
+    };
+  });
+}
+
+export interface PointOutlookInput extends Omit<OutlookInput, 'terrain' | 'maxCells'> {
+  lat: number;
+  lon: number;
+  /** Terrain at the point; the forecast's own elevation is used for flat ground. */
+  ground: TerrainSample;
+}
+
+/** The same day curve for one point: exactly the score the map shows there. */
+export function pointOutlook(i: PointOutlookInput): OutlookHour[] {
+  return i.hours.map((hour) => {
+    const t = timeIndex(i.forecast.times, i.date, hour);
+    if (t < 0) return emptyHour(hour);
+    const ctx = viewScoreContext({
+      forecast: i.forecast,
+      comparison: i.comparison,
+      t,
+      now: i.now,
+      config: i.config,
+      hotspots: i.hotspots,
+      staleSince: i.staleSince,
+    });
+    const e = evaluatePoint(ctx, i.lat, i.lon, i.ground);
+    if (!Number.isFinite(e.input.temperature ?? NaN)) return emptyHour(hour);
+    return {
+      hour,
+      score: e.score,
+      confidence: e.confidence,
+      climb: e.climb,
+      ceiling: e.ceiling?.msl ?? NaN,
+      wind: sampleWind(i.forecast, '850hPa', t, i.lat, i.lon),
       warnings: weatherWarnings(i.forecast, t),
     };
   });
