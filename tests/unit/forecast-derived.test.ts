@@ -11,6 +11,8 @@ import {
   weatherWarnings,
   CLOUD_STOPS,
 } from '../../src/lib/forecast/derived';
+import { gridBBox, pointCount } from '../../src/lib/forecast/grid';
+import { sampleWind } from '../../src/lib/forecast/interpolate';
 import {
   forecastDates,
   hourRange,
@@ -88,11 +90,49 @@ describe('colours and raster', () => {
 });
 
 describe('wind points and warnings', () => {
-  it('returns one arrow per grid point, thinned when over budget', () => {
-    expect(windPoints(fc, '850hPa', 0, 100)).toHaveLength(9);
-    expect(windPoints(fc, '850hPa', 0, 4)).toHaveLength(4); // stride 2 → 2 × 2
+  it('spreads arrows evenly over the area within the budget', () => {
+    const [w, s, e, n] = gridBBox(fc.grid);
+    for (const max of [6, 20, 100]) {
+      const pts = windPoints(fc, '700hPa', 0, max);
+      expect(pts.length).toBeGreaterThan(0);
+      expect(pts.length).toBeLessThanOrEqual(max);
+      for (const p of pts) {
+        expect(p.lat).toBeGreaterThanOrEqual(s - 1e-6);
+        expect(p.lat).toBeLessThanOrEqual(n + 1e-6);
+        expect(p.lon).toBeGreaterThanOrEqual(w - 1e-6);
+        expect(p.lon).toBeLessThanOrEqual(e + 1e-6);
+      }
+    }
+    expect(windPoints(fc, '700hPa', 0, 100).length).toBeGreaterThan(
+      windPoints(fc, '700hPa', 0, 10).length,
+    );
+  });
+
+  it('interpolates speed and direction, also across north', () => {
     const p = windPoints(fc, '700hPa', 0, 100)[0]!;
-    expect(p).toMatchObject({ lat: 47.75, lon: 13.55, speed: 22, dirFrom: 260 });
+    const w = sampleWind(fc, '700hPa', 0, p.lat, p.lon)!;
+    expect(p.speed).toBeCloseTo(w.speed, 6);
+    expect(p.dirFrom).toBeCloseTo(w.dirFrom, 6);
+    const n = pointCount(fc.grid);
+    const north = {
+      ...fc,
+      values: {
+        ...fc.values,
+        wind_direction_10m: fc.values.wind_direction_10m!.map((_, i) => (i % n < n / 2 ? 350 : 10)),
+      },
+    };
+    for (const q of windPoints(north, '10m', 0, 100))
+      expect(Math.min(q.dirFrom, 360 - q.dirFrom)).toBeLessThanOrEqual(10.001);
+  });
+
+  it('keeps arrows in place when the view moves', () => {
+    const key = (p: { lat: number; lon: number }) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+    const [w, s, e, n] = gridBBox(fc.grid);
+    const size = 0.06;
+    const a = windPoints(fc, '10m', 0, 40, [w, s, w + size, n]).map(key);
+    const b = windPoints(fc, '10m', 0, 40, [w + 0.01, s, w + 0.01 + size, n]).map(key);
+    expect(b.filter((k) => a.includes(k)).length).toBeGreaterThan(a.length / 2);
+    expect(windPoints(fc, '10m', 0, 40, [e + 1, s, e + 2, n])).toEqual([]);
   });
 
   it('flags overdevelopment and showers late in the day, nothing in the morning', () => {

@@ -14,11 +14,13 @@ import {
   type WindLevel,
 } from '../lib/forecast';
 import { config } from '../config';
+import { BASEMAP_FIRST_LABEL_LAYER, BASEMAP_HILLSHADE_LAYER } from './basemapStyle';
 import {
   DEFAULT_HEATMAP,
   DEFAULT_SCORE_CONFIG,
   computeScoreGrid,
   renderScoreHeatmap,
+  scoreContrast,
   viewScoreContext,
   type HotspotProvider,
 } from '../lib/scoring';
@@ -37,11 +39,6 @@ const WORLD: [[number, number], [number, number], [number, number], [number, num
   [0.001, 0],
   [0, 0],
 ];
-
-/** First symbol layer of the base style, so overlays sit below labels. */
-function firstSymbolLayer(map: MlMap): string | undefined {
-  return map.getStyle().layers?.find((l) => l.type === 'symbol')?.id;
-}
 
 /** A fine streak with an open chevron head, pointing up (north); rotated downwind. */
 function arrowImage(size = 48): ImageData {
@@ -66,8 +63,7 @@ function arrowImage(size = 48): ImageData {
 
 export function ensureForecastLayers(map: MlMap) {
   if (map.getSource(CEILING)) return;
-  const before = firstSymbolLayer(map);
-  for (const id of [CEILING, CLOUD, SCORE]) {
+  for (const id of [CEILING, SCORE, CLOUD]) {
     map.addSource(id, { type: 'image', url: EMPTY_PNG, coordinates: WORLD });
     map.addLayer(
       {
@@ -82,7 +78,9 @@ export function ensureForecastLayers(map: MlMap) {
         },
         layout: { visibility: 'none' },
       },
-      before,
+      // Score and ceiling belong to the terrain: the hillshade stays on top of them. Clouds
+      // cover the map up to the labels.
+      id === CLOUD ? BASEMAP_FIRST_LABEL_LAYER : BASEMAP_HILLSHADE_LAYER,
     );
   }
   if (!map.hasImage(ARROW)) map.addImage(ARROW, arrowImage(), { sdf: true });
@@ -163,11 +161,9 @@ export interface OverlayState {
   t: number;
   ceiling: boolean;
   cloud: boolean;
-  wind: boolean;
-  windLevel: WindLevel;
 }
 
-/** Redraw all forecast overlays. Returns the elapsed time in ms. */
+/** Redraw the forecast rasters. Returns the elapsed time in ms. */
 export function updateForecastLayers(map: MlMap, s: OverlayState): number {
   const start = performance.now();
   ensureForecastLayers(map);
@@ -195,6 +191,7 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
     const height = dim(terrain.ny);
     const px = renderScoreHeatmap(grid, grid.score, grid.confidence, width, height, {
       ...DEFAULT_HEATMAP,
+      contrast: scoreContrast(grid.score),
       lowConfidence: DEFAULT_SCORE_CONFIG.confidence.lowThreshold,
     });
     (map.getSource(SCORE) as ImageSource).updateImage({
@@ -240,8 +237,33 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
   }
   setVisible(map, CLOUD, ok && s.cloud);
 
-  if (ok && s.wind) {
-    const pts = windPoints(fc, s.windLevel, s.t, config.forecast.maxWindArrows);
+  return performance.now() - start;
+}
+
+export interface WindState {
+  forecast: ForecastGrid | null;
+  t: number;
+  wind: boolean;
+  windLevel: WindLevel;
+}
+
+/** Wind arrows for the visible part of the map: one per ~80 px square. */
+export function updateWindLayer(map: MlMap, s: WindState) {
+  ensureForecastLayers(map);
+  const visible = s.forecast !== null && s.t >= 0 && s.wind;
+  if (visible) {
+    const b = map.getBounds();
+    const { clientWidth, clientHeight } = map.getContainer();
+    const budget = Math.min(
+      config.forecast.maxWindArrows,
+      Math.max(24, Math.round((clientWidth * clientHeight) / 80 ** 2)),
+    );
+    const pts = windPoints(s.forecast!, s.windLevel, s.t, budget, [
+      b.getWest(),
+      b.getSouth(),
+      b.getEast(),
+      b.getNorth(),
+    ]);
     (map.getSource(WIND) as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: pts.map((p) => ({
@@ -251,6 +273,5 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
       })),
     });
   }
-  setVisible(map, WIND, ok && s.wind);
-  return performance.now() - start;
+  setVisible(map, WIND, visible);
 }

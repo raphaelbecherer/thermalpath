@@ -4,7 +4,7 @@ import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
 import { useForecastStore } from '../store/forecastStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { timeIndex, type BBox } from '../lib/forecast';
-import { updateForecastLayers } from './forecastLayers';
+import { updateForecastLayers, updateWindLayer } from './forecastLayers';
 import { loadTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
 import { useUiStore } from '../store/uiStore';
@@ -151,8 +151,6 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         score: learnScore,
         ceiling: false,
         cloud: false,
-        wind: layers.wind,
-        windLevel,
       });
       return;
     }
@@ -164,8 +162,9 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
       hotspotProvider: hotspots,
       staleSince,
       t,
-      ...layers,
-      windLevel,
+      score: layers.score,
+      ceiling: layers.ceiling,
+      cloud: layers.cloud,
     });
   }, [
     map,
@@ -175,8 +174,9 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     terrain,
     date,
     hour,
-    layers,
-    windLevel,
+    layers.score,
+    layers.ceiling,
+    layers.cloud,
     hotspots,
     tab,
     learnFc,
@@ -184,6 +184,26 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     learnScore,
     learnHotspots,
   ]);
+
+  // Arrows follow the visible area, so they also update when the view moves.
+  useEffect(() => {
+    const learn = tab === 'learn';
+    const fc = learn ? learnFc.forecast : forecast;
+    const day = learn ? learnFc.date : date;
+    const h = learn ? learnHour : hour;
+    const draw = () =>
+      updateWindLayer(map, {
+        forecast: fc,
+        t: fc && h !== null ? timeIndex(fc.times, day, h) : -1,
+        wind: layers.wind,
+        windLevel,
+      });
+    draw();
+    map.on('moveend', draw);
+    return () => {
+      map.off('moveend', draw);
+    };
+  }, [map, forecast, date, hour, layers.wind, windLevel, tab, learnFc, learnHour]);
 
   return null;
 }

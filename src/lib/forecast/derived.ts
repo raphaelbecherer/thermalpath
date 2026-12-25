@@ -1,6 +1,6 @@
-import { pointCount } from './grid';
-import { slice, WIND_VARS } from './interpolate';
-import type { ForecastGrid, WindLevel } from './types';
+import { gridBBox, pointCount } from './grid';
+import { bilinear, slice, uvToWind, windToUV, WIND_VARS } from './interpolate';
+import type { BBox, ForecastGrid, WindLevel } from './types';
 import { usableCeiling, type Ceiling } from '../scoring/ceiling';
 
 // Ceiling helpers live in the scoring library (SPEC §7); re-exported here for the map layers.
@@ -117,28 +117,59 @@ export interface WindPoint {
   dirFrom: number;
 }
 
-/** Wind at grid points for one level/time, thinned so at most ~maxPoints arrows are drawn. */
+/** Lattice steps (degrees of latitude) for wind arrows. */
+const WIND_STEPS = [0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.8, 1.2, 2, 3];
+
+/**
+ * Wind arrows for one level and time on an even, staggered lattice inside `bbox` (default: the
+ * whole forecast area), interpolated via u/v. The finest lattice with at most `maxPoints`
+ * arrows is used, and it is anchored to the globe, so arrows stay put when the map is panned.
+ */
 export function windPoints(
   fc: ForecastGrid,
   level: WindLevel,
   t: number,
   maxPoints: number,
+  bbox?: BBox,
 ): WindPoint[] {
   const [sv, dv] = WIND_VARS[level];
   const sp = slice(fc, sv, t);
   const dir = slice(fc, dv, t);
   if (!sp || !dir) return [];
-  const { nLon, nLat, lonMin, latMin, step } = fc.grid;
-  const stride = Math.max(1, Math.ceil(Math.sqrt((nLon * nLat) / maxPoints)));
-  const out: WindPoint[] = [];
-  for (let iy = 0; iy < nLat; iy += stride) {
-    for (let ix = 0; ix < nLon; ix += stride) {
-      const p = iy * nLon + ix;
-      const speed = sp[p]!;
-      const dirFrom = dir[p]!;
-      if (Number.isNaN(speed) || Number.isNaN(dirFrom)) continue;
-      out.push({ lat: latMin + iy * step, lon: lonMin + ix * step, speed, dirFrom });
+  const u = new Float64Array(sp.length);
+  const v = new Float64Array(sp.length);
+  for (let i = 0; i < sp.length; i++) [u[i], v[i]] = windToUV(sp[i]!, dir[i]!);
+
+  const area = gridBBox(fc.grid);
+  const w = Math.max(area[0], bbox?.[0] ?? -Infinity);
+  const s = Math.max(area[1], bbox?.[1] ?? -Infinity);
+  const e = Math.min(area[2], bbox?.[2] ?? Infinity);
+  const n = Math.min(area[3], bbox?.[3] ?? Infinity);
+  if (!(e >= w) || !(n >= s)) return [];
+  // Even spacing on the map: a degree of longitude is shorter by cos(latitude).
+  const shrink = Math.max(0.2, Math.cos((((s + n) / 2) * Math.PI) / 180));
+  // The anchor must not depend on the view, so round the stretch factor to steps.
+  const stretch = Math.round(10 / shrink) / 10;
+  const lattice = (dLat: number): Array<[number, number]> => {
+    const dLon = dLat * stretch;
+    const eps = 1e-9;
+    const pts: Array<[number, number]> = [];
+    for (let iy = Math.ceil(s / dLat - eps); iy * dLat <= n + eps; iy++) {
+      const shift = iy % 2 === 0 ? 0 : 0.5;
+      for (let ix = Math.ceil(w / dLon - shift - eps); (ix + shift) * dLon <= e + eps; ix++)
+        pts.push([iy * dLat, (ix + shift) * dLon]);
     }
+    return pts;
+  };
+  const estimate = (dLat: number) => ((n - s) / dLat + 1) * ((e - w) / (dLat * stretch) + 1);
+  const step =
+    WIND_STEPS.find((d) => estimate(d) <= maxPoints) ?? WIND_STEPS[WIND_STEPS.length - 1]!;
+  const out: WindPoint[] = [];
+  for (const [lat, lon] of lattice(step)) {
+    const uu = bilinear(fc.grid, u, lat, lon);
+    const vv = bilinear(fc.grid, v, lat, lon);
+    if (Number.isNaN(uu) || Number.isNaN(vv)) continue;
+    out.push({ lat, lon, ...uvToWind(uu, vv) });
   }
   return out;
 }

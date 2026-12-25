@@ -5,6 +5,7 @@ import { SliceSampler } from '../../src/lib/forecast/sampler';
 import type { ForecastGrid, GridSpec } from '../../src/lib/forecast/types';
 import { buildTerrainGrid, cellGridSpec } from '../../src/lib/terrain';
 import {
+  DEFAULT_CONTRAST,
   DEFAULT_HEATMAP,
   DEFAULT_SCORE_CONFIG as CFG,
   SCORE_STOPS,
@@ -13,6 +14,7 @@ import {
   evaluatePoint,
   renderScoreHeatmap,
   scoreColor,
+  scoreContrast,
   type HotspotProvider,
   type Rgba,
 } from '../../src/lib/scoring';
@@ -134,19 +136,29 @@ describe('computeScoreGrid', () => {
 });
 
 describe('heatmap', () => {
-  it('palette: clear for poor scores, magenta → orange → bright gold, brighter = better', () => {
+  it('palette: transparent → yellow → orange → red (SPEC §6), denser = better', () => {
     const c: Rgba = [0, 0, 0, 0];
-    expect(scoreColor(SCORE_STOPS, 0, c)[3]).toBe(0);
-    expect(scoreColor(SCORE_STOPS, 30, c)[3]).toBe(0);
-    expect(scoreColor(SCORE_STOPS, NaN, c)).toEqual([0, 0, 0, 0]);
-    const mid = [...scoreColor(SCORE_STOPS, 50, c)];
-    const hi = [...scoreColor(SCORE_STOPS, 100, c)];
-    expect(mid[2]).toBeGreaterThan(mid[1]!); // magenta
-    expect(hi[1]).toBeGreaterThan(220); // bright gold
-    const lum = (x: number[]) => 0.2126 * x[0]! + 0.7152 * x[1]! + 0.0722 * x[2]!;
-    expect(lum(hi)).toBeGreaterThan(lum(mid));
-    expect(hi[3]).toBeGreaterThan(mid[3]!);
-    expect(scoreColor(SCORE_STOPS, 150, c)).toEqual(SCORE_STOPS[SCORE_STOPS.length - 1]!.color);
+    const at = (x: number) => [...scoreColor(SCORE_STOPS, x, c)] as Rgba;
+    const hue = ([r, g, b]: Rgba) => {
+      const max = Math.max(r, g, b);
+      const d = max - Math.min(r, g, b);
+      const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return (h * 60 + 360) % 360;
+    };
+    expect(at(0)[3]).toBe(0);
+    expect(at(NaN)).toEqual([0, 0, 0, 0]);
+    expect(hue(at(25))).toBeGreaterThan(40); // yellow
+    expect(hue(at(25))).toBeLessThan(60);
+    expect(hue(at(55))).toBeGreaterThan(15); // orange
+    expect(hue(at(55))).toBeLessThan(40);
+    expect(hue(at(80)) < 10 || hue(at(80)) > 340).toBe(true); // red
+    // Darker and denser all the way up, so the order also reads without colour vision.
+    const lum = (x: Rgba) => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2];
+    for (let x = 20; x < 100; x += 5) {
+      expect(lum(at(x + 5))).toBeLessThan(lum(at(x)));
+      expect(at(x + 5)[3]).toBeGreaterThanOrEqual(at(x)[3]);
+    }
+    expect(at(150)).toEqual(SCORE_STOPS[SCORE_STOPS.length - 1]!.color);
   });
 
   const g = { lonMin: 13, latMin: 47, dLon: 0.01, dLat: 0.01, nx: 4, ny: 4, cellSizeM: 750 };
@@ -161,18 +173,40 @@ describe('heatmap', () => {
     expect([...alphas][0]).toBeGreaterThan(150);
   });
 
-  it('fades and hatches low-confidence cells', () => {
+  it('stripes low-confidence cells in the heat colour itself', () => {
     const px = renderScoreHeatmap(g, score, new Float32Array(16).fill(0.2), 16, 16);
-    const full = renderScoreHeatmap(g, score, new Float32Array(16).fill(0.9), 16, 16)[3]!;
-    let hatch = 0;
-    let faded = 0;
+    const full = renderScoreHeatmap(g, score, new Float32Array(16).fill(0.9), 16, 16);
+    const alphas = new Set<number>();
     for (let i = 0; i < px.length; i += 4) {
-      if (px[i] === 226 && px[i + 2] === 240) hatch++;
-      else if (px[i + 3]! < full) faded++;
+      expect([px[i], px[i + 1], px[i + 2]]).toEqual([full[i], full[i + 1], full[i + 2]]);
+      alphas.add(px[i + 3]!);
     }
-    expect(hatch).toBeGreaterThan(0);
-    expect(faded).toBeGreaterThan(hatch);
+    expect([...alphas].sort((a, b) => b - a)).toEqual([
+      full[3],
+      Math.round(full[3]! * DEFAULT_HEATMAP.lowConfidenceAlpha),
+    ]);
     expect(DEFAULT_HEATMAP.lowConfidence).toBe(CFG.confidence.lowThreshold);
+  });
+
+  it('local contrast: opacity singles out the better cells, colour stays absolute', () => {
+    const flatDay = new Float32Array(16).map((_, i) => 55 + (i % 4) * 5); // columns 55..70
+    const conf = new Float32Array(16).fill(0.9);
+    const contrast = scoreContrast(flatDay)!;
+    const plain = renderScoreHeatmap(g, flatDay, conf, 8, 8);
+    const px = renderScoreHeatmap(g, flatDay, conf, 8, 8, { ...DEFAULT_HEATMAP, contrast });
+    const spread = (p: Uint8ClampedArray) => p[7 * 4 + 3]! / p[3]!; // best / worst column
+    expect(spread(px)).toBeGreaterThan(2);
+    expect(spread(plain)).toBeLessThan(1.1);
+    expect([px[0], px[1], px[2]]).toEqual([plain[0], plain[1], plain[2]]);
+  });
+
+  it('contrast anchors ignore gaps and never stretch noise', () => {
+    expect(scoreContrast(new Float32Array(9).fill(NaN))).toBeNull();
+    const even = scoreContrast(new Float32Array([50, NaN, 50, 50.4, 50]))!;
+    expect(even.hi - even.lo).toBeGreaterThanOrEqual(DEFAULT_CONTRAST.minSpread);
+    const wide = scoreContrast(Float32Array.from({ length: 101 }, (_, i) => i))!;
+    expect(wide.lo).toBeCloseTo(25, 0);
+    expect(wide.hi).toBeCloseTo(97, 0);
   });
 
   it('leaves cells without data and zero scores transparent', () => {

@@ -8,20 +8,83 @@ export interface ColorStop {
 }
 
 /**
- * SPEC §6: transparent (0) → yellow → orange → red (100). Weak scores stay fully transparent so
- * the terrain reads through, and colour (and opacity) only builds where thermals are worth
- * flying: the map then shows *where*, not a uniform wash.
+ * SPEC §6: transparent (0) → yellow → orange → red (100). The hue is absolute, so hours and days
+ * compare: a red hour is a strong hour anywhere. Realistic scores run from about 10 (clear winter
+ * noon) to 80 (very good summer day), so that is where most of the ramp goes.
  */
 export const SCORE_STOPS: readonly ColorStop[] = [
-  // Magma-style ramp: poor hours stay clear, good ones glow brighter, best are near-white gold.
-  { at: 0, color: [140, 34, 116, 0] },
-  { at: 44, color: [140, 34, 116, 0] },
-  { at: 54, color: [168, 42, 120, 60] },
-  { at: 64, color: [222, 70, 72, 140] },
-  { at: 74, color: [248, 128, 34, 195] },
-  { at: 87, color: [252, 194, 52, 220] },
-  { at: 100, color: [253, 246, 170, 238] },
+  { at: 0, color: [255, 233, 158, 0] },
+  { at: 6, color: [255, 233, 158, 0] },
+  { at: 20, color: [255, 222, 118, 120] },
+  { at: 38, color: [255, 196, 66, 200] },
+  { at: 50, color: [252, 154, 40, 226] },
+  { at: 61, color: [242, 102, 32, 232] },
+  { at: 72, color: [224, 54, 34, 238] },
+  { at: 85, color: [190, 22, 38, 242] },
+  { at: 100, color: [142, 8, 46, 245] },
 ];
+
+/**
+ * Local contrast. Within one hour the score usually varies by only 10–15 points across a view,
+ * which an absolute ramp paints as one flat wash. So opacity carries the comparison: full at
+ * `hi` and above, `floor` at `lo` and below. Hue stays absolute.
+ */
+export interface ScoreContrast {
+  lo: number;
+  hi: number;
+  /** Opacity multiplier for the least good cells, 0..1 (never fully hidden). */
+  floor: number;
+}
+
+export interface ContrastOptions {
+  /** Percentiles (0..1) of the view's scores that map to `lo` and `hi`. */
+  loPct: number;
+  hiPct: number;
+  /** A smaller spread than this (score points) is not stretched further, so noise stays quiet. */
+  minSpread: number;
+  floor: number;
+}
+
+export const DEFAULT_CONTRAST: ContrastOptions = {
+  loPct: 0.25,
+  hiPct: 0.97,
+  minSpread: 9,
+  floor: 0.26,
+};
+
+/** Percentile anchors for {@link ScoreContrast} from a score grid; null when it has no values. */
+export function scoreContrast(
+  score: Float32Array,
+  opts: ContrastOptions = DEFAULT_CONTRAST,
+): ScoreContrast | null {
+  // A histogram over 0..100 in half points: O(n) and no sorting of 40 000 cells per redraw.
+  const bins = new Uint32Array(201);
+  let n = 0;
+  for (let i = 0; i < score.length; i++) {
+    const x = score[i]!;
+    if (Number.isNaN(x)) continue;
+    bins[Math.round(Math.min(100, Math.max(0, x)) * 2)]!++;
+    n++;
+  }
+  if (n === 0) return null;
+  const at = (p: number) => {
+    const target = p * (n - 1);
+    let seen = 0;
+    for (let b = 0; b < bins.length; b++) {
+      seen += bins[b]!;
+      if (seen > target) return b / 2;
+    }
+    return 100;
+  };
+  const hi = at(opts.hiPct);
+  const lo = Math.min(at(opts.loPct), hi - opts.minSpread);
+  return { lo, hi, floor: opts.floor };
+}
+
+function contrastFactor(c: ScoreContrast, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - c.lo) / (c.hi - c.lo)));
+  return c.floor + (1 - c.floor) * t * t * (3 - 2 * t);
+}
 
 /** Colour for a score, written into `out` (no allocation). */
 export function scoreColor(stops: readonly ColorStop[], x: number, out: Rgba): Rgba {
@@ -49,19 +112,21 @@ export function scoreColor(stops: readonly ColorStop[], x: number, out: Rgba): R
 
 export interface HeatmapOptions {
   stops?: readonly ColorStop[];
-  /** Confidence below this is drawn faded with diagonal hatching. */
+  /** Opacity by local contrast; omit for the plain ramp. */
+  contrast?: ScoreContrast | null;
+  /** Confidence below this is drawn striped. */
   lowConfidence: number;
-  /** Alpha multiplier for low-confidence cells (between the hatch lines). */
+  /** Alpha multiplier between the stripes. */
   lowConfidenceAlpha: number;
-  /** Hatch period in pixels. */
+  /** Stripe period in pixels (measured across the image, diagonal stripes). */
   hatchPeriod: number;
 }
 
 export const DEFAULT_HEATMAP: HeatmapOptions = {
   stops: SCORE_STOPS,
   lowConfidence: 0.5,
-  lowConfidenceAlpha: 0.45,
-  hatchPeriod: 7,
+  lowConfidenceAlpha: 0.28,
+  hatchPeriod: 8,
 };
 
 /** Latitude at fractional mercator position f (0 = north edge, 1 = south edge). */
@@ -99,7 +164,7 @@ function sampleCells(g: CellGridSpec, v: Float32Array, lat: number, lon: number)
 /**
  * Render a score grid to RGBA pixels covering the grid's bbox (rows spaced in Web Mercator,
  * so the image lines up when the map stretches it between its corners). Low confidence is
- * shown as reduced opacity plus diagonal hatching.
+ * shown as diagonal stripes: the colour is only drawn at full strength on every other band.
  */
 export function renderScoreHeatmap(
   g: CellGridSpec,
@@ -120,26 +185,19 @@ export function renderScoreHeatmap(
       const lon = g.lonMin + ((east - g.lonMin) * (col + 0.5)) / width;
       const s = sampleCells(g, score, lat, lon);
       scoreColor(stops, s, c);
+      if (c[3] === 0) continue;
+      let alpha = c[3];
+      if (opts.contrast) alpha *= contrastFactor(opts.contrast, s);
+      if (
+        sampleCells(g, conf, lat, lon) < opts.lowConfidence &&
+        (row + col) % opts.hatchPeriod >= opts.hatchPeriod / 2
+      )
+        alpha *= opts.lowConfidenceAlpha;
       const o = (row * width + col) * 4;
-      if (c[3] > 0) {
-        const k = sampleCells(g, conf, lat, lon);
-        if (k < opts.lowConfidence) {
-          const onHatch = (row + col) % opts.hatchPeriod < 1.5;
-          if (onHatch) {
-            // Fine light hatch: reads on the dark base map without turning into a grey wash.
-            px[o] = 226;
-            px[o + 1] = 234;
-            px[o + 2] = 240;
-            px[o + 3] = Math.max(70, Math.round(c[3] * 0.8));
-            continue;
-          }
-          c[3] = Math.round(c[3] * opts.lowConfidenceAlpha);
-        }
-      }
       px[o] = c[0];
       px[o + 1] = c[1];
       px[o + 2] = c[2];
-      px[o + 3] = c[3];
+      px[o + 3] = Math.round(alpha);
     }
   }
   return px;

@@ -8,3 +8,4 @@ export * from './grid';
 export * from './heatmap';
 export * from './view';
 export * from './badge';
+export * from './outlook';
