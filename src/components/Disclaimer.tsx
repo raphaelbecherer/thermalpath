@@ -1,16 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { IconShield } from './ui/icons';
 
-/** Persistent safety disclaimer (SPEC §9). Intentionally not dismissible. */
+/**
+ * Persistent safety disclaimer (SPEC §9): a strip above everything on phones, a status bar at
+ * the bottom of wide screens. Intentionally not dismissible.
+ */
 export function Disclaimer() {
   const { t } = useTranslation();
   return (
     <p
       role="note"
-      className="relative z-40 flex items-center justify-center gap-2 border-b border-border/70 bg-bg px-3 pt-[max(0.3125rem,env(safe-area-inset-top))] pb-[0.3125rem] text-[0.6875rem] leading-snug text-muted"
+      className="relative z-40 shrink-0 border-b border-border bg-bg px-2 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 text-center text-[0.65625rem] leading-[0.875rem] text-muted sm:text-2xs lg:order-last lg:border-t lg:border-b-0 lg:py-1"
     >
-      <IconShield size={14} className="shrink-0 text-caution" />
-      <span className="max-w-4xl">{t('disclaimer')}</span>
+      {t('disclaimer')}
     </p>
   );
 }

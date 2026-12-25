@@ -1,0 +1,44 @@
+import { useMemo } from 'react';
+import { DEFAULT_SCORE_CONFIG, areaOutlook, daySummary, type DaySummary } from '../lib/scoring';
+import type { OutlookHour, OutlookInput } from '../lib/scoring';
+import { HOURS, useForecastStore } from '../store/forecastStore';
+import { useHotspotStore } from '../store/hotspotStore';
+import { useTerrainStore } from '../store/terrainStore';
+
+export interface Outlook {
+  hours: OutlookHour[];
+  summary: DaySummary | null;
+}
+
+type Key = Omit<OutlookInput, 'hours' | 'now' | 'config' | 'maxCells'>;
+let last: { key: Key; value: Outlook } | null = null;
+
+function outlookFor(key: Key): Outlook {
+  if (last && (Object.keys(key) as Array<keyof Key>).every((k) => last!.key[k] === key[k]))
+    return last.value;
+  const hours = areaOutlook({
+    ...key,
+    hours: HOURS,
+    now: new Date(),
+    config: DEFAULT_SCORE_CONFIG,
+  });
+  const value = { hours, summary: daySummary(hours) };
+  last = { key, value };
+  return value;
+}
+
+/** The selected day for the visible area (null until forecast and terrain are loaded). */
+export function useOutlook(): Outlook | null {
+  const forecast = useForecastStore((s) => s.forecast);
+  const comparison = useForecastStore((s) => s.comparison);
+  const staleSince = useForecastStore((s) => s.staleSince);
+  const date = useForecastStore((s) => s.date);
+  const terrain = useTerrainStore((s) => s.terrain);
+  const hotspots = useHotspotStore((s) => s.provider);
+  return useMemo(() => {
+    if (!forecast || !terrain) return null;
+    const value = outlookFor({ forecast, comparison, staleSince, date, terrain, hotspots });
+    // While another day loads, the old forecast has no hours for it.
+    return value.hours.some((h) => Number.isFinite(h.score)) ? value : null;
+  }, [forecast, comparison, staleSince, date, terrain, hotspots]);
+}

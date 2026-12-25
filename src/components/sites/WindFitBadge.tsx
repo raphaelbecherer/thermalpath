@@ -1,31 +1,25 @@
 import type { WindFit } from '../../lib/sites';
 import { FIT_STYLE } from './fitStyle';
 
-/** Arrow pointing downwind (like the map's wind arrows) with the fit icon. */
+/** Arrow pointing downwind, like the wind arrows on the map, in the colour of the wind fit. */
 export function WindArrow({
   dirFrom,
   fit,
-  size = 18,
+  size = 16,
 }: {
   dirFrom?: number;
   fit: WindFit;
   size?: number;
 }) {
-  const st = FIT_STYLE[fit];
+  if (dirFrom === undefined || !Number.isFinite(dirFrom))
+    return <span className="inline-block shrink-0" style={{ width: size, height: size }} />;
   return (
-    <span className="inline-flex flex-col items-center leading-none" aria-hidden>
-      {dirFrom !== undefined && Number.isFinite(dirFrom) ? (
-        <svg width={size} height={size} viewBox="-10 -10 20 20">
-          <g transform={`rotate(${dirFrom + 180})`}>
-            <path d="M0,-8 L5,2 L1.5,1 L1.5,8 L-1.5,8 L-1.5,1 L-5,2 Z" style={{ fill: st.color }} />
-          </g>
-        </svg>
-      ) : (
-        <span style={{ height: size }} />
-      )}
-      <span className="text-[11px] font-bold" style={{ color: st.color }}>
-        {st.icon}
-      </span>
-    </span>
+    <svg width={size} height={size} viewBox="-10 -10 20 20" aria-hidden className="shrink-0">
+      <path
+        d="M0,-8.5 L6,4 Q0,0.5 -6,4 Z"
+        transform={`rotate(${dirFrom + 180}) translate(0 2)`}
+        style={{ fill: FIT_STYLE[fit].color }}
+      />
+    </svg>
   );
 }

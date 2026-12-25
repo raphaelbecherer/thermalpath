@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import '../../src/i18n';
 import i18n from '../../src/i18n';
 
@@ -15,7 +15,13 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  useUiStore.setState({ welcomeOpen: false, aboutOpen: false, tab: 'map', theme: 'dark' });
+  useUiStore.setState({
+    welcomeOpen: false,
+    aboutOpen: false,
+    tab: 'map',
+    themeSetting: 'dark',
+    theme: 'dark',
+  });
 });
 
 describe('App shell', () => {
@@ -52,22 +58,29 @@ describe('App shell', () => {
     expect(localStorage.getItem('thermalpath.welcomeSeen')).toBe('1');
   });
 
-  it('switches to the sunlight theme, but keeps Fly dark', () => {
+  it('switches to the light theme in the settings, but keeps Fly dark', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Sunlight theme' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    const settings = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(within(settings).getByRole('button', { name: 'Dark' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(settings).getByRole('button', { name: 'Light' }));
     expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Fly' }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     expect(document.documentElement.dataset.theme).toBe('light');
-    fireEvent.click(screen.getByRole('button', { name: 'Sunlight theme' }));
+    act(() => useUiStore.getState().setTheme('dark'));
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it('opens the About dialog with data attributions', async () => {
+  it('opens the settings with language and data attributions', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
-    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('Open-Meteo');
     expect(screen.getByRole('dialog')).toHaveTextContent('OpenAIP');
     // Language switch.

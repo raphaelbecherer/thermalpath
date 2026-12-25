@@ -3,6 +3,7 @@ import i18n from '../../src/i18n';
 import { PlanPanel } from '../../src/components/plan/PlanPanel';
 import { usePlanStore } from '../../src/store/planStore';
 import { DEFAULT_PLAN_SETTINGS, PLANS_STORAGE_KEY } from '../../src/lib/plans';
+import { mockViewport } from './helpers/viewport';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -41,6 +42,7 @@ describe('PlanPanel', () => {
   });
 
   it('always warns when the route cannot be checked against airspace (no key)', () => {
+    mockViewport(390);
     render(<PlanPanel />);
     expect(screen.getByRole('alert')).toHaveTextContent('NOT checked against airspace');
     // Still shown with the panel collapsed.

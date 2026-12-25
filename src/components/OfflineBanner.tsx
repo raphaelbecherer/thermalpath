@@ -26,25 +26,31 @@ export function OfflineBanner() {
   const time = fetchedAt ? fetchTimeLabel(fetchedAt, i18n.language) : '';
   const hours = fetchedAt ? Math.floor(forecastAgeHours(fetchedAt, now)) : 0;
   const title = online ? t('offline.unreachable') : t('offline.title');
+  const stale = staleSince !== null;
   let body: string;
   if (!forecast || !fetchedAt) body = t('offline.noForecast');
-  else if (staleSince !== null)
-    body = t('offline.stale', { time, age: t('offline.age', { count: hours }) });
+  else if (stale) body = t('offline.stale', { time, age: t('offline.age', { count: hours }) });
   else body = t('offline.recent', { time });
 
   return (
     <div
       role="status"
       data-testid="offline-banner"
-      className="alert alert-info pointer-events-auto max-w-md shadow-float"
+      className="surface pointer-events-auto flex max-w-sm overflow-hidden rounded-control motion-safe:animate-fade-in"
     >
-      <IconOffline size={20} />
-      <div>
-        <p className="font-bold">
+      <span
+        className={`flex w-9 shrink-0 justify-center pt-2.5 ${
+          stale ? 'bg-caution-bg text-caution' : 'bg-raised-2 text-text'
+        }`}
+      >
+        <IconOffline size={19} strokeWidth={2} />
+      </span>
+      <div className="min-w-0 py-2 pr-3 pl-3 text-[0.8125rem] leading-[1.125rem]">
+        <p className="font-semibold">
           {title}
           {fetchedAt && forecast ? `: ${t('offline.forecastFrom', { time })}` : ''}
         </p>
-        <p>{body}</p>
+        <p className="mt-0.5 text-muted">{body}</p>
       </div>
     </div>
   );

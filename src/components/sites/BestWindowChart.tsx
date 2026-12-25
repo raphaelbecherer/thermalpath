@@ -1,20 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_SCORE_CONFIG, SCORE_STOPS, scoreColor, type Rgba } from '../../lib/scoring';
+import { hh } from '../../lib/format';
+import { BADGE_NEUTRAL_BELOW, DEFAULT_SCORE_CONFIG, solidScoreColor } from '../../lib/scoring';
 import type { BestWindow, LaunchSite, SiteHour } from '../../lib/sites';
-import { compass16 } from '../../lib/sites';
-import { hh } from './useSiteHours';
+import { compass16, isLaunchable } from '../../lib/sites';
 import { WindArrow } from './WindFitBadge';
 
 const LOW = DEFAULT_SCORE_CONFIG.confidence.lowThreshold;
+/** Same stripes as on the map: low confidence. */
 const HATCH =
-  'repeating-linear-gradient(135deg, rgba(226,234,240,0.55) 0 1.5px, transparent 1.5px 6px)';
-
-/** Bar fill: the score colour fading down into the panel, so the chart reads as one gradient. */
-function barFill(score: number, strong: boolean): string {
-  const [r, g, b] = scoreColor(SCORE_STOPS, Math.max(score, 52), [0, 0, 0, 0] as Rgba);
-  const top = strong ? 1 : 0.42;
-  return `linear-gradient(to bottom, rgba(${r},${g},${b},${top}), rgba(${r},${g},${b},${top * 0.28}))`;
-}
+  'repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--color-surface) 62%, transparent) 3px 6px)';
 
 interface Props {
   site: LaunchSite;
@@ -25,10 +19,10 @@ interface Props {
 }
 
 /**
- * "Best window" chart (SPEC §5): thermal score per hour as bars on one 0–100 axis, low
- * confidence hatched and faded, the best window highlighted. Confidence and the launch wind
- * fit are rows under the bars (not a second axis). Each hour is a button that moves the map's
- * time slider to it.
+ * "Best window" chart (SPEC §5): thermal score per hour as bars on one 0–100 axis, in the colours
+ * of the map; grey where the wind does not fit the launch, striped where confidence is low. The
+ * best window is underlined. The launch wind sits in its own row under the bars. Each hour is a
+ * button that moves the map's time to it.
  */
 export function BestWindowChart({ site, hours, window: w, selectedHour, onSelectHour }: Props) {
   const { t } = useTranslation();
@@ -43,100 +37,99 @@ export function BestWindowChart({ site, hours, window: w, selectedHour, onSelect
 
   return (
     <figure aria-label={t('sites.chart.label', { name: site.name })} className="select-none">
-      <div className="flex">
-        {/* y axis */}
-        <div className="relative mr-1.5 h-32 w-6 shrink-0 text-right text-2xs text-subtle tabular-nums">
-          {[100, 50, 0].map((v) => (
-            <span
+      <div className="relative pt-4">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-4 h-32">
+          {[100, 50].map((v) => (
+            <div
               key={v}
-              className="absolute right-0 -translate-y-1/2"
+              className="absolute inset-x-0 border-t border-border"
               style={{ top: `${100 - v}%` }}
             >
-              {v}
-            </span>
+              <span className="absolute -top-4 left-0 text-2xs leading-4 text-subtle tabular-nums">
+                {v}
+              </span>
+            </div>
           ))}
         </div>
-        <div className="relative flex-1">
-          {/* grid lines */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32">
-            {[0, 25, 50, 75].map((v) => (
-              <div
-                key={v}
-                className="absolute inset-x-0 border-t border-dashed border-border/60"
-                style={{ top: `${v}%` }}
-              />
-            ))}
-            <div className="absolute inset-x-0 bottom-0 border-t border-border" />
-          </div>
-          <div className="relative grid grid-cols-12 gap-0.5" role="group">
-            {hours.map((x) => {
-              const has = Number.isFinite(x.score);
-              const conf = Number.isFinite(x.confidence) ? Math.round(x.confidence * 100) : NaN;
-              const label = has
-                ? t('sites.chart.hour', {
-                    time: hh(x.hour),
-                    score: Math.round(x.score),
-                    conf,
-                    wind: windText(x),
-                    fit: t(`sites.fit.${x.fit}`),
-                  })
-                : `${hh(x.hour)}: ${t('sites.noData')}`;
-              const sel = x.hour === selectedHour;
-              return (
-                <button
-                  key={x.hour}
-                  type="button"
-                  data-testid={`bw-hour-${x.hour}`}
-                  data-in-window={inWindow(x.hour) || undefined}
-                  aria-label={label}
-                  aria-pressed={sel}
-                  title={label}
-                  onClick={() => onSelectHour(x.hour)}
-                  className={`flex min-h-12 flex-col items-stretch rounded-lg pb-1 transition-colors hover:bg-white/[0.05] ${
-                    inWindow(x.hour) ? 'bg-accent/[0.08]' : ''
-                  } ${sel ? 'ring-1 ring-text/70' : ''}`}
+        <div className="relative grid grid-cols-12" role="group">
+          {hours.map((x) => {
+            const has = Number.isFinite(x.score);
+            const conf = Number.isFinite(x.confidence) ? Math.round(x.confidence * 100) : NaN;
+            const label = has
+              ? t('sites.chart.hour', {
+                  time: hh(x.hour),
+                  score: Math.round(x.score),
+                  conf,
+                  wind: windText(x),
+                  fit: t(`sites.fit.${x.fit}`),
+                })
+              : `${hh(x.hour)}: ${t('sites.noData')}`;
+            const sel = x.hour === selectedHour;
+            const on = inWindow(x.hour);
+            return (
+              <button
+                key={x.hour}
+                type="button"
+                data-testid={`bw-hour-${x.hour}`}
+                data-in-window={on || undefined}
+                aria-label={label}
+                aria-pressed={sel}
+                title={label}
+                onClick={() => onSelectHour(x.hour)}
+                className={`group flex flex-col items-stretch rounded-chip pb-1.5 transition-colors ${
+                  sel ? 'bg-raised' : 'hover:bg-raised/60'
+                }`}
+              >
+                <span className="relative block h-32">
+                  {has && (
+                    <span
+                      className="absolute inset-x-[2px] bottom-0 mx-auto block max-w-6 rounded-t-[4px]"
+                      style={{
+                        height: `${Math.max(1.5, x.score)}%`,
+                        backgroundColor:
+                          isLaunchable(x) && x.score >= BADGE_NEUTRAL_BELOW
+                            ? solidScoreColor(x.score)
+                            : 'var(--color-raised-2)',
+                        backgroundImage: x.confidence < LOW ? HATCH : undefined,
+                      }}
+                    />
+                  )}
+                </span>
+                <span
+                  className={`h-[3px] ${on ? 'bg-text' : 'border-t border-border-strong/50'} ${
+                    x.hour === w?.start ? 'rounded-l-full' : ''
+                  } ${x.hour === w?.end ? 'rounded-r-full' : ''}`}
+                />
+                <span
+                  className={`mt-1.5 text-center text-2xs leading-3 tabular-nums ${
+                    sel ? 'font-semibold text-text' : on ? 'text-text' : 'text-subtle'
+                  }`}
                 >
-                  <div className="relative h-32">
-                    {has && (
-                      <div
-                        className="absolute inset-x-[22%] bottom-0 rounded-t-full"
-                        style={{
-                          height: `${Math.max(1.5, x.score)}%`,
-                          backgroundImage:
-                            (x.confidence < LOW ? `${HATCH}, ` : '') +
-                            barFill(x.score, inWindow(x.hour) || sel),
-                          opacity: x.confidence < LOW ? 0.6 : 1,
-                        }}
-                      />
-                    )}
-                  </div>
-                  <span className="mt-1 text-center text-2xs font-medium text-muted tabular-nums">
-                    {String(x.hour).padStart(2, '0')}
-                  </span>
-                  <span className="text-center text-2xs text-subtle tabular-nums">
-                    {Number.isFinite(conf) ? conf : '–'}
-                  </span>
-                  <span className="mt-0.5 flex justify-center">
-                    <WindArrow dirFrom={x.wind?.dirFrom} fit={x.fit} size={16} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {String(x.hour).padStart(2, '0')}
+                </span>
+                <span className="mt-2 flex justify-center">
+                  <WindArrow dirFrom={x.wind?.dirFrom} fit={x.fit} size={14} />
+                </span>
+                <span className="mt-0.5 text-center text-2xs leading-3 text-subtle tabular-nums">
+                  {x.wind ? Math.round(x.wind.speed) : '–'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
-      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 pl-7 text-2xs text-subtle">
-        <span>
-          {t('sites.chart.confidence')} · {t('sites.chart.wind')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span
-            aria-hidden
-            className="inline-block h-3 w-4 rounded-sm"
-            style={{ backgroundImage: `${HATCH}, ${barFill(70, true)}`, opacity: 0.6 }}
-          />
-          {t('sites.chart.lowConfidence')}
-        </span>
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-2xs text-subtle">
+        <span>{t('sites.chart.wind')}</span>
+        {hours.some((x) => x.confidence < LOW) && (
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="inline-block h-2.5 w-4 rounded-[3px]"
+              style={{ backgroundColor: solidScoreColor(60), backgroundImage: HATCH }}
+            />
+            {t('sites.chart.lowConfidence')}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

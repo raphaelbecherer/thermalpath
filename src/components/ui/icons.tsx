@@ -1,7 +1,7 @@
 import type { ReactNode, SVGProps } from 'react';
 
 /**
- * ThermalPath icon set: 24 × 24, 2 px round strokes, `currentColor`. Drawn for this app (no
+ * ThermalPath icon set: 24 × 24, 1.75 px round strokes, `currentColor`. Drawn for this app (no
  * icon library). Decorative by default (aria-hidden); pass `title` for a standalone icon.
  */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number; title?: string };
@@ -15,7 +15,7 @@ function make(name: string, body: ReactNode, filled = false) {
         viewBox="0 0 24 24"
         fill={filled ? 'currentColor' : 'none'}
         stroke={filled ? 'none' : 'currentColor'}
-        strokeWidth={2}
+        strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden={title ? undefined : true}
@@ -294,6 +294,50 @@ export const IconSparkle = make(
   'Sparkle',
   <path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" />,
 );
+
+/** Settings: two sliders. */
+export const IconSettings = make(
+  'Settings',
+  <>
+    <path d="M4 8h8M17.5 8H20M4 16h2.5M12 16h8" />
+    <circle cx="14.75" cy="8" r="2.5" />
+    <circle cx="9.25" cy="16" r="2.5" />
+  </>,
+);
+export const IconPlus = make('Plus', <path d="M12 5v14M5 12h14" />);
+export const IconMinus = make('Minus', <path d="M5 12h14" />);
+/** Position: a navigation arrow (filled while the map follows it). */
+export const IconLocate = make('Locate', <path d="M20 4 3.5 11l7 2.5L13 20.5 20 4Z" />);
+export const IconLocateOn = make(
+  'LocateOn',
+  <path d="M21 2.6 2.4 10.4c-.9.4-.8 1.6.1 1.9l6.9 2.4 2.4 6.9c.3.9 1.6 1 1.9.1L21.6 3.2c.2-.5-.2-.8-.6-.6Z" />,
+  true,
+);
+/** Climb: an arrow leaving the ground. */
+export const IconClimb = make(
+  'Climb',
+  <>
+    <path d="M12 17V5m-5 5 5-5 5 5" />
+    <path d="M5 20.5h14" />
+  </>,
+);
+export const IconFlag = make(
+  'Flag',
+  <>
+    <path d="M6 21V4" />
+    <path d="M6 5c4-2 7 2 12 0v8c-5 2-8-2-12 0" />
+  </>,
+);
+export const IconArrowRight = make('ArrowRight', <path d="M5 12h14m-6-6 6 6-6 6" />);
+/** Compass needle; the caller turns it to north. */
+export function CompassNeedle({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false">
+      <path d="M12 2.5 15.6 12H8.4L12 2.5Z" fill="var(--color-danger-strong)" />
+      <path d="M12 21.5 8.4 12h7.2L12 21.5Z" fill="currentColor" opacity="0.45" />
+    </svg>
+  );
+}
 
 /** Brand mark: a thermal rising to the sun (matches public/favicon.svg). */
 export function BrandMark({ size = 32 }: { size?: number }) {

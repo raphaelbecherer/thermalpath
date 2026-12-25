@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
 import { addBasemapImages, applyBasemapTheme, basemapSky, buildBasemapStyle } from './basemapStyle';
+import { insetOffset, useMapStore } from '../store/mapStore';
 import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
 import { SitesLayer } from './SitesLayer';
@@ -14,6 +15,7 @@ import { ExtraLayers } from './ExtraLayers';
 import { PlanLayer } from './PlanLayer';
 import { LearnLayer } from './LearnLayer';
 import { HotspotLayers } from './HotspotLayers';
+import { createLocator } from './locate';
 
 /**
  * 3D terrain has its own source, added on first use: MapLibre renders hillshade and terrain
@@ -32,30 +34,52 @@ export function MapView() {
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const narrow = containerRef.current.clientWidth < 700;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: buildBasemapStyle(useUiStore.getState().theme),
       center: config.map.initialCenter,
-      zoom:
-        containerRef.current.clientWidth < 700
-          ? config.map.initialZoomNarrow
-          : config.map.initialZoom,
+      zoom: narrow ? config.map.initialZoomNarrow : config.map.initialZoom,
       maxPitch: config.map.maxPitch,
       attributionControl: { compact: true },
     });
     addBasemapImages(map);
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    // Zoom, compass, 3D and position have the app's own buttons (MapControls).
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-    map.addControl(
-      new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
-      'top-right',
-    );
-    map.on('load', () => setLoadedMap(map));
+    // The time dock covers the lower part of the map: start with the first view above it.
+    const [dx, dy] = insetOffset(useMapStore.getState().inset);
+    if (dx || dy) map.panBy([-dx, -dy], { animate: false });
+
+    const locator = createLocator(map);
+    const onTurn = () => {
+      const bearing = map.getBearing();
+      const tilted = map.getPitch() > 0.5 && !useUiStore.getState().terrain3d;
+      useMapStore.setState({ bearing, turned: Math.abs(bearing) > 0.5 || tilted });
+    };
+    map.on('rotate', onTurn);
+    map.on('pitch', onTurn);
+    map.on('load', () => {
+      // Phones have no room for the full attribution: it starts behind its "i" button.
+      if (narrow)
+        map
+          .getContainer()
+          .querySelector('.maplibregl-ctrl-attrib')
+          ?.classList.remove('maplibregl-compact-show');
+      setLoadedMap(map);
+      useMapStore.setState({ map, toggleLocate: locator.toggle });
+    });
     mapRef.current = map;
     // Exposed for the E2E smoke test and debugging.
     (window as unknown as { __thermalpathMap?: MlMap }).__thermalpathMap = map;
     return () => {
       setLoadedMap(null);
+      locator.dispose();
+      useMapStore.setState({
+        map: null,
+        bearing: 0,
+        turned: false,
+        toggleLocate: () => undefined,
+      });
       map.remove();
       mapRef.current = null;
     };

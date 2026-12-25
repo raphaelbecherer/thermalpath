@@ -8,7 +8,7 @@ import { DEFAULT_ROUTE_CONFIG } from '../../lib/routing';
 import { CLIMB_COLORS } from '../../map/learnStyle';
 import { fmtDuration, fmtTime } from './format';
 import { PanelShell } from '../ui/PanelShell';
-import { IconAirspace, IconChart, IconTrash, IconUpload } from '../ui/icons';
+import { IconAirspace, IconTrash, IconUpload } from '../ui/icons';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -48,12 +48,10 @@ export function LearnPanel() {
       label={t('learn.title')}
       testId="learn-panel"
       title={t('learn.title')}
-      icon={<IconChart size={22} />}
       open={open}
       onToggle={() => setOpen(!open)}
       expandLabel={t('learn.expand')}
       collapseLabel={t('learn.collapse')}
-      className={dragging ? 'ring-4 ring-accent' : ''}
       sectionProps={{
         onDragOver: (e) => {
           e.preventDefault();
@@ -201,7 +199,7 @@ export function LearnPanel() {
 
             <div>
               <p className="mb-1 text-xs text-muted">{t('learn.legend.climb')}</p>
-              <div className="flex overflow-hidden rounded-full text-2xs font-semibold text-navy-950 tabular-nums">
+              <div className="flex overflow-hidden rounded-full text-2xs font-semibold text-on-primary tabular-nums">
                 {CLIMB_COLORS.map(([v, c]) => (
                   <span
                     key={v}

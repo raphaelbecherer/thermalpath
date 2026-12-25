@@ -7,6 +7,7 @@ import { timeIndex, type BBox } from '../lib/forecast';
 import { updateForecastLayers, updateWindLayer } from './forecastLayers';
 import { loadTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
+import { useSitesStore } from '../store/sitesStore';
 import { useUiStore } from '../store/uiStore';
 import { usePlanStore } from '../store/planStore';
 import { useHotspotStore } from '../store/hotspotStore';
@@ -22,6 +23,13 @@ declare global {
 function viewOf(map: MlMap): { bbox: BBox; zoom: number } {
   const b = map.getBounds();
   return { bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom() };
+}
+
+/** The tapped point: a neutral ring, so it is not mistaken for a score. */
+function pointMarker(): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'tp-point-marker';
+  return el;
 }
 
 /** Keeps the forecast store's view in sync with the map and redraws overlays on change. */
@@ -88,6 +96,8 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         usePlanStore.getState().tap({ lat: e.lngLat.lat, lon: e.lngLat.lng });
         return;
       }
+      // A point and a launch site are shown in the same place: one replaces the other.
+      useSitesStore.getState().selectSite(null);
       useForecastStore.getState().setSelected({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     };
     map.on('click', onClick);
@@ -102,7 +112,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
       markerRef.current = null;
       return;
     }
-    markerRef.current ??= new maplibregl.Marker({ color: '#f28c28' });
+    markerRef.current ??= new maplibregl.Marker({ element: pointMarker(), anchor: 'center' });
     markerRef.current.setLngLat([selected.lon, selected.lat]).addTo(map);
   }, [map, selected]);
 

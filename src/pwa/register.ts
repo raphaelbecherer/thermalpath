@@ -37,7 +37,7 @@ export function initPwa(): void {
     const s = useSitesStore.getState();
     if (s.forecasts?.staleSince || s.forecastStatus === 'error') {
       useSitesStore.setState({ forecastStatus: 'idle' });
-      void s.loadForecasts(f.date);
+      void s.loadForecasts();
     }
   };
   window.addEventListener('online', onConnectivity);

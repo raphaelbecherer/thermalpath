@@ -61,6 +61,11 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   expect(renderMs).toBeLessThan(500);
   expect(Date.now() - t0).toBeLessThan(1500);
 
+  // The legend is folded until asked for and then follows the layers that are on.
+  await expect(page.getByTestId('score-legend')).toBeHidden();
+  await page.getByRole('button', { name: 'Legend' }).click();
+  await expect(page.getByTestId('score-legend')).toBeVisible();
+
   // Layer toggles live in the layer sheet.
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
   await expect(page.getByTestId('layer-sheet')).toBeVisible();
@@ -92,6 +97,8 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   await expect(page.getByTestId('airspace-status')).toContainText(/OpenAIP/);
   await page.getByRole('button', { name: 'Close layers' }).click();
   await expect(page.getByTestId('layer-sheet')).toBeHidden();
+  await page.getByRole('button', { name: 'Legend' }).click();
+  await expect(page.getByTestId('airspace-status')).toBeVisible();
 
   // Tap the map: the info card opens with the score breakdown.
   await slider.fill('14');
@@ -108,8 +115,11 @@ test('forecast layers load, the slider redraws quickly from cache, layers toggle
   await expect(card).toContainText('Sun on slope');
   await expect(card).toContainText('(GFS)');
   await expect(page.getByTestId('info-score')).toHaveText(/^\d+$/);
+  // On wide screens it takes the place of the day panel, and gives it back.
+  await expect(page.getByTestId('day-panel')).toBeHidden();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(card).toBeHidden();
+  await expect(page.getByTestId('day-panel')).toBeVisible();
 
   // Weather-risk warnings are always shown when present (fixture: shower at 19:00).
   await slider.fill('19');

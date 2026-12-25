@@ -9,9 +9,8 @@ import { pointsNeeded, type PlanPoint, type TaskMode } from '../../lib/plans';
 import { POLAR_PRESETS, validatePolar, type PolarId } from '../../lib/routing';
 import { PlanResults } from './PlanResults';
 import { SavedPlans } from './SavedPlans';
-import { useUiStore } from '../../store/uiStore';
 import { PanelShell } from '../ui/PanelShell';
-import { IconAirspace, IconCheck, IconClose, IconPin, IconRoute, IconSun } from '../ui/icons';
+import { IconAirspace, IconCheck, IconClose, IconPin, IconRoute } from '../ui/icons';
 
 const MODES: TaskMode[] = ['goal', 'triangle'];
 const POLARS: PolarId[] = ['en-a', 'en-b', 'en-c', 'custom'];
@@ -60,31 +59,15 @@ export function PlanPanel() {
   const pointLabel = (pt: PlanPoint) =>
     pt.name ?? t('plan.coords', { lat: pt.lat.toFixed(4), lon: pt.lon.toFixed(4) });
 
-  const theme = useUiStore((st) => st.theme);
-  const toggleTheme = useUiStore((st) => st.toggleTheme);
-
   return (
     <PanelShell
       label={t('plan.title')}
       testId="plan-panel"
       title={t('plan.title')}
-      icon={<IconRoute size={22} />}
       open={open}
       onToggle={() => setOpen(!open)}
       expandLabel={t('plan.expand')}
       collapseLabel={t('plan.collapse')}
-      actions={
-        <button
-          type="button"
-          aria-pressed={theme === 'light'}
-          aria-label={t('map.themeLight')}
-          title={t('map.themeLight')}
-          onClick={toggleTheme}
-          className="btn btn-ghost btn-icon aria-pressed:text-accent-text"
-        >
-          <IconSun size={22} />
-        </button>
-      }
       pinned={
         /* Airspace and weather-risk warnings stay visible even when the panel is collapsed. */
         keyMissing && (
@@ -159,7 +142,7 @@ export function PlanPanel() {
                     aria-hidden
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       point
-                        ? 'bg-route text-navy-950'
+                        ? 'bg-route text-on-primary'
                         : 'border-2 border-dashed border-border-strong text-subtle'
                     }`}
                   >

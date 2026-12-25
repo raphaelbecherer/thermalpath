@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import i18n from '../../src/i18n';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
-import { ForecastPanel } from '../../src/components/ForecastPanel';
+import { TimeDock } from '../../src/components/dock/TimeDock';
 import { WeatherWarnings } from '../../src/components/WeatherWarnings';
 import { LayerSheet } from '../../src/components/LayerSheet';
 import { useUiStore } from '../../src/store/uiStore';
@@ -38,22 +38,21 @@ beforeEach(async () => {
   });
 });
 
-describe('ForecastPanel', () => {
+describe('TimeDock', () => {
   it('shows three days, the hour and model status', () => {
-    render(<ForecastPanel />);
+    render(<TimeDock />);
     const days = screen.getByRole('group', { name: 'Day' }).querySelectorAll('button');
     expect(days).toHaveLength(3);
     expect(days[0]).toHaveTextContent('Today');
     expect(screen.getByRole('slider')).toHaveValue('10');
     expect(screen.getByTestId('forecast-status')).toHaveTextContent('Model: ICON-D2 · cached');
-    expect(screen.getByText(/Estimated from cloud base/)).toBeInTheDocument();
   });
 
   it('moves the hour slider and toggles layers and wind levels', () => {
     useUiStore.setState({ layersOpen: true });
     render(
       <>
-        <ForecastPanel />
+        <TimeDock />
         <LayerSheet />
       </>,
     );
@@ -69,21 +68,38 @@ describe('ForecastPanel', () => {
     expect(useUiStore.getState().layersOpen).toBe(false);
   });
 
-  it('folds the legends but never the airspace notice', () => {
-    render(<ForecastPanel />);
+  it('unfolds the legends on request and always shows the airspace notice', () => {
+    render(<TimeDock />);
     const toggle = screen.getByRole('button', { name: 'Legend' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('score-legend')).not.toBeVisible();
     expect(screen.getByTestId('airspace-status')).toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('score-legend')).toBeVisible();
+    expect(screen.getByText(/Estimated from cloud base/)).toBeVisible();
+    expect(screen.getByTestId('airspace-status')).toBeVisible();
+    // Without a key the notice stays, even with the airspace layer switched off.
+    act(() => useForecastStore.getState().toggleLayer('airspace'));
+    expect(screen.getByTestId('airspace-status')).toHaveTextContent('OpenAIP');
+  });
+
+  it('offers to try again only when loading failed', () => {
+    const reload = vi.fn(async () => undefined);
+    useForecastStore.setState({ reload });
+    render(<TimeDock />);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('reports a missing hour and errors', () => {
     useForecastStore.setState({ hour: 7 });
-    const { rerender } = render(<ForecastPanel />);
+    const { rerender } = render(<TimeDock />);
     expect(screen.getByTestId('forecast-status')).toHaveTextContent('No forecast for this hour');
     act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
-    rerender(<ForecastPanel />);
+    rerender(<TimeDock />);
     expect(screen.getByTestId('forecast-status')).toHaveTextContent(
       'Forecast unavailable: HTTP 500',
     );
@@ -94,7 +110,7 @@ describe('ForecastPanel', () => {
     useUiStore.setState({ layersOpen: true });
     render(
       <>
-        <ForecastPanel />
+        <TimeDock />
         <LayerSheet />
       </>,
     );

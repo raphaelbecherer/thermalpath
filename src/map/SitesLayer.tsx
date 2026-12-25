@@ -1,110 +1,147 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl';
-import { SCORE_STOPS, scoreColor, type Rgba } from '../lib/scoring';
+import { insetOffset, useMapStore } from '../store/mapStore';
+import { useForecastStore } from '../store/forecastStore';
 import { useSitesStore } from '../store/sitesStore';
 import { useSiteDays } from '../components/sites/useSiteHours';
 import { useUiStore } from '../store/uiStore';
 import { usePlanStore } from '../store/planStore';
-import { overlayLabelPaint, MAP_FONT } from './basemapStyle';
+import { overlayLabelPaint, MAP_FONT_STRONG } from './basemapStyle';
+import { ensurePin, pinFontReady } from './sitePins';
 
 const SOURCE = 'sites';
 /** Invisible, larger circle: the touch target (gloves). */
 export const SITES_HIT_LAYER = 'sites-hit';
-const DOT = 'sites-dot';
+const PIN = 'sites-dot';
 const LABEL = 'sites-label';
+/** The pin's body sits above the launch point; the touch target follows it (px). */
+const HIT_SHIFT = -9;
 
-/** Launch site markers, coloured by the best launchable score of the selected day. */
+/** Launch sites as pins with the best launchable score of the selected day. */
 export function SitesLayer({ map }: { map: MlMap }) {
   const sites = useSitesStore((s) => s.sites);
   const selectedId = useSitesStore((s) => s.selectedId);
   const focus = useSitesStore((s) => s.focus);
+  const theme = useUiStore((s) => s.theme);
   const days = useSiteDays();
+  const [fontReady, setFontReady] = useState(false);
 
   useEffect(() => {
     void useSitesStore.getState().loadSites();
+    let alive = true;
+    void pinFontReady().then(() => alive && setFontReady(true));
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const data = useMemo(
-    () => ({
-      type: 'FeatureCollection' as const,
-      features: sites.map((s) => {
-        const best = days[s.id]?.rating.best;
-        const [r, g, b] = best
-          ? scoreColor(SCORE_STOPS, Math.max(best.score, 52), [0, 0, 0, 0] as Rgba)
-          : [91, 114, 134];
-        return {
-          type: 'Feature' as const,
-          geometry: { type: 'Point' as const, coordinates: [s.lon, s.lat] },
-          properties: {
-            id: s.id,
-            name: best ? `${s.name} ${Math.round(best.score)}` : s.name,
-            color: `rgb(${r},${g},${b})`,
-            selected: s.id === selectedId,
-          },
+  const pins = useMemo(
+    () =>
+      sites.map((site) => {
+        const best = days[site.id]?.rating.best;
+        const look = {
+          score: best ? best.score : null,
+          selected: site.id === selectedId,
+          theme,
         };
+        return { site, look };
       }),
-    }),
-    [sites, days, selectedId],
+    [sites, days, selectedId, theme],
   );
 
   useEffect(() => {
-    if (!map.getSource(SOURCE)) {
-      map.addSource(SOURCE, { type: 'geojson', data });
-      map.addLayer({
-        id: SITES_HIT_LAYER,
-        type: 'circle',
-        source: SOURCE,
-        paint: { 'circle-radius': 24, 'circle-opacity': 0, 'circle-stroke-opacity': 0 },
-      });
-      map.addLayer({
-        id: DOT,
-        type: 'circle',
-        source: SOURCE,
-        paint: {
-          'circle-radius': ['case', ['get', 'selected'], 11, 8],
-          'circle-color': ['get', 'color'],
-          'circle-stroke-color': ['case', ['get', 'selected'], '#ffffff', 'rgba(7,13,19,0.85)'],
-          'circle-stroke-width': ['case', ['get', 'selected'], 3, 2],
+    if (!fontReady) return;
+    const data = {
+      type: 'FeatureCollection' as const,
+      features: pins.map(({ site, look }) => ({
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: [site.lon, site.lat] },
+        properties: {
+          id: site.id,
+          name: site.name,
+          pin: ensurePin(map, look),
+          tag: look.score !== null,
+          // Best scores on top; the selected site above everything.
+          rank: look.selected ? 1000 : (look.score ?? -1),
         },
-      });
-
-      map.addLayer({
-        id: LABEL,
-        type: 'symbol',
-        source: SOURCE,
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': MAP_FONT,
-          'text-size': 12,
-          'text-offset': [0, 1.3],
-          'text-anchor': 'top',
-          'text-optional': true,
-        },
-        paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
-      });
-    } else {
+      })),
+    };
+    if (map.getSource(SOURCE)) {
       (map.getSource(SOURCE) as GeoJSONSource).setData(data);
+      return;
     }
-  }, [map, data]);
+    map.addSource(SOURCE, { type: 'geojson', data });
+    map.addLayer({
+      id: SITES_HIT_LAYER,
+      type: 'circle',
+      source: SOURCE,
+      paint: {
+        'circle-radius': 24,
+        'circle-translate': [0, HIT_SHIFT],
+        'circle-opacity': 0,
+        'circle-stroke-opacity': 0,
+      },
+    });
+    map.addLayer({
+      id: LABEL,
+      type: 'symbol',
+      source: SOURCE,
+      minzoom: 8.4,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': MAP_FONT_STRONG,
+        'text-size': 11.5,
+        'text-letter-spacing': 0.02,
+        'text-offset': ['case', ['get', 'tag'], ['literal', [0, 0.35]], ['literal', [0, 0.75]]],
+        'text-anchor': 'top',
+        'text-padding': 3,
+        // Better launches get their name first where there is no room for all.
+        'symbol-sort-key': ['-', 0, ['get', 'rank']],
+      },
+      paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
+    });
+    map.addLayer({
+      id: PIN,
+      type: 'symbol',
+      source: SOURCE,
+      layout: {
+        'icon-image': ['get', 'pin'],
+        'icon-anchor': ['case', ['get', 'tag'], 'bottom', 'center'],
+        'icon-allow-overlap': true,
+        'symbol-sort-key': ['get', 'rank'],
+      },
+    });
+  }, [map, pins, fontReady]);
 
   useEffect(() => {
     const onClick = (e: MapLayerMouseEvent) => {
-      const id = e.features?.[0]?.properties?.id;
-      if (typeof id !== 'string') return;
+      // Of several sites under one finger, the nearest pin wins.
+      let id: string | null = null;
+      let nearest = Infinity;
+      for (const f of e.features ?? []) {
+        if (f.geometry.type !== 'Point') continue;
+        const p = map.project(f.geometry.coordinates as [number, number]);
+        const d = Math.hypot(p.x - e.point.x, p.y + HIT_SHIFT - e.point.y);
+        if (d < nearest) {
+          nearest = d;
+          id = String(f.properties.id);
+        }
+      }
+      const site = useSitesStore.getState().sites.find((x) => x.id === id);
+      if (!site) return;
       if (useUiStore.getState().tab === 'plan') {
         // Plan tab: a launch site becomes the next task point (with its launch elevation).
-        const site = useSitesStore.getState().sites.find((x) => x.id === id);
-        if (site)
-          usePlanStore.getState().tap({
-            lat: site.lat,
-            lon: site.lon,
-            name: site.name,
-            siteId: site.id,
-            altitude: site.elevation,
-          });
+        usePlanStore.getState().tap({
+          lat: site.lat,
+          lon: site.lon,
+          name: site.name,
+          siteId: site.id,
+          altitude: site.elevation,
+        });
         return;
       }
-      useSitesStore.getState().selectSite(id);
+      useForecastStore.getState().setSelected(null);
+      useSitesStore.getState().selectSite(site.id);
     };
     const enter = () => (map.getCanvas().style.cursor = 'pointer');
     const leave = () => (map.getCanvas().style.cursor = '');
@@ -120,7 +157,11 @@ export function SitesLayer({ map }: { map: MlMap }) {
 
   useEffect(() => {
     if (!focus) return;
-    map.easeTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), 10.5) });
+    map.easeTo({
+      center: [focus.lon, focus.lat],
+      zoom: Math.max(map.getZoom(), 10.5),
+      offset: insetOffset(useMapStore.getState().inset),
+    });
   }, [map, focus]);
 
   return null;

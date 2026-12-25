@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePwaStore } from '../store/pwaStore';
 import { isIosSafari } from '../pwa/detect';
-import { IconCheck, IconInstall, IconRefresh } from './ui/icons';
+import { IconInstall, IconRefresh } from './ui/icons';
 
 const IOS_HINT_KEY = 'thermalpath.iosHintDismissed';
 
@@ -14,144 +14,108 @@ function readDismissed(): boolean {
   }
 }
 
-/** Toast: icon, message, actions. */
-function Toast({
+function Prompt({
   icon,
-  children,
-  actions,
+  text,
   role,
   testId,
+  children,
 }: {
   icon: ReactNode;
-  children: ReactNode;
-  actions: ReactNode;
+  text: string;
   role?: 'alert' | 'status';
   testId?: string;
+  children: ReactNode;
 }) {
   return (
     <div
       role={role}
       data-testid={testId}
-      className="panel pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-card py-2 pr-2 pl-3 text-sm shadow-modal ring-1 ring-border motion-safe:animate-sheet-in"
+      className="surface pointer-events-auto w-full max-w-sm rounded-control px-3 pt-2.5 pb-2 motion-safe:animate-fade-in"
     >
-      <span className="text-accent-text">{icon}</span>
-      <span className="flex-1 leading-snug">{children}</span>
-      <span className="flex shrink-0 gap-1.5">{actions}</span>
+      <p className="flex items-start gap-2 text-[0.8125rem] leading-[1.125rem]">
+        <span className="mt-px text-muted">{icon}</span>
+        {text}
+      </p>
+      <div className="mt-1.5 flex gap-2">{children}</div>
     </div>
   );
 }
 
-/** Update prompt, offline-ready note, install button and the iOS "Add to Home Screen" hint. */
+const primary = 'btn btn-primary btn-sm flex-1';
+const quiet = 'btn btn-secondary btn-sm flex-1';
+
+/**
+ * New version, install and the iOS "Add to Home Screen" hint. They queue up below the notices
+ * on the map, so they never cover a warning, and stay out of Fly mode.
+ */
 export function PwaPrompts() {
   const { t } = useTranslation();
-  const s = usePwaStore();
-  const [iosDismissed, setIosDismissed] = useState(readDismissed);
+  const needRefresh = usePwaStore((s) => s.needRefresh);
+  const updateSW = usePwaStore((s) => s.updateSW);
+  const installEvent = usePwaStore((s) => s.installEvent);
+  const standalone = usePwaStore((s) => s.standalone);
+  const set = usePwaStore((s) => s.set);
+  const [installLater, setInstallLater] = useState(readDismissed);
   const ios =
     typeof navigator !== 'undefined' &&
     isIosSafari(navigator.userAgent, navigator.maxTouchPoints ?? 0);
-  const showIos = ios && !s.standalone && !iosDismissed;
+  // Asked once; afterwards installing stays available in the settings.
+  const later = () => {
+    setInstallLater(true);
+    try {
+      localStorage.setItem(IOS_HINT_KEY, '1');
+    } catch {
+      // Private mode: hide for this session only.
+    }
+  };
 
-  if (!s.needRefresh && !s.offlineReady && !s.installEvent && !showIos) return null;
-
-  return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-3 lg:inset-x-auto lg:right-6 lg:bottom-6 lg:items-end">
-      {s.needRefresh && (
-        <Toast
-          role="alert"
-          testId="pwa-update"
-          icon={<IconRefresh size={20} />}
-          actions={
-            <>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => void s.updateSW?.()}
-              >
-                {t('pwa.reload')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => s.set({ needRefresh: false })}
-              >
-                {t('pwa.later')}
-              </button>
-            </>
-          }
+  if (needRefresh)
+    return (
+      <Prompt
+        role="alert"
+        testId="pwa-update"
+        icon={<IconRefresh size={16} strokeWidth={2} />}
+        text={t('pwa.updateAvailable')}
+      >
+        <button type="button" className={primary} onClick={() => void updateSW?.()}>
+          {t('pwa.reload')}
+        </button>
+        <button type="button" className={quiet} onClick={() => set({ needRefresh: false })}>
+          {t('pwa.later')}
+        </button>
+      </Prompt>
+    );
+  if (installLater || standalone) return null;
+  if (installEvent)
+    return (
+      <Prompt icon={<IconInstall size={16} strokeWidth={2} />} text={t('pwa.installText')}>
+        <button
+          type="button"
+          className={primary}
+          onClick={() => {
+            set({ installEvent: null });
+            void installEvent.prompt().catch(() => undefined);
+          }}
         >
-          {t('pwa.updateAvailable')}
-        </Toast>
-      )}
-      {s.offlineReady && !s.needRefresh && (
-        <Toast
-          role="status"
-          icon={<IconCheck size={20} />}
-          actions={
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => s.set({ offlineReady: false })}
-            >
-              {t('pwa.ok')}
-            </button>
-          }
-        >
-          {t('pwa.offlineReady')}
-        </Toast>
-      )}
-      {s.installEvent && (
-        <Toast
-          icon={<IconInstall size={20} />}
-          actions={
-            <>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  const e = s.installEvent;
-                  s.set({ installEvent: null });
-                  void e?.prompt().catch(() => undefined);
-                }}
-              >
-                {t('pwa.install')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => s.set({ installEvent: null })}
-              >
-                {t('pwa.later')}
-              </button>
-            </>
-          }
-        >
-          {t('pwa.installText')}
-        </Toast>
-      )}
-      {showIos && (
-        <Toast
-          testId="ios-install-hint"
-          icon={<IconInstall size={20} />}
-          actions={
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setIosDismissed(true);
-                try {
-                  localStorage.setItem(IOS_HINT_KEY, '1');
-                } catch {
-                  // Private mode: hide for this session only.
-                }
-              }}
-            >
-              {t('pwa.ok')}
-            </button>
-          }
-        >
-          {t('pwa.iosHint')}
-        </Toast>
-      )}
-    </div>
-  );
+          {t('pwa.install')}
+        </button>
+        <button type="button" className={quiet} onClick={later}>
+          {t('pwa.later')}
+        </button>
+      </Prompt>
+    );
+  if (ios)
+    return (
+      <Prompt
+        testId="ios-install-hint"
+        icon={<IconInstall size={16} strokeWidth={2} />}
+        text={t('pwa.iosHint')}
+      >
+        <button type="button" className={quiet} onClick={later}>
+          {t('pwa.ok')}
+        </button>
+      </Prompt>
+    );
+  return null;
 }
