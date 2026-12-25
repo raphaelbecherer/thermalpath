@@ -15,6 +15,7 @@ import { ExtraLayers } from './ExtraLayers';
 import { PlanLayer } from './PlanLayer';
 import { LearnLayer } from './LearnLayer';
 import { HotspotLayers } from './HotspotLayers';
+import { ProbeMarker } from './ProbeMarker';
 import { createLocator } from './locate';
 
 /**
@@ -109,6 +110,7 @@ export function MapView() {
       {loadedMap && <PlanLayer map={loadedMap} />}
       {loadedMap && <HotspotLayers map={loadedMap} />}
       {loadedMap && <LearnLayer map={loadedMap} />}
+      {loadedMap && <ProbeMarker map={loadedMap} />}
     </>
   );
 }

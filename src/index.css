@@ -63,6 +63,9 @@
   --color-border-strong: #70808d;
   /* The map's own ground colour, for swatches and loading states */
   --color-map-land: #19232a;
+  /* Terrain in side view (altitude charts) */
+  --color-ground: #2b363e;
+  --color-ground-line: #56656f;
 
   /* Text */
   --color-text: #f3f6f8;
@@ -166,6 +169,8 @@
   --color-border: #dee3e7;
   --color-border-strong: #7a8893;
   --color-map-land: #e8ece0;
+  --color-ground: #dfe4e2;
+  --color-ground-line: #a3b0b3;
   --color-text: #0f1a22;
   --color-muted: #42515d;
   --color-subtle: #586773;
@@ -207,6 +212,8 @@
   --color-border: #29333b;
   --color-border-strong: #70808d;
   --color-map-land: #19232a;
+  --color-ground: #2b363e;
+  --color-ground-line: #56656f;
   --color-text: #f3f6f8;
   --color-muted: #aab5be;
   --color-subtle: #8c99a4;
@@ -632,7 +639,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
-  max-width: 100%;
+  max-width: calc(100% - var(--map-inset-left, 0px));
   padding: 0 0.75rem 0.625rem;
   transition: bottom 200ms var(--ease-standard);
 }
@@ -692,4 +699,17 @@
     0 0 0 1.5px var(--color-surface),
     inset 0 0 0 1.5px var(--color-surface),
     0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+/* The place an altitude chart or a list points at (ProbeMarker). */
+.tp-probe {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  border: 3px solid var(--color-text);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 4px 14px rgb(0 0 0 / 0.45);
+  pointer-events: none;
 }

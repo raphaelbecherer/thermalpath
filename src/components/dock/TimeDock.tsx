@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dateText, decimal, hh, rounded } from '../../lib/format';
 import { SCORE_GRADIENT } from '../../lib/scoring';
-import { HOURS, useForecastStore } from '../../store/forecastStore';
+import { useForecastStore } from '../../store/forecastStore';
 import { RiskLines } from '../day/RiskLines';
 import { hourTexts } from '../day/insight';
 import { IconCeiling, IconChevronUp, IconClimb, IconWind } from '../ui/icons';
@@ -12,6 +12,7 @@ import { useOutlook } from '../useOutlook';
 import { AirspaceNote } from './AirspaceNote';
 import { DayCurve, type CurveHour } from './DayCurve';
 import { DaySelector } from './DaySelector';
+import { EMPTY_DAY } from './emptyDay';
 import { Legend } from './Legend';
 import { useForecastStatus } from './useForecastStatus';
 import { useNowHour } from './useNow';
@@ -21,8 +22,6 @@ const DOT = {
   warn: 'bg-caution',
   busy: 'bg-info motion-safe:animate-pulse',
 } as const;
-
-const EMPTY: CurveHour[] = HOURS.map((hour) => ({ hour, score: NaN }));
 
 /**
  * When to look: day, hour and how the day develops, with where the data comes from. On phones
@@ -55,7 +54,7 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
             score: h.score,
             risk: h.warnings.length > 0,
           }))
-        : EMPTY,
+        : EMPTY_DAY,
     [outlook],
   );
   const at = byHour.get(hour);

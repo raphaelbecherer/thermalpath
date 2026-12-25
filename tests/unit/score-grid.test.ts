@@ -205,8 +205,9 @@ describe('heatmap', () => {
     const even = scoreContrast(new Float32Array([50, NaN, 50, 50.4, 50]))!;
     expect(even.hi - even.lo).toBeGreaterThanOrEqual(DEFAULT_CONTRAST.minSpread);
     const wide = scoreContrast(Float32Array.from({ length: 101 }, (_, i) => i))!;
-    expect(wide.lo).toBeCloseTo(25, 0);
-    expect(wide.hi).toBeCloseTo(97, 0);
+    // Scores 0..100, evenly spread: the anchors sit at the configured percentiles.
+    expect(wide.lo).toBeCloseTo(DEFAULT_CONTRAST.loPct * 100, 0);
+    expect(wide.hi).toBeCloseTo(DEFAULT_CONTRAST.hiPct * 100, 0);
   });
 
   it('leaves cells without data and zero scores transparent', () => {

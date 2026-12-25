@@ -12,6 +12,14 @@ export interface Inset {
   left: number;
 }
 
+/** A moment of a flight pointed at in a chart or list, and where that is. */
+export interface Probe {
+  lat: number;
+  lon: number;
+  /** Position on the chart's time axis. */
+  at: number;
+}
+
 interface MapState {
   /** The loaded map (null while MapLibre loads). Type-only import: no map code in the shell. */
   map: MlMap | null;
@@ -22,6 +30,9 @@ interface MapState {
   locate: LocateState;
   /** Show the pilot's position, recentre on it, or stop (set by the map). */
   toggleLocate: () => void;
+  /** Shared by the altitude charts, the lists beside them and the map, which shows a dot. */
+  probe: Probe | null;
+  setProbe: (probe: Probe | null) => void;
   /** Camera moves keep their target clear of this (useMapInset). */
   inset: Inset;
   setInset: (inset: Partial<Inset>) => void;
@@ -33,6 +44,8 @@ export const useMapStore = create<MapState>((set) => ({
   turned: false,
   locate: 'off',
   toggleLocate: () => undefined,
+  probe: null,
+  setProbe: (probe) => set({ probe }),
   inset: { top: 0, right: 0, bottom: 0, left: 0 },
   setInset: (part) =>
     set((s) => {

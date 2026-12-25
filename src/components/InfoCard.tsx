@@ -1,33 +1,24 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  compassPoint,
-  sampleWind,
-  SliceSampler,
-  timeIndex,
-  type ForecastGrid,
-  type WindLevel,
-} from '../lib/forecast';
+import { compassPoint, sampleWind, timeIndex, type WindLevel } from '../lib/forecast';
 import { decimal, hh, rounded } from '../lib/format';
 import type { NearestPlace } from '../lib/places';
 import {
   DEFAULT_SCORE_CONFIG as CFG,
   evaluatePoint,
-  pointOutlook,
   riskLevel,
-  terrainSampleAt,
   viewScoreContext,
 } from '../lib/scoring';
 import { placeNameAt } from '../map/placeName';
 import { HOURS, useForecastStore } from '../store/forecastStore';
 import { useHotspotStore } from '../store/hotspotStore';
 import { useMapStore } from '../store/mapStore';
-import { useTerrainStore } from '../store/terrainStore';
 import { planFrom } from './sites/planFrom';
 import { IconArrowRight, IconChevronDown, IconClose, IconWarning } from './ui/icons';
 import { Metric } from './ui/Metric';
 import { ScoreArea } from './ui/ScoreArea';
 import { ScoreChip } from './ui/ScoreChip';
+import { usePointDay } from './usePointDay';
 
 const LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
 const MODEL_NAMES: Record<string, string> = {
@@ -118,15 +109,8 @@ function usePoint(selected: { lat: number; lon: number } | null) {
   const staleSince = useForecastStore((s) => s.staleSince);
   const date = useForecastStore((s) => s.date);
   const hour = useForecastStore((s) => s.hour);
-  const terrain = useTerrainStore((s) => s.terrain);
   const hotspots = useHotspotStore((s) => s.provider);
-
-  const ground = useMemo(() => {
-    if (!selected || !forecast) return null;
-    const { lat, lon } = selected;
-    const model = new SliceSampler(forecast as ForecastGrid, 0).locate(lat, lon).elevation();
-    return terrainSampleAt(terrain, lat, lon, model);
-  }, [selected, forecast, terrain]);
+  const { ground, hours: day } = usePointDay(selected);
 
   const now = useMemo(() => {
     if (!selected || !forecast || !ground) return null;
@@ -147,25 +131,6 @@ function usePoint(selected: { lat: number; lon: number } | null) {
     const winds = LEVELS.map((lv) => ({ lv, w: sampleWind(forecast, lv, ti, lat, lon) }));
     return { e, winds, blhModel: forecast.supplements?.boundary_layer_height };
   }, [selected, forecast, comparison, ground, date, hour, hotspots, staleSince]);
-
-  const day = useMemo(
-    () =>
-      selected && forecast && ground
-        ? pointOutlook({
-            forecast,
-            comparison,
-            date,
-            hours: HOURS,
-            now: new Date(),
-            config: CFG,
-            hotspots,
-            staleSince,
-            ground,
-            ...selected,
-          })
-        : [],
-    [selected, forecast, comparison, ground, date, hotspots, staleSince],
-  );
   return { ground, now, day, hour };
 }
 
