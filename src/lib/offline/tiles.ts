@@ -121,36 +121,3 @@ export function tileUrl(template: string, t: Tile): string {
     .replace('{x}', String(t.x))
     .replace('{y}', String(t.y));
 }
-
-/**
- * Glyph URLs (`{fontstack}/{range}.pbf`) for each font and range. The font stack is inserted
- * as MapLibre does (unencoded); fetch/Request normalise spaces the same way for both.
- */
-export function glyphUrls(
-  template: string,
-  fontstacks: readonly string[],
-  ranges: readonly string[],
-): string[] {
-  const out: string[] = [];
-  for (const f of fontstacks) {
-    for (const r of ranges) {
-      out.push(template.replace('{fontstack}', f).replace('{range}', r));
-    }
-  }
-  return out;
-}
-
-const EXPRESSION_OPS = new Set(['get', 'case', 'match', 'coalesce', 'step', 'concat', 'to-string']);
-
-/** Font stacks named literally in a style's `text-font` layout properties. */
-export function styleFontstacks(layers: ReadonlyArray<{ layout?: Record<string, unknown> }>) {
-  const out = new Set<string>();
-  for (const l of layers) {
-    const f = l.layout?.['text-font'];
-    const fonts = Array.isArray(f) && f[0] === 'literal' ? (f[1] as unknown) : f;
-    if (!Array.isArray(fonts) || !fonts.every((x) => typeof x === 'string')) continue;
-    // A bare array starting with an expression operator is not a font list.
-    if (fonts !== f || !EXPRESSION_OPS.has(fonts[0] as string)) out.add(fonts.join(','));
-  }
-  return [...out];
-}

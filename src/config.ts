@@ -8,11 +8,11 @@ export const config = {
   map: {
     /** OpenFreeMap OpenMapTiles vector tiles (TileJSON), styled by src/map/basemapStyle.ts. */
     vectorTilesUrl: 'https://tiles.openfreemap.org/planet',
-    /** OpenFreeMap origin for glyphs (fonts). */
-    openFreeMapOrigin: 'https://tiles.openfreemap.org',
-    /** Upper Austria / Salzkammergut. [lng, lat] */
-    initialCenter: [13.6, 47.8] as [number, number],
-    initialZoom: 8,
+    /** Salzkammergut: the curated launch sites fill the first view. [lng, lat] */
+    initialCenter: [13.62, 47.7] as [number, number],
+    initialZoom: 9.2,
+    /** Narrow screens start a little further out. */
+    initialZoomNarrow: 8.6,
     maxPitch: 75,
   },
   terrain: {
@@ -52,7 +52,7 @@ export const config = {
     lastHour: 19,
     /** Map overlay rendering. */
     rasterSize: 256,
-    maxWindArrows: 140,
+    maxWindArrows: 260,
     /** Minimum zoom for loading forecasts (wider views exceed the rate-limit budget). */
     minZoom: 6.5,
     /**
@@ -179,11 +179,9 @@ export const config = {
     caches: {
       mapStyle: { name: 'tp-map-style', maxEntries: 30, maxAgeDays: 30 },
       mapTiles: { name: 'tp-map-tiles', maxEntries: 4000, maxAgeDays: 30 },
-      glyphs: { name: 'tp-map-glyphs', maxEntries: 200, maxAgeDays: 365 },
-      sprites: { name: 'tp-map-sprites', maxEntries: 20, maxAgeDays: 30 },
       terrain: { name: 'tp-terrain', maxEntries: 3000, maxAgeDays: 60 },
       kk7: { name: 'tp-kk7', maxEntries: 1000, maxAgeDays: 60 },
-      /** Same-origin illustrations (public/brand) and extra font subsets, fetched on first use. */
+      /** Same-origin illustrations (public/brand), fetched on first use. */
       media: { name: 'tp-media', maxEntries: 30, maxAgeDays: 365 },
     },
     /** URL prefixes the runtime cache routes match on. */
@@ -198,8 +196,6 @@ export const config = {
       kk7Zooms: [8, 12] as [number, number],
       maxTiles: 1500,
       concurrency: 6,
-      /** Glyph ranges stored per font (Latin incl. German umlauts and ß). */
-      glyphRanges: ['0-255', '256-511', '8192-8447'],
     },
   },
   /** Fly mode (SPEC §5 Phase 4): in-flight next-thermal guidance. */

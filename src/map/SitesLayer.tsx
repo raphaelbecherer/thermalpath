@@ -67,23 +67,21 @@ export function SitesLayer({ map }: { map: MlMap }) {
           'circle-stroke-width': ['case', ['get', 'selected'], 3, 2],
         },
       });
-      // Labels need the style's glyphs (absent in the blank E2E style).
-      if (map.getStyle().glyphs) {
-        map.addLayer({
-          id: LABEL,
-          type: 'symbol',
-          source: SOURCE,
-          layout: {
-            'text-field': ['get', 'name'],
-            'text-font': MAP_FONT,
-            'text-size': 12,
-            'text-offset': [0, 1.3],
-            'text-anchor': 'top',
-            'text-optional': true,
-          },
-          paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
-        });
-      }
+
+      map.addLayer({
+        id: LABEL,
+        type: 'symbol',
+        source: SOURCE,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': MAP_FONT,
+          'text-size': 12,
+          'text-offset': [0, 1.3],
+          'text-anchor': 'top',
+          'text-optional': true,
+        },
+        paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
+      });
     } else {
       (map.getSource(SOURCE) as GeoJSONSource).setData(data);
     }

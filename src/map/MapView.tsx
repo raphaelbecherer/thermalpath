@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // Ship the (self-contained) worker as a hashed asset and point MapLibre at it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
-import { applyBasemapTheme, BASEMAP_HILLSHADE_SOURCE, buildBasemapStyle } from './basemapStyle';
+import { addBasemapImages, applyBasemapTheme, basemapSky, buildBasemapStyle } from './basemapStyle';
 import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
 import { SitesLayer } from './SitesLayer';
@@ -15,8 +15,11 @@ import { PlanLayer } from './PlanLayer';
 import { LearnLayer } from './LearnLayer';
 import { HotspotLayers } from './HotspotLayers';
 
-// 3D terrain shares the basemap's hillshade DEM source, so terrain tiles are fetched once.
-const DEM_SOURCE = BASEMAP_HILLSHADE_SOURCE;
+/**
+ * 3D terrain has its own source, added on first use: MapLibre renders hillshade and terrain
+ * best from separate sources, and the tiles come from the browser cache anyway.
+ */
+const TERRAIN_SOURCE = 'tp-terrain-dem';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -33,20 +36,21 @@ export function MapView() {
       container: containerRef.current,
       style: buildBasemapStyle(useUiStore.getState().theme),
       center: config.map.initialCenter,
-      zoom: config.map.initialZoom,
+      zoom:
+        containerRef.current.clientWidth < 700
+          ? config.map.initialZoomNarrow
+          : config.map.initialZoom,
       maxPitch: config.map.maxPitch,
       attributionControl: { compact: true },
     });
+    addBasemapImages(map);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     map.addControl(
       new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
       'top-right',
     );
-    map.on('load', () => {
-      applyTerrain(map, useUiStore.getState().terrain3d);
-      setLoadedMap(map);
-    });
+    map.on('load', () => setLoadedMap(map));
     mapRef.current = map;
     // Exposed for the E2E smoke test and debugging.
     (window as unknown as { __thermalpathMap?: MlMap }).__thermalpathMap = map;
@@ -59,11 +63,13 @@ export function MapView() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.isStyleLoaded() && map.getSource(DEM_SOURCE)) applyTerrain(map, terrain3d);
-  }, [terrain3d]);
+    if (map && loadedMap) applyTerrain(map, terrain3d);
+  }, [loadedMap, terrain3d]);
 
   useEffect(() => {
-    if (loadedMap) applyBasemapTheme(loadedMap, theme);
+    if (!loadedMap) return;
+    applyBasemapTheme(loadedMap, theme);
+    loadedMap.setSky(basemapSky(theme));
   }, [loadedMap, theme]);
 
   return (
@@ -86,11 +92,20 @@ export function MapView() {
 export default MapView;
 
 function applyTerrain(map: MlMap, enabled: boolean) {
-  if (enabled) {
-    map.setTerrain({ source: DEM_SOURCE, exaggeration: config.terrain.exaggeration });
-    map.easeTo({ pitch: 60, duration: 800 });
-  } else {
+  if (!enabled) {
+    if (!map.getTerrain()) return;
     map.setTerrain(null);
-    map.easeTo({ pitch: 0, duration: 800 });
+    map.easeTo({ pitch: 0, bearing: 0, duration: 800 });
+    return;
   }
+  if (!map.getSource(TERRAIN_SOURCE))
+    map.addSource(TERRAIN_SOURCE, {
+      type: 'raster-dem',
+      tiles: [config.terrain.terrariumTilesUrl],
+      encoding: 'terrarium',
+      tileSize: 256,
+      maxzoom: config.terrain.maxZoom,
+    });
+  map.setTerrain({ source: TERRAIN_SOURCE, exaggeration: config.terrain.exaggeration });
+  map.easeTo({ pitch: 62, duration: 900 });
 }

@@ -61,25 +61,24 @@ function ensureLayers(map: MlMap) {
       'circle-stroke-width': ['case', ['get', 'selected'], 3, 1.5],
     },
   });
-  if (map.getStyle().glyphs) {
-    for (const [id, src, color] of [
-      [LEARN_LAYERS.thermalLabels, SRC.thermals, 'thermal'],
-      [LEARN_LAYERS.missedLabels, SRC.missed, 'missed'],
-    ] as const)
-      map.addLayer({
-        id,
-        type: 'symbol',
-        source: src,
-        layout: {
-          'text-field': ['get', 'label'],
-          'text-font': MAP_FONT,
-          'text-size': 12,
-          'text-offset': [0, 1.4],
-          'text-allow-overlap': false,
-        },
-        paint: overlayLabelPaint(useUiStore.getState().theme, color),
-      });
-  }
+
+  for (const [id, src, color] of [
+    [LEARN_LAYERS.thermalLabels, SRC.thermals, 'thermal'],
+    [LEARN_LAYERS.missedLabels, SRC.missed, 'missed'],
+  ] as const)
+    map.addLayer({
+      id,
+      type: 'symbol',
+      source: src,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': MAP_FONT,
+        'text-size': 12,
+        'text-offset': [0, 1.4],
+        'text-allow-overlap': false,
+      },
+      paint: overlayLabelPaint(useUiStore.getState().theme, color),
+    });
 }
 
 /** Keep the flight clear of the Learn panel (left on wide screens, bottom sheet on phones). */

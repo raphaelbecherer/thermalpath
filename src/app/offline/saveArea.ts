@@ -1,15 +1,14 @@
 /**
- * "Save area offline": put the base map (style, TileJSON, vector tiles, glyphs, sprites),
- * Terrarium terrain and (optionally) KK7 tiles around a point into the service worker's runtime
- * caches, within a bounded tile count. The service worker serves them cache-first when offline.
+ * "Save area offline": put the base map (TileJSON and vector tiles), Terrarium terrain and
+ * (optionally) KK7 tiles around a point into the service worker's runtime caches, within a
+ * bounded tile count. The service worker serves them cache-first when offline. The style and the
+ * label font are part of the app shell.
  */
 import { config } from '../../config';
 import { buildBasemapStyle } from '../../map/basemapStyle';
 import {
   bboxAround,
-  glyphUrls,
   planTiles,
-  styleFontstacks,
   tileUrl,
   tilesForBBox,
   type TileLayerSpec,
@@ -36,9 +35,6 @@ interface VectorSource {
 
 interface StyleJson {
   sources?: Record<string, { type?: string; url?: string; tiles?: string[]; maxzoom?: number }>;
-  glyphs?: string;
-  sprite?: string | Array<{ id: string; url: string }>;
-  layers?: Array<{ layout?: Record<string, unknown> }>;
 }
 
 export const canSaveOffline = () => typeof caches !== 'undefined' && typeof fetch !== 'undefined';
@@ -47,11 +43,6 @@ async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as T;
-}
-
-function spriteUrls(sprite: StyleJson['sprite']): string[] {
-  const bases = typeof sprite === 'string' ? [sprite] : (sprite ?? []).map((s) => s.url);
-  return bases.flatMap((b) => [`${b}.json`, `${b}.png`, `${b}@2x.json`, `${b}@2x.png`]);
 }
 
 /** Resolve the style's vector tile URL templates (via TileJSON where needed). */
@@ -144,11 +135,6 @@ export async function saveAreaOffline(
   const jobs: Array<{ url: string; cache: string }> = [];
   for (const s of Object.values(style.sources ?? {}))
     if (s.type === 'vector' && s.url) jobs.push({ url: s.url, cache: c.mapStyle.name });
-  for (const url of spriteUrls(style.sprite)) jobs.push({ url, cache: c.sprites.name });
-  if (style.glyphs) {
-    for (const url of glyphUrls(style.glyphs, styleFontstacks(style.layers ?? []), sa.glyphRanges))
-      jobs.push({ url, cache: c.glyphs.name });
-  }
   for (const l of plan.layers) {
     if (l.maxZoom < l.minZoom) continue;
     const tiles = tilesForBBox(bbox, l.minZoom, l.maxZoom);

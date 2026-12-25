@@ -158,35 +158,34 @@ export function PlanLayer({ map }: { map: MlMap }) {
         'circle-stroke-width': 3,
       },
     });
-    if (map.getStyle().glyphs) {
-      map.addLayer({
-        id: LAYERS.taskLabels,
-        type: 'symbol',
-        source: TASK,
-        filter: ['==', ['geometry-type'], 'Point'],
-        layout: {
-          'text-field': ['get', 'label'],
-          'text-font': MAP_FONT,
-          'text-size': 13,
-          'text-allow-overlap': true,
-        },
-        paint: { 'text-color': '#0c1a25' },
-      });
-      map.addLayer({
-        id: LAYERS.wptLabels,
-        type: 'symbol',
-        source: WPTS,
-        layout: {
-          'text-field': ['get', 'label'],
-          'text-font': MAP_FONT,
-          'text-size': 12,
-          'text-offset': [0, 1.2],
-          'text-anchor': 'top',
-          'text-optional': true,
-        },
-        paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
-      });
-    }
+
+    map.addLayer({
+      id: LAYERS.taskLabels,
+      type: 'symbol',
+      source: TASK,
+      filter: ['==', ['geometry-type'], 'Point'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': MAP_FONT,
+        'text-size': 13,
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': '#0c1a25' },
+    });
+    map.addLayer({
+      id: LAYERS.wptLabels,
+      type: 'symbol',
+      source: WPTS,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': MAP_FONT,
+        'text-size': 12,
+        'text-offset': [0, 1.2],
+        'text-anchor': 'top',
+        'text-optional': true,
+      },
+      paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
+    });
   }, [map]);
 
   useEffect(() => {

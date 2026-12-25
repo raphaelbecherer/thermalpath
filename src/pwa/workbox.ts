@@ -17,22 +17,13 @@ export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\
 
 /** URL patterns per runtime cache. */
 export const patterns = {
-  /** Style JSON and TileJSON (e.g. /planet): small, must stay consistent with the tiles. */
-  mapStyle: new RegExp(
-    `^${escapeRegExp(p.openFreeMapOrigin)}/(?:styles/[^?]+|[a-z0-9_-]+)(?:\\?.*)?$`,
-  ),
-  mapTiles: new RegExp(
-    `^${escapeRegExp(p.openFreeMapOrigin)}/(?!fonts/|sprites/|styles/)[^?]+\\.pbf(?:\\?.*)?$`,
-  ),
-  glyphs: new RegExp(`^${escapeRegExp(p.openFreeMapOrigin)}/fonts/`),
-  sprites: new RegExp(`^${escapeRegExp(p.openFreeMapOrigin)}/sprites/`),
+  /** TileJSON (e.g. /planet): small, must stay consistent with the tiles. */
+  mapStyle: new RegExp(`^${escapeRegExp(p.openFreeMapOrigin)}/[a-z0-9_-]+(?:\\?.*)?$`),
+  mapTiles: new RegExp(`^${escapeRegExp(p.openFreeMapOrigin)}/[^?]+\\.pbf(?:\\?.*)?$`),
   terrain: new RegExp(`^${escapeRegExp(p.terrariumPrefix)}`),
   kk7: new RegExp(`^${escapeRegExp(p.kk7Prefix)}`),
-  /**
-   * Same origin (any host and base): brand illustrations and font files that are not in the
-   * precache. The shell precaches only the Latin font subset (vite.config.ts).
-   */
-  media: /^https?:\/\/[^?#]+\/(?:brand\/[^/?#]+\.(?:webp|jpg|png)|assets\/[^/?#]+\.woff2)$/,
+  /** Same origin (any host and base): brand illustrations, which are not in the precache. */
+  media: /^https?:\/\/[^?#]+\/brand\/[^/?#]+\.(?:webp|jpg|png)$/,
 };
 
 type CacheName = keyof typeof p.caches;
@@ -61,19 +52,16 @@ function expiring(
 }
 
 /**
- * - Style/TileJSON: network first (the TileJSON names the current, versioned tile set), cached
- *   copy after 4 s or offline.
- * - Vector tiles, glyphs, terrain, KK7: cache first (immutable or slow-changing).
- * - Sprites: stale-while-revalidate.
- * - Brand illustrations and extra font subsets (same origin): cache first, not precached.
+ * - TileJSON: network first (it names the current, versioned tile set), cached copy after 4 s
+ *   or offline.
+ * - Vector tiles, terrain, KK7: cache first (immutable or slow-changing).
+ * - Brand illustrations (same origin): cache first, not precached.
  * - Open-Meteo and OpenAIP are deliberately not listed: they go straight to the network.
  */
 export function runtimeCaching(): RuntimeCaching[] {
   return [
     expiring('mapStyle', 'NetworkFirst', { networkTimeoutSeconds: 4 }),
     expiring('mapTiles', 'CacheFirst'),
-    expiring('glyphs', 'CacheFirst'),
-    expiring('sprites', 'StaleWhileRevalidate'),
     expiring('terrain', 'CacheFirst'),
     expiring('kk7', 'CacheFirst'),
     expiring('media', 'CacheFirst'),

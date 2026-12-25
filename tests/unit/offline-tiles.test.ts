@@ -1,9 +1,7 @@
 import {
   bboxAround,
-  glyphUrls,
   lonLatToTile,
   planTiles,
-  styleFontstacks,
   tileCount,
   tileRange,
   tileUrl,
@@ -75,20 +73,5 @@ describe('offline tile lists', () => {
     expect(tileUrl('https://t/{z}/{x}/{y}.png?src=a', { z: 3, x: 4, y: 5 })).toBe(
       'https://t/3/4/5.png?src=a',
     );
-    expect(
-      glyphUrls('https://f/fonts/{fontstack}/{range}.pbf', ['Noto Sans Bold'], ['0-255']),
-    ).toEqual(['https://f/fonts/Noto Sans Bold/0-255.pbf']);
-  });
-
-  it('collects literal font stacks from style layers', () => {
-    expect(
-      styleFontstacks([
-        { layout: { 'text-font': ['Noto Sans Regular'] } },
-        { layout: { 'text-font': ['Noto Sans Regular'] } },
-        { layout: { 'text-font': ['Noto Sans Bold', 'Fallback'] } },
-        { layout: { 'text-font': ['get', 'font'] } },
-        {},
-      ]),
-    ).toEqual(['Noto Sans Regular', 'Noto Sans Bold,Fallback']);
   });
 });

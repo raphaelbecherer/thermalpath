@@ -9,27 +9,33 @@
  * (Map, Plan and Learn); the Fly HUD forces `data-theme="dark"` on its own subtree.
  */
 
+/*
+ * Inter 4.1 (OFL), one variable file for the whole app: text and display cuts (opsz 14-32),
+ * weights 400-750, Latin incl. Central European letters, arrows and maths signs, with the
+ * single-storey a, open digits and round commas built in. How it was made: docs/DESIGN.md.
+ */
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('./assets/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 400 750;
+  src: url('./assets/fonts/inter-thermalpath.woff2') format('woff2');
 }
-
+/* The same file for map labels: MapLibre reads the weight from the family name. */
 @font-face {
-  font-family: 'Inter Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('./assets/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
-    U+A720-A7FF;
+  font-family: 'TP Map Regular';
+  font-weight: 400 750;
+  src: url('./assets/fonts/inter-thermalpath.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'TP Map Medium';
+  font-weight: 400 750;
+  src: url('./assets/fonts/inter-thermalpath.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'TP Map Semibold';
+  font-weight: 400 750;
+  src: url('./assets/fonts/inter-thermalpath.woff2') format('woff2');
 }
 
 @theme static {
@@ -224,7 +230,6 @@
   }
   body {
     font-family: var(--font-sans);
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
     letter-spacing: -0.006em;
     background: var(--color-bg);
     color: var(--color-text);

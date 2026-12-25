@@ -88,24 +88,23 @@ export function ExtraLayers({ map }: { map: MlMap }) {
         'line-width': ['case', ['get', 'restrictive'], 2.5, 1.5],
       },
     });
-    if (map.getStyle().glyphs) {
-      map.addLayer({
-        id: AS_LABEL,
-        type: 'symbol',
-        source: AS,
-        layout: {
-          'symbol-placement': 'line',
-          'text-field': ['get', 'label'],
-          'text-font': MAP_FONT,
-          'text-size': 11,
-        },
-        paint: {
-          'text-color': ['case', ['get', 'restrictive'], '#991b1b', '#1e3a8a'],
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1.5,
-        },
-      });
-    }
+
+    map.addLayer({
+      id: AS_LABEL,
+      type: 'symbol',
+      source: AS,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['get', 'label'],
+        'text-font': MAP_FONT,
+        'text-size': 11,
+      },
+      paint: {
+        'text-color': ['case', ['get', 'restrictive'], '#991b1b', '#1e3a8a'],
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 1.5,
+      },
+    });
   }, [map]);
 
   useEffect(() => {

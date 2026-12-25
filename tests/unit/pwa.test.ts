@@ -17,11 +17,8 @@ describe('PWA manifest', () => {
 });
 
 describe('runtime caching rules', () => {
-  const style = 'https://tiles.openfreemap.org/styles/liberty';
   const tilejson = 'https://tiles.openfreemap.org/planet';
   const tile = 'https://tiles.openfreemap.org/planet/20250101_001001_pt/10/550/359.pbf';
-  const glyph = 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf';
-  const sprite = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm@2x.png';
   const terrain = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/550/359.png';
   const kk7 = 'https://thermal.kk7.ch/tiles/thermals_all_all/10/550/359.png?src=x';
   const openMeteo = 'https://api.open-meteo.com/v1/forecast?latitude=47';
@@ -33,16 +30,12 @@ describe('runtime caching rules', () => {
       .map(([k]) => k);
 
   it('routes each resource to exactly one cache', () => {
-    expect(which(style)).toEqual(['mapStyle']);
     expect(which(tilejson)).toEqual(['mapStyle']);
     expect(which(tile)).toEqual(['mapTiles']);
-    expect(which(glyph)).toEqual(['glyphs']);
-    expect(which(sprite)).toEqual(['sprites']);
     expect(which(terrain)).toEqual(['terrain']);
     expect(which(kk7)).toEqual(['kk7']);
     const site = 'https://raphaelbecherer.github.io/thermalpath';
     expect(which(`${site}/brand/hero-800.webp`)).toEqual(['media']);
-    expect(which(`${site}/assets/inter-latin-ext-wght-normal-abc123.woff2`)).toEqual(['media']);
     expect(which(`${site}/assets/index-abc123.js`)).toEqual([]);
     expect(which(`${site}/data/sites.json`)).toEqual([]);
   });
