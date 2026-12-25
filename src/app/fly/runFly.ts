@@ -86,7 +86,8 @@ function build(d: FlyData): FlyContext | null {
   });
   const field = computeThermalField(ctx, terrain);
   const cfg = flyRouteConfig(d.glideMarginM);
-  const thermals = clusterThermals(field, cfg.thermal);
+  // Every thermal of the area: the flight goes on, so none is out of reach yet (decideTarget).
+  const thermals = clusterThermals(field, { ...cfg.thermal, maxThermals: Infinity });
   const elevationAt = elevationSampler(terrain, (lat, lon) =>
     bilinear(forecast.grid, forecast.elevation, lat, lon),
   );

@@ -4,7 +4,7 @@ import { distanceM, type LatLon } from '../routing/geo';
 import type { Wind } from '../routing/glide';
 import { planRoute, type PlanStatus, type PlannedRoute, type TaskPoint } from '../routing/planner';
 import type { Polar } from '../routing/polar';
-import type { ThermalCluster } from '../routing/thermals';
+import { withinReach, type ThermalCluster } from '../routing/thermals';
 import { glideToTarget, type GlideCheck } from './glide';
 import { DEFAULT_LIVE_BOOST, mergeLiveThermals, type LiveBoostConfig } from './live';
 import type { FlyTarget, LiveThermal } from './types';
@@ -132,7 +132,7 @@ export function decideTarget(input: DecideInput): FlyDecision {
     ];
     const result = planRoute({
       task,
-      thermals: merged.thermals,
+      thermals: merged.thermals.filter(withinReach(task, cfg.reach)),
       polar: input.polar,
       elevationAt: input.elevationAt,
       windAt: input.windAt,

@@ -4,6 +4,7 @@ import type { ForecastGrid, GridSpec } from '../../src/lib/forecast/types';
 import { buildTerrainGrid, cellGridSpec } from '../../src/lib/terrain';
 import { DEFAULT_PLAN_SETTINGS, type PlanSettings } from '../../src/lib/plans';
 import { airspacesToGeoJson } from '../../src/lib/airspace';
+import { distanceM } from '../../src/lib/routing';
 import {
   bboxOf,
   clockTime,
@@ -88,6 +89,39 @@ describe('runPlanner', () => {
       data({ airspace: { keyConfigured: true, collection: null, bbox: null } }),
     );
     expect(notLoaded.kind === 'done' && notLoaded.airspaceGap).toBe('notLoaded');
+  });
+
+  it('finds the weaker thermals around the task in a view full of stronger ones', () => {
+    // 90 × 90 km of forecast. Three quarters of it are south slopes in the sun, the task crosses
+    // the flat north: all the strongest thermals are somewhere else.
+    const wide: GridSpec = { lonMin: 13, latMin: 47, step: 0.1, nLon: 13, nLat: 9 };
+    const small = forecast();
+    const spread = (values: readonly (number | null)[]) =>
+      small.times.flatMap((_, t) =>
+        Array.from({ length: wide.nLon * wide.nLat }, () => values[t * 9 + 4] ?? null),
+      );
+    const fc = {
+      ...small,
+      grid: wide,
+      elevation: Array.from({ length: wide.nLon * wide.nLat }, () => 600),
+      values: Object.fromEntries(Object.entries(small.values).map(([k, v]) => [k, v && spread(v)])),
+    } as ForecastGrid;
+    const land = buildTerrainGrid(cellGridSpec([13, 47, 14.2, 47.8], 500, 40_000)!, (lat) =>
+      lat > 47.6 ? 600 : 600 + 120 * ((((lat - 47) / 0.02) % 1) + 0.2),
+    );
+    const across: PlanSettings = {
+      ...DEFAULT_PLAN_SETTINGS,
+      launch: { lat: 47.72, lon: 13.2, name: 'Launch', altitude: 1100 },
+      points: [{ lat: 47.72, lon: 13.65, name: 'Goal' }],
+    };
+    const r = runPlanner(across, data({ forecast: fc, terrain: land }));
+    expect(r.kind).toBe('done');
+    if (r.kind !== 'done') return;
+    expect(r.result.status).toBe('ok');
+    // No detour to the strong slopes: they start 13 km south of the course.
+    expect(r.result.best!.distanceM).toBeLessThan(
+      1.15 * distanceM(across.launch!, across.points[0]!),
+    );
   });
 
   it('checks loaded airspace and reports a task point inside it', () => {

@@ -73,117 +73,152 @@ export interface ThermalCluster {
 }
 
 /**
- * Cluster cells scoring ≥ minScore into thermal waypoints (SPEC §4.3: "cells with score >
- * threshold, clustered to waypoints"). Greedy: strongest cell first; a cell within
- * clusterRadiusM of an existing waypoint seed joins it, otherwise it seeds a new one. The
- * position is the score-weighted centroid of the members; the strength is the seed's.
+ * Which points a route for the task may sensibly visit: no further off a leg than a path
+ * `stretch` × as long plus `extraM` reaches (an ellipse around each leg).
  */
-export function clusterThermals(
-  field: ThermalField,
-  cfg: RouteConfig['thermal'],
+export function withinReach(
+  task: readonly LatLon[],
+  { stretch, extraM }: RouteConfig['reach'],
+): (p: LatLon) => boolean {
+  const first = task[0];
+  if (!first) return () => false;
+  const proj = new LocalProjection(first.lat, first.lon);
+  const pts = task.map((p) => ({ x: proj.x(p.lon), y: proj.y(p.lat) }));
+  const legs = (pts.length > 1 ? pts.slice(1) : pts).map((b, i) => {
+    const a = pts[i]!;
+    return { a, b, limit: Math.hypot(b.x - a.x, b.y - a.y) * stretch + extraM };
+  });
+  return (p) => {
+    const x = proj.x(p.lon);
+    const y = proj.y(p.lat);
+    return legs.some(
+      ({ a, b, limit }) => Math.hypot(x - a.x, y - a.y) + Math.hypot(x - b.x, y - b.y) <= limit,
+    );
+  };
+}
+
+export interface ClusterOptions {
   /**
    * Points (e.g. the launch) that get their own waypoint at the best qualifying cell within
    * anchorRadiusM, placed at that cell rather than at a cluster centroid: the "house thermal".
    */
-  anchors: readonly LatLon[] = [],
-  anchorRadiusM = 600,
-): ThermalCluster[] {
-  const n = field.nx * field.ny;
-  let cand: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = field.score[i]!;
-    if (s >= cfg.minScore && finite(field.climb[i]!) && finite(field.ceiling[i]!)) cand.push(i);
+  anchors?: readonly LatLon[];
+  anchorRadiusM?: number;
+  /** Leaves out cells of no use, e.g. those out of reach of the task (withinReach). */
+  within?: (p: LatLon) => boolean;
+}
+
+interface Candidate {
+  /** Cell index in the field. */
+  i: number;
+  x: number;
+  y: number;
+  score: number;
+  anchored: boolean;
+}
+
+interface Cluster {
+  seed: Candidate;
+  /** Score-weighted sums over the members near the seed. */
+  sx: number;
+  sy: number;
+  w: number;
+  cells: number;
+}
+
+/**
+ * Greedy: strongest candidate first; one within `spacing` of an earlier seed joins the nearest,
+ * otherwise it seeds a new cluster. Only members within `radius` of the seed move its centroid.
+ */
+function greedyClusters(cand: readonly Candidate[], radius: number, spacing: number): Cluster[] {
+  const clusters: Cluster[] = [];
+  const buckets = new Map<string, Cluster[]>();
+  const key = (bx: number, by: number) => `${bx},${by}`;
+  for (const c of cand) {
+    const bx = Math.floor(c.x / spacing);
+    const by = Math.floor(c.y / spacing);
+    let nearest: Cluster | null = null;
+    let d2 = spacing * spacing;
+    for (let ox = -1; ox <= 1; ox++)
+      for (let oy = -1; oy <= 1; oy++)
+        for (const k of buckets.get(key(bx + ox, by + oy)) ?? []) {
+          const d = (k.seed.x - c.x) ** 2 + (k.seed.y - c.y) ** 2;
+          if (d < d2 || (d === d2 && !nearest)) {
+            d2 = d;
+            nearest = k;
+          }
+        }
+    if (nearest) {
+      if (d2 > radius * radius) continue;
+      nearest.sx += c.score * c.x;
+      nearest.sy += c.score * c.y;
+      nearest.w += c.score;
+      nearest.cells++;
+      continue;
+    }
+    const cluster = { seed: c, sx: c.score * c.x, sy: c.score * c.y, w: c.score, cells: 1 };
+    clusters.push(cluster);
+    const list = buckets.get(key(bx, by));
+    if (list) list.push(cluster);
+    else buckets.set(key(bx, by), [cluster]);
   }
-  cand.sort((a, b) => field.score[b]! - field.score[a]! || a - b);
-  const midLat = field.latMin + (field.ny * field.dLat) / 2;
-  const proj = new LocalProjection(midLat, field.lonMin);
-  const anchored = new Set<number>();
+  return clusters;
+}
+
+/**
+ * Cluster cells scoring ≥ minScore into thermal waypoints (SPEC §4.3: "cells with score >
+ * threshold, clustered to waypoints"), strongest first. The position is the score-weighted
+ * centroid of the members; the strength is that of the strongest cell. If there are more than
+ * maxThermals, the waypoints are spaced further apart until they fit.
+ */
+export function clusterThermals(
+  field: ThermalField,
+  cfg: RouteConfig['thermal'],
+  { anchors = [], anchorRadiusM = 600, within }: ClusterOptions = {},
+): ThermalCluster[] {
+  const proj = new LocalProjection(field.latMin + (field.ny * field.dLat) / 2, field.lonMin);
+  const cand: Candidate[] = [];
+  for (let i = 0; i < field.nx * field.ny; i++) {
+    const score = field.score[i]!;
+    if (!(score >= cfg.minScore && finite(field.climb[i]!) && finite(field.ceiling[i]!))) continue;
+    const ix = i % field.nx;
+    const c = cellCentre(field, ix, (i - ix) / field.nx);
+    if (within && !within(c)) continue;
+    cand.push({ i, x: proj.x(c.lon), y: proj.y(c.lat), score, anchored: false });
+  }
+  cand.sort((a, b) => b.score - a.score || a.i - b.i);
   for (const a of anchors) {
     const ax = proj.x(a.lon);
     const ay = proj.y(a.lat);
-    const best = cand.find((i) => {
-      const ix = i % field.nx;
-      const c = cellCentre(field, ix, (i - ix) / field.nx);
-      return Math.hypot(proj.x(c.lon) - ax, proj.y(c.lat) - ay) <= anchorRadiusM;
-    });
-    if (best !== undefined) anchored.add(best);
+    const best = cand.find((c) => Math.hypot(c.x - ax, c.y - ay) <= anchorRadiusM);
+    if (best) best.anchored = true;
   }
-  if (anchored.size > 0) cand = [...anchored, ...cand.filter((i) => !anchored.has(i))];
-  const r = cfg.clusterRadiusM;
-  const r2 = r * r;
-  const buckets = new Map<string, number[]>();
-  const key = (bx: number, by: number) => `${bx},${by}`;
-  interface Acc {
-    sx: number;
-    sy: number;
-    x0: number;
-    y0: number;
-    w: number;
-    seed: number;
-    cells: number;
-    anchored: boolean;
+  const ordered = [...cand.filter((c) => c.anchored), ...cand.filter((c) => !c.anchored)];
+
+  const radius = cfg.clusterRadiusM;
+  let spacing = radius;
+  let clusters = greedyClusters(ordered, radius, spacing);
+  // The number of waypoints falls with the square of their spacing.
+  for (let n = 0; clusters.length > cfg.maxThermals && n < 6; n++) {
+    spacing *= Math.max(1.08, Math.sqrt(clusters.length / cfg.maxThermals) * 1.04);
+    clusters = greedyClusters(ordered, radius, spacing);
   }
-  const acc: Acc[] = [];
-  for (const i of cand) {
-    const ix = i % field.nx;
-    const iy = (i - ix) / field.nx;
-    const c = cellCentre(field, ix, iy);
-    const x = proj.x(c.lon);
-    const y = proj.y(c.lat);
-    const bx = Math.floor(x / r);
-    const by = Math.floor(y / r);
-    let bestK = -1;
-    let bestD = Infinity;
-    for (let ox = -1; ox <= 1; ox++) {
-      for (let oy = -1; oy <= 1; oy++) {
-        for (const k of buckets.get(key(bx + ox, by + oy)) ?? []) {
-          const a = acc[k]!;
-          const d = (a.x0 - x) ** 2 + (a.y0 - y) ** 2;
-          if (d <= r2 && d < bestD) {
-            bestD = d;
-            bestK = k;
-          }
-        }
-      }
-    }
-    const w = field.score[i]!;
-    if (bestK >= 0) {
-      const a = acc[bestK]!;
-      a.sx += w * x;
-      a.sy += w * y;
-      a.w += w;
-      a.cells++;
-    } else if (acc.length < cfg.maxThermals) {
-      acc.push({
-        sx: w * x,
-        sy: w * y,
-        x0: x,
-        y0: y,
-        w,
-        seed: i,
-        cells: 1,
-        anchored: anchored.has(i),
-      });
-      const list = buckets.get(key(bx, by)) ?? [];
-      list.push(acc.length - 1);
-      buckets.set(key(bx, by), list);
-    }
-  }
-  return acc.map((a, id) => {
-    const lat = proj.lat(a.anchored ? a.y0 : a.sy / a.w);
-    const lon = proj.lon(a.anchored ? a.x0 : a.sx / a.w);
+
+  return clusters.slice(0, cfg.maxThermals).map(({ seed, sx, sy, w, cells }, id) => {
+    const lat = proj.lat(seed.anchored ? seed.y : sy / w);
+    const lon = proj.lon(seed.anchored ? seed.x : sx / w);
     const ci = cellIndexAt(field, lat, lon);
-    const elevation = ci >= 0 ? field.elevation[ci]! : field.elevation[a.seed]!;
+    const elevation = ci >= 0 ? field.elevation[ci]! : field.elevation[seed.i]!;
     return {
       id,
       lat,
       lon,
-      score: field.score[a.seed]!,
-      confidence: field.confidence[a.seed]!,
-      climb: field.climb[a.seed]!,
-      ceiling: field.ceiling[a.seed]!,
-      elevation: finite(elevation) ? elevation : field.elevation[a.seed]!,
-      cells: a.cells,
+      score: field.score[seed.i]!,
+      confidence: field.confidence[seed.i]!,
+      climb: field.climb[seed.i]!,
+      ceiling: field.ceiling[seed.i]!,
+      elevation: finite(elevation) ? elevation : field.elevation[seed.i]!,
+      cells,
     };
   });
 }

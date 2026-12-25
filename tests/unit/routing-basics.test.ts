@@ -29,6 +29,7 @@ import {
   sinkRate,
   validatePolar,
   windComponents,
+  withinReach,
   windField850,
 } from '../../src/lib/routing';
 import { syntheticField } from './helpers/routing';
@@ -199,15 +200,17 @@ describe('thermal clustering', () => {
     const launch = { lat: 47.6, lon: 13.065 };
     const plain = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal);
     expect(plain).toHaveLength(1);
-    const th = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, [launch], 600);
+    const th = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, { anchors: [launch] });
     expect(th.length).toBeGreaterThanOrEqual(1);
     expect(distanceM(th[0]!, launch)).toBeLessThanOrEqual(600);
     // No qualifying cell near the anchor: nothing changes.
-    const far = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, [{ lat: 47.6, lon: 13.25 }]);
+    const far = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, {
+      anchors: [{ lat: 47.6, lon: 13.25 }],
+    });
     expect(far).toEqual(plain);
   });
 
-  it('ignores weak and missing cells, splits large areas, and caps the count', () => {
+  it('ignores weak and missing cells and splits large areas', () => {
     const empty = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: 20 }));
     expect(clusterThermals(empty, DEFAULT_ROUTE_CONFIG.thermal)).toEqual([]);
     const nan = syntheticField([13, 47.5, 13.1, 47.6], 500, () => ({ score: NaN }));
@@ -220,8 +223,54 @@ describe('thermal clustering', () => {
       expect(distanceM(many[0]!, many[i]!)).toBeGreaterThan(
         DEFAULT_ROUTE_CONFIG.thermal.clusterRadiusM * 0.5,
       );
-    const capped = clusterThermals(plateau, { ...DEFAULT_ROUTE_CONFIG.thermal, maxThermals: 10 });
-    expect(capped).toHaveLength(10);
+  });
+
+  it('spaces waypoints further apart when there are too many, leaving no region empty', () => {
+    // Strong in the south, just good enough in the north.
+    const field = syntheticField([13, 47.4, 13.8, 48], 500, (lat) => ({
+      score: 90 - ((lat - 47.4) / 0.6) * 55,
+    }));
+    const cfg = { ...DEFAULT_ROUTE_CONFIG.thermal, maxThermals: 60 };
+    expect(clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal).length).toBeGreaterThan(300);
+    const few = clusterThermals(field, cfg);
+    expect(few.length).toBeLessThanOrEqual(60);
+    expect(few.length).toBeGreaterThan(30);
+    for (const p of [
+      { lat: 47.95, lon: 13.1 },
+      { lat: 47.95, lon: 13.7 },
+      { lat: 47.7, lon: 13.4 },
+      { lat: 47.45, lon: 13.1 },
+    ])
+      expect(Math.min(...few.map((t) => distanceM(t, p)))).toBeLessThan(9000);
+    // The strongest cell of the whole area is still one of them.
+    expect(few[0]!.score).toBeCloseTo(Math.max(...field.score), 5);
+  });
+
+  it('considers only thermals a route for the task can sensibly visit', () => {
+    const launch = { lat: 47.7, lon: 13.2 };
+    const goal = { lat: 47.7, lon: 13.6 };
+    const reach = { stretch: 1.3, extraM: 10_000 };
+    const near = withinReach([launch, goal], reach);
+    const leg = distanceM(launch, goal);
+    // Along the leg, off to the side and behind the launch: as far as the detour allows.
+    expect(near({ lat: 47.7, lon: 13.4 })).toBe(true);
+    const side = Math.sqrt(((leg * 1.3 + 10_000) / 2) ** 2 - (leg / 2) ** 2) / 111_320;
+    expect(near({ lat: 47.7 + side * 0.98, lon: 13.4 })).toBe(true);
+    expect(near({ lat: 47.7 + side * 1.02, lon: 13.4 })).toBe(false);
+    const behind = (leg * 0.3 + 10_000) / 2 / (111_320 * Math.cos((47.7 * Math.PI) / 180));
+    expect(near({ lat: 47.7, lon: 13.2 - behind * 0.98 })).toBe(true);
+    expect(near({ lat: 47.7, lon: 13.2 - behind * 1.02 })).toBe(false);
+    // A triangle reaches around each of its legs; without a task there is nothing to reach.
+    const tp = { lat: 48.0, lon: 13.4 };
+    expect(near(tp)).toBe(false);
+    expect(withinReach([launch, tp, goal, launch], reach)(tp)).toBe(true);
+    expect(withinReach([], reach)(launch)).toBe(false);
+
+    const field = syntheticField([12.8, 47.3, 14, 48.1], 500, () => ({ score: 60 }));
+    const all = clusterThermals(field, { ...DEFAULT_ROUTE_CONFIG.thermal, maxThermals: Infinity });
+    const some = clusterThermals(field, DEFAULT_ROUTE_CONFIG.thermal, { within: near });
+    expect(some.length).toBeGreaterThan(50);
+    expect(some.length).toBeLessThan(all.length / 2);
   });
 
   it('computes a thermal field from the forecast fixture', () => {

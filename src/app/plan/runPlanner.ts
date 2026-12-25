@@ -6,7 +6,7 @@ import {
   type ForecastGrid,
 } from '../../lib/forecast';
 import { DEFAULT_SCORE_CONFIG, viewScoreContext, type HotspotProvider } from '../../lib/scoring';
-import { cellBBox, type TerrainGrid } from '../../lib/terrain';
+import { cellBBox, smoothElevationAt, type TerrainGrid } from '../../lib/terrain';
 import type { AirspaceCollection } from '../../lib/airspace';
 import { taskPoints, type PlanSettings } from '../../lib/plans';
 import {
@@ -17,10 +17,13 @@ import {
   polarFor,
   restrictedAreas,
   routeConfig,
+  routeProfile,
   validatePolar,
   windField850,
+  withinReach,
   type PlanResult,
   type PolarIssue,
+  type RouteProfile,
   type TaskPoint,
 } from '../../lib/routing';
 
@@ -56,6 +59,11 @@ export type PlanOutcome =
       kind: 'done';
       result: PlanResult;
       task: TaskPoint[];
+      /** Take-off day and hour the routes were planned for. */
+      date: string;
+      hour: number;
+      /** Side view of the suggested route and each alternative, in that order. */
+      profiles: RouteProfile[];
       /** null when the route was checked against loaded airspace. */
       airspaceGap: AirspaceGap | null;
       restrictedCount: number;
@@ -129,7 +137,11 @@ export function runPlanner(settings: PlanSettings, data: PlannerData): PlanOutco
   });
   const field = computeThermalField(ctx, terrain);
   // The launch gets its own "house thermal" waypoint when the cells there qualify.
-  const thermals = clusterThermals(field, cfg.thermal, [pts[0]!], cfg.houseThermalM);
+  const thermals = clusterThermals(field, cfg.thermal, {
+    anchors: [pts[0]!],
+    anchorRadiusM: cfg.houseThermalM,
+    within: withinReach(pts, cfg.reach),
+  });
   const elevationAt = elevationSampler(terrain, (lat, lon) =>
     bilinear(forecast.grid, forecast.elevation, lat, lon),
   );
@@ -155,11 +167,21 @@ export function runPlanner(settings: PlanSettings, data: PlannerData): PlanOutco
     airspace: areas,
     config: cfg,
   });
+  const groundAt = (lat: number, lon: number) => {
+    const e = smoothElevationAt(terrain, lat, lon);
+    return Number.isFinite(e) ? e : elevationAt(lat, lon);
+  };
+  const profiles = (result.best ? [result.best, ...result.alternatives] : []).map((r) =>
+    routeProfile(r, groundAt),
+  );
   const time = forecast.times[t]!;
   return {
     kind: 'done',
     result,
     task,
+    date: data.date,
+    hour: data.hour,
+    profiles,
     airspaceGap,
     restrictedCount: areas.length,
     thermals: thermals.length,

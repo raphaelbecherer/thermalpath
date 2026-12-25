@@ -6,3 +6,4 @@ export * from './thermals';
 export * from './airspace';
 export * from './astar';
 export * from './planner';
+export * from './profile';

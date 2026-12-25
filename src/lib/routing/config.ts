@@ -25,7 +25,10 @@ export interface RouteConfig {
     minScore: number;
     /** Candidate cells within this radius of a stronger one join its waypoint (m). */
     clusterRadiusM: number;
-    /** At most this many thermal waypoints (the strongest are kept). */
+    /**
+     * At most this many thermal waypoints. With more, waypoints move further apart, so the best
+     * one of every neighbourhood stays: dropping the weakest would empty whole regions.
+     */
     maxThermals: number;
     /**
      * Net climb = climb estimate · efficiency − (glider min sink − reference min sink). The score's
@@ -38,6 +41,11 @@ export interface RouteConfig {
     /** Climb to this far below the usable ceiling (m). */
     topBufferM: number;
   };
+  /**
+   * Thermals considered for a task: those a path from one task point to the next can visit
+   * without getting longer than `stretch` × the leg + `extraM`.
+   */
+  reach: { stretch: number; extraM: number };
   /** Stay this far below the floor of restricted airspace (m). */
   airspaceBufferM: number;
   /**
@@ -72,18 +80,20 @@ export const DEFAULT_ROUTE_CONFIG: RouteConfig = {
     minNetClimbMs: 0.5,
     topBufferM: 100,
   },
+  reach: { stretch: 1.3, extraM: 10_000 },
   airspaceBufferM: 100,
   confidenceWeight: 0.3,
   alternatives: { count: 2, reusePenaltyS: 900, maxSlowdown: 1.75 },
   maxExpansions: 50_000,
 };
 
-/** Defaults with a few fields overridden (the thermal and alternatives groups merge). */
+/** Defaults with a few fields overridden (the groups thermal, reach and alternatives merge). */
 export function routeConfig(over: Partial<RouteConfig> = {}): RouteConfig {
   return {
     ...DEFAULT_ROUTE_CONFIG,
     ...over,
     thermal: { ...DEFAULT_ROUTE_CONFIG.thermal, ...over.thermal },
+    reach: { ...DEFAULT_ROUTE_CONFIG.reach, ...over.reach },
     alternatives: { ...DEFAULT_ROUTE_CONFIG.alternatives, ...over.alternatives },
   };
 }

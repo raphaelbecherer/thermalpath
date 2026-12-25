@@ -112,6 +112,13 @@ interface Edge {
   dep: number;
 }
 
+/** One way on from a node: where to, how long (gliding and climbing there), and how. */
+interface Step {
+  to: number;
+  cost: number;
+  edge: Edge;
+}
+
 /** Total route confidence from the thermal confidences. */
 export function routeConfidence(confs: readonly number[]): number {
   const c = confs.filter(Number.isFinite);
@@ -189,27 +196,20 @@ export function planRoute(input: PlanInput): PlanResult {
   const tgt = (k: number) => T + 1 + k;
   const GOAL_NODE = tgt(L - 1);
   const GOAL = (T + 1) * L;
-  const M = nodes.length + 1;
 
-  const vgMax = maxGroundSpeed(polar, maxWind(input, nodes));
-  const maxRatio = vgMax / polar.minSinkMs;
-  const dist = (a: Node, b: Node) => Math.hypot(b.x - a.x, b.y - a.y);
+  const strongestWind = maxWind(input, nodes);
+  const vgMax = maxGroundSpeed(polar, strongestWind);
+  // No glide goes further than straight downwind in the strongest wind around.
+  const maxRatio =
+    (bestGlide(polar, 0, { speedMs: strongestWind, fromDeg: 180 })?.ratio ?? Infinity) * 1.000001;
+  const dist = (a: Node, b: Node) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    return Math.sqrt(dx * dx + dy * dy); // several times faster than Math.hypot
+  };
   const rem: number[] = [];
   rem[L - 1] = 0;
   for (let k = L - 2; k >= 0; k--) rem[k] = rem[k + 1]! + dist(nodes[tgt(k)]!, nodes[tgt(k + 1)]!);
-
-  const cache = new Map<number, PathEval | null>();
-  const evalPath = (ids: number[]): PathEval | null => {
-    const key =
-      ids.length === 2
-        ? ids[0]! * M * M + (M - 1) * M + ids[1]!
-        : (ids[0]! * M + ids[1]!) * M + ids[2]!;
-    const hit = cache.get(key);
-    if (hit !== undefined) return hit;
-    const r = computePath(ids);
-    cache.set(key, r);
-    return r;
-  };
 
   /**
    * Glide along ids (from a thermal top or the launch). Returns null when the glide is
@@ -297,12 +297,76 @@ export function planRoute(input: PlanInput): PlanResult {
     return { segs, distance, time, loss, required, cap };
   };
 
+  /**
+   * Least time still needed: the straight way at the highest ground speed, plus climbing back,
+   * in the best thermal there is, whatever height even the flattest glide loses on it.
+   */
+  const bestClimb = nodes.reduce((m, n) => Math.max(m, n.eff), 0);
+  const goalElev = nodes[GOAL_NODE]!.elev;
+  const goalAlt = Number.isFinite(goalElev) ? goalElev + cfg.glideMarginM : -Infinity;
   const heuristic = (state: number): number => {
     if (state === GOAL) return 0;
-    const u = Math.floor(state / L);
+    const un = nodes[Math.floor(state / L)]!;
     const k = state % L;
-    return (dist(nodes[u]!, nodes[tgt(k)]!) + rem[k]!) / vgMax;
+    const d = dist(un, nodes[tgt(k)]!) + rem[k]!;
+    const climb = goalAlt + d / maxRatio - un.top;
+    return d / vgMax + (climb > 0 ? climb / bestClimb : 0);
   };
+
+  /** A glide that works, ending in a thermal (climb to its top included in the cost) or goal. */
+  const step = (ids: number[]): Step | null => {
+    const from = nodes[ids[0]!]!;
+    const to = ids[ids.length - 1]!;
+    const end = nodes[to]!;
+    let d = 0;
+    for (let i = 1; i < ids.length; i++) d += dist(nodes[ids[i - 1]!]!, nodes[ids[i]!]!);
+    // Cheap reach check before sampling terrain.
+    if (d > (from.top - end.elev) * maxRatio) return null;
+    const ev = computePath(ids);
+    if (!ev) return null;
+    const dep = Math.min(from.top, ev.cap);
+    if (dep < ev.required) return null;
+    const climb = to < T ? Math.max(0, end.top - (dep - ev.loss)) / end.eff : 0;
+    return { to, cost: ev.time + climb, edge: { ids, ev, dep } };
+  };
+
+  // Glides are worked out once per node; the searches for alternatives use them again.
+  const direct = new Map<number, Step[]>();
+  const onward = new Map<number, Step[]>();
+  const memo = (
+    cache: Map<number, Step[]>,
+    key: number,
+    make: (add: (ids: number[]) => void) => void,
+  ) => {
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const steps: Step[] = [];
+    make((ids) => {
+      const s = step(ids);
+      if (s) steps.push(s);
+    });
+    cache.set(key, steps);
+    return steps;
+  };
+  /** From a node to another thermal, the next turnpoint still ahead. */
+  const toThermals = (u: number) =>
+    memo(direct, u, (add) => {
+      for (let v = 0; v < T; v++) if (v !== u) add([u, v]);
+    });
+  /** From a node to the goal, or through turnpoint k (flown through) to what comes after it. */
+  const throughTarget = (u: number, k: number) =>
+    memo(onward, u * L + k, (add) => {
+      const target = tgt(k);
+      if (k === L - 1) {
+        add([u, target]);
+        return;
+      }
+      const from = nodes[u]!;
+      const tp = nodes[target]!;
+      if (dist(from, tp) > (from.top - tp.elev) * maxRatio) return;
+      if (k + 1 === L - 1) add([u, target, GOAL_NODE]);
+      for (let v = 0; v < T; v++) if (v !== u) add([u, target, v]);
+    });
 
   const neighbours = (
     state: number,
@@ -311,38 +375,10 @@ export function planRoute(input: PlanInput): PlanResult {
   ) => {
     const u = Math.floor(state / L);
     const k = state % L;
-    const un = nodes[u]!;
-    const top = un.top;
-    // `via` is a turnpoint flown through on the way (−1 for none).
-    const tryEdge = (via: number, to: number, next: number) => {
-      const last = nodes[to]!;
-      // Cheap reach pre-filter before sampling terrain.
-      const d = via < 0 ? dist(un, last) : dist(un, nodes[via]!) + dist(nodes[via]!, last);
-      if (d > (top - last.elev) * maxRatio) return;
-      const ids = via < 0 ? [u, to] : [u, via, to];
-      const ev = evalPath(ids);
-      if (!ev) return;
-      const dep = Math.min(top, ev.cap);
-      if (dep < ev.required) return;
-      let cost = ev.time;
-      if (to < T) {
-        const arrival = dep - ev.loss;
-        cost += Math.max(0, last.top - arrival) / last.eff;
-        cost += penalty.get(to) ?? 0;
-      }
-      edge(next, cost, { ids, ev, dep });
-    };
-    const target = tgt(k);
-    if (k === L - 1) {
-      tryEdge(-1, target, GOAL);
-    } else if (k + 1 === L - 1) {
-      tryEdge(target, GOAL_NODE, GOAL);
-    }
-    for (let v = 0; v < T; v++) {
-      if (v === u) continue;
-      tryEdge(-1, v, v * L + k);
-      if (k < L - 1) tryEdge(target, v, v * L + k + 1);
-    }
+    const cost = (s: Step) => s.cost + (penalty.get(s.to) ?? 0);
+    for (const s of throughTarget(u, k))
+      edge(s.to === GOAL_NODE ? GOAL : s.to * L + k + 1, cost(s), s.edge);
+    for (const s of toThermals(u)) edge(s.to * L + k, cost(s), s.edge);
   };
 
   const search = (penalty: Map<number, number>) =>

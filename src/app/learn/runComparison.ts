@@ -18,6 +18,7 @@ import {
   planRoute,
   routeConfig,
   windField850,
+  withinReach,
   type PlanResult,
   type Polar,
   type TaskPoint,
@@ -95,7 +96,11 @@ export function runComparison(i: ComparisonInput): ComparisonResult {
     const t = timeIndex(forecast.times, i.date, hour);
     if (t < 0) continue;
     const field = computeThermalField(ctxFor(t), terrain);
-    const clusters = clusterThermals(field, cfg.thermal, [launch], cfg.houseThermalM);
+    const clusters = clusterThermals(field, cfg.thermal, {
+      anchors: [launch],
+      anchorRadiusM: cfg.houseThermalM,
+      within: withinReach(task, cfg.reach),
+    });
     candidates.push({
       hour,
       t,
