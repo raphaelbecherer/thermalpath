@@ -37,6 +37,22 @@ export function rounded(x: number, step = 1): string {
   return String(r === 0 ? 0 : r);
 }
 
+/** A time span at a glance: "2:05 h", "12 min" or "45 s". */
+export function durationText(seconds: number): string {
+  if (!Number.isFinite(seconds)) return '–';
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} s`;
+  const min = Math.round(s / 60);
+  return min < 60 ? `${min} min` : `${hoursMinutes(s)} h`;
+}
+
+/** Hours and minutes of a time span without a unit, "2:05". */
+export function hoursMinutes(seconds: number): string {
+  if (!Number.isFinite(seconds)) return '–';
+  const min = Math.round(seconds / 60);
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+}
+
 /** Local "YYYY-MM-DD" as text in the language, e.g. { weekday: 'short', day: 'numeric' }. */
 export function dateText(date: string, lang: string, opts: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = date.split('-').map(Number);

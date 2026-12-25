@@ -68,6 +68,35 @@ export function cellIndexAt(g: CellGridSpec, lat: number, lon: number): number {
   return iy * g.nx + ix;
 }
 
+/**
+ * Elevation between the cell centres, for drawing a ground line without steps. Cells without
+ * data are left out of the mean; NaN outside the grid or where nothing is known.
+ */
+export function smoothElevationAt(g: TerrainGrid, lat: number, lon: number): number {
+  if (cellIndexAt(g, lat, lon) < 0) return NaN;
+  const x = Math.min(g.nx - 1, Math.max(0, (lon - g.lonMin) / g.dLon - 0.5));
+  const y = Math.min(g.ny - 1, Math.max(0, (lat - g.latMin) / g.dLat - 0.5));
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  let sum = 0;
+  let weight = 0;
+  for (const [ix, wx] of [
+    [x0, 1 - (x - x0)],
+    [Math.min(g.nx - 1, x0 + 1), x - x0],
+  ] as const)
+    for (const [iy, wy] of [
+      [y0, 1 - (y - y0)],
+      [Math.min(g.ny - 1, y0 + 1), y - y0],
+    ] as const) {
+      const e = g.elevation[iy * g.nx + ix]!;
+      const w = wx * wy;
+      if (w <= 0 || !Number.isFinite(e)) continue;
+      sum += w * e;
+      weight += w;
+    }
+  return weight > 0 ? sum / weight : NaN;
+}
+
 export function cellBBox(g: CellGridSpec): LonLatBBox {
   return [g.lonMin, g.latMin, g.lonMin + g.nx * g.dLon, g.latMin + g.ny * g.dLat];
 }

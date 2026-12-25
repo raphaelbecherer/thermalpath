@@ -1,4 +1,13 @@
-import { dateText, decimal, hh, hourSpan, hourSpans, rounded } from '../../src/lib/format';
+import {
+  dateText,
+  decimal,
+  durationText,
+  hh,
+  hourSpan,
+  hourSpans,
+  hoursMinutes,
+  rounded,
+} from '../../src/lib/format';
 
 describe('format', () => {
   it('hours and spans: an hour lasts until the next full hour', () => {
@@ -20,6 +29,19 @@ describe('format', () => {
     expect(rounded(2484, 10)).toBe('2480');
     expect(rounded(-0.2)).toBe('0');
     expect(rounded(NaN)).toBe('–');
+  });
+
+  it('writes time spans in the unit that fits', () => {
+    expect([45, 59.6, 720, 3599, 3600, 7501].map(durationText)).toEqual([
+      '45 s',
+      '1 min',
+      '12 min',
+      '1:00 h',
+      '1:00 h',
+      '2:05 h',
+    ]);
+    expect(durationText(NaN)).toBe('–');
+    expect(hoursMinutes(540)).toBe('0:09');
   });
 
   it('formats local dates without shifting the day', () => {

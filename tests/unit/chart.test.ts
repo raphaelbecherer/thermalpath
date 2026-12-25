@@ -1,4 +1,12 @@
-import { linePath, monotoneArea, monotonePath, niceTicks, runs } from '../../src/lib/chart';
+import {
+  clockTicks,
+  linePath,
+  monotoneArea,
+  monotonePath,
+  nearestIndex,
+  niceTicks,
+  runs,
+} from '../../src/lib/chart';
 
 /** Evaluate a path made of one M and cubic C segments at many points. */
 function sample(d: string): Array<[number, number]> {
@@ -72,5 +80,39 @@ describe('chart paths', () => {
     expect(niceTicks(812, 1530, 4)).toEqual([800, 1000, 1200, 1400, 1600]);
     expect(niceTicks(5, 5, 4).length).toBeGreaterThan(1);
     expect(niceTicks(NaN, 1)).toEqual([]);
+  });
+});
+
+describe('chart scales', () => {
+  it('finds the item nearest to a position', () => {
+    const xs = [0, 10, 20, 35];
+    const at = (x: number) => nearestIndex(xs, (v) => v, x);
+    expect([-5, 4, 6, 16, 27, 28, 99].map(at)).toEqual([0, 0, 1, 2, 2, 3, 3]);
+    expect(nearestIndex([], (v: number) => v, 1)).toBe(-1);
+  });
+
+  it('places clock ticks on round local times', () => {
+    const t = (hhmm: string) => Date.parse(`2026-06-20T${hhmm}:00Z`);
+    const clock = (xs: number[]) => xs.map((x) => new Date(x).toISOString().slice(11, 16));
+    expect(clock(clockTicks(t('12:03'), t('12:49'), 6))).toEqual([
+      '12:10',
+      '12:20',
+      '12:30',
+      '12:40',
+    ]);
+    expect(clock(clockTicks(t('09:40'), t('13:10'), 5))).toEqual([
+      '10:00',
+      '11:00',
+      '12:00',
+      '13:00',
+    ]);
+    // Half-hour time zone (UTC+5:30): whole local hours fall on half UTC hours.
+    expect(clock(clockTicks(t('06:00'), t('09:59'), 4, 19_800))).toEqual([
+      '06:30',
+      '07:30',
+      '08:30',
+      '09:30',
+    ]);
+    expect(clockTicks(5, 5, 4)).toEqual([]);
   });
 });
