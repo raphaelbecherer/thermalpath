@@ -1,12 +1,10 @@
 // @ts-expect-error -- plain JS tooling module without types
 import { check, contrast } from '../../scripts/contrast.mjs';
 import {
-  SCORE_STOPS,
-  badgeTextColor,
+  BADGE_NEUTRAL_BELOW,
   contrastRatio,
   relativeLuminance,
-  scoreColor,
-  type Rgba,
+  scoreBadge,
 } from '../../src/lib/scoring';
 
 type Row = { theme: string; fg: string; bg: string; ratio: number; min: number; ok: boolean };
@@ -26,15 +24,14 @@ describe('design token contrast (WCAG AA)', () => {
   });
 
   it('keeps the score number readable on every badge colour', () => {
-    // Badges use the score ramp from 25 up (src/components/InfoCard.tsx, SiteList.tsx). The
-    // numbers are 20 px+ extra-bold, i.e. WCAG "large text" (3:1); navy or white is picked per
-    // colour, which keeps every step at 4:1 or more.
-    for (let s = 25; s <= 100; s += 5) {
-      const [r, g, b] = scoreColor(SCORE_STOPS, s, [0, 0, 0, 0] as Rgba);
-      const hex = `#${[r, g, b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
-      expect(contrast(badgeTextColor(r, g, b), hex), `score ${s} (${hex})`).toBeGreaterThanOrEqual(
-        4,
-      );
+    // Black or white is picked per colour. Chip numbers are semibold 13 px or larger.
+    for (let s = BADGE_NEUTRAL_BELOW; s <= 100; s++) {
+      const { bg, fg } = scoreBadge(s)!;
+      const [r, g, b] = bg.match(/\d+/g)!.map(Number) as [number, number, number];
+      const hex = `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+      expect(contrast(fg, hex), `score ${s} (${hex})`).toBeGreaterThanOrEqual(4.5);
     }
+    expect(scoreBadge(BADGE_NEUTRAL_BELOW - 1)).toBeNull();
+    expect(scoreBadge(NaN)).toBeNull();
   });
 });

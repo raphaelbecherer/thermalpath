@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- Matches --color-bg (src/index.css); the app updates it for the sunlight theme. -->
-    <meta name="theme-color" content="#0c1a25" />
+    <!-- Matches --color-bg (src/index.css); the app updates it for the light theme. -->
+    <meta name="theme-color" content="#0a0e12" />
     <meta name="color-scheme" content="dark light" />
     <title>ThermalPath · thermal forecast and route planning for paragliding</title>
     <meta
@@ -48,13 +48,24 @@
       name="twitter:image"
       content="https://raphaelbecherer.github.io/thermalpath/brand/og-image.jpg"
     />
-    <!-- Brand background before the CSS arrives (no white flash). -->
+    <!-- App background before the CSS arrives (no flash of the wrong theme). -->
     <style>
       html,
       body {
-        background: #0c1a25;
+        background: #0a0e12;
+      }
+      html[data-theme='light'],
+      html[data-theme='light'] body {
+        background: #f3f5f6;
       }
     </style>
+    <script>
+      try {
+        var t = localStorage.getItem('thermalpath.theme');
+        if (t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches))
+          document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -13,6 +13,8 @@ export const config = {
     initialZoom: 9.2,
     /** Narrow screens start a little further out. */
     initialZoomNarrow: 8.6,
+    /** "Show my position" zooms in at least this far. */
+    locateMinZoom: 9,
     maxPitch: 75,
   },
   terrain: {
@@ -173,8 +175,8 @@ export const config = {
     name: 'ThermalPath',
     shortName: 'ThermalPath',
     description: 'Thermal forecast and route planning for paraglider pilots',
-    themeColor: '#0c1a25',
-    backgroundColor: '#0c1a25',
+    themeColor: '#0a0e12',
+    backgroundColor: '#0a0e12',
     /** Runtime caches: name, entry limit and max age (days). Shared with "Save area offline". */
     caches: {
       mapStyle: { name: 'tp-map-style', maxEntries: 30, maxAgeDays: 30 },

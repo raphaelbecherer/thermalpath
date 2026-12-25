@@ -3,10 +3,13 @@
 /*
  * ThermalPath design system (docs/DESIGN.md). Tokens are Tailwind v4 theme variables, so every
  * token is a utility (`bg-surface`, `text-muted`, `rounded-card`, `shadow-float`, ...) and a CSS
- * variable (`var(--color-surface)`). Colours come from the brand imagery (docs/BRAND.md).
+ * variable (`var(--color-surface)`).
  *
- * Dark is the default theme. `data-theme="light"` on <html> switches to the "sunlight" theme
- * (Map, Plan and Learn); the Fly HUD forces `data-theme="dark"` on its own subtree.
+ * Colour belongs to the data. The interface itself is neutral: white on ink, ink on white. Yellow
+ * to red only ever means thermals, cyan a route, and red with an icon a danger.
+ *
+ * The base tokens are the dark theme. `data-theme="light"` on <html> switches to the light one;
+ * the Fly HUD forces `data-theme="dark"` on its own subtree.
  */
 
 /*
@@ -48,84 +51,87 @@
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: 0.004em;
+  --text-xs--letter-spacing: 0.002em;
 
-  /* Brand palette (raw; prefer the semantic roles below in components) */
-  --color-navy-950: #0c1a25;
-  --color-navy-900: #14202b;
-  --color-slate-blue-800: #192d3e;
-  --color-slate-blue-700: #284152;
-  --color-slate-blue-600: #3a5b6e;
-  --color-mist-500: #72878c;
-  --color-mist-300: #a9b9bd;
-  --color-wing-500: #f28c28;
-  --color-wing-400: #f6a54f;
-  --color-amber-sand: #d5ae82;
+  /* Surfaces */
+  --color-bg: #0a0e12;
+  --color-surface: #12181d;
+  --color-raised: #1b2329;
+  --color-raised-2: #28323a;
+  --color-border: #29333b;
+  --color-border-strong: #70808d;
+  /* The map's own ground colour, for swatches and loading states */
+  --color-map-land: #19232a;
 
-  /* Semantic roles: dark theme (default) */
-  --color-bg: #070d13;
-  --color-map-land: #0d1821;
-  --color-surface: #0e1720;
-  --color-raised: #16212b;
-  --color-raised-2: #1f2c38;
-  --color-border: #233140;
-  --color-border-strong: #546a7d;
+  /* Text */
   --color-text: #f3f6f8;
-  --color-muted: #aab7c1;
-  --color-subtle: #8395a2;
-  --color-accent: #ff8a3d;
-  --color-accent-hover: #ff9d5c;
+  --color-muted: #aab5be;
+  --color-subtle: #8c99a4;
+
+  /* Controls: neutral, so they never compete with the data */
+  --color-primary: #f3f6f8;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #0d1419;
+
+  /* Brand orange (glider wing): the logo and rare highlights */
+  --color-accent: #ff8f45;
+  --color-accent-hover: #ffa566;
   --color-on-accent: #1b0d03;
   --color-accent-text: #ffa266;
-  --color-highlight: #e3bd8f;
+
+  /* Status, always with an icon and a label */
   --color-success: #4fd69c;
-  --color-success-bg: #0c2a1f;
-  --color-caution: #f7c55c;
-  --color-caution-bg: #2a2210;
-  --color-danger: #ff7b7b;
-  --color-danger-bg: #311519;
-  --color-danger-strong: #d93a40;
-  --color-info: #6cc4ff;
-  --color-info-bg: #0d2435;
+  --color-success-bg: #10291f;
+  --color-caution: #f5c04e;
+  --color-caution-bg: #2a2313;
+  --color-danger: #ff7f7a;
+  --color-danger-bg: #34191b;
+  --color-danger-strong: #d4353b;
+  --color-info: #74c3ff;
+  --color-info-bg: #11283a;
   /* Planned route: same cyan as the route line on the map */
   --color-route: #5ee0ff;
-  --color-route-bg: #0a2a36;
-  --color-focus: #ffd2ad;
-  --color-scrim: rgb(2 6 10 / 0.6);
-  --color-glass: rgb(12 20 28 / 0.74);
+  --color-route-bg: #0d2c37;
+
+  --color-focus: #7cc0ff;
+  --color-scrim: rgb(3 6 9 / 0.62);
 
   /* Fly HUD: always dark, maximum contrast */
   --color-hud-bg: #000000;
-  --color-hud-panel: #0b141c;
-  --color-hud-line: #4a6276;
+  --color-hud-panel: #0d1318;
+  --color-hud-line: #55656f;
   --color-hud-text: #ffffff;
-  --color-hud-muted: #c4d0d4;
+  --color-hud-muted: #c2ccd3;
   --color-hud-ok: #3fd17f;
   --color-hud-warn: #ffc53d;
   --color-hud-bad: #d32f24;
   --color-hud-demo: #3b6fd8;
 
   /* Radii */
-  --radius-control: 0.875rem;
-  --radius-card: 1.25rem;
-  --radius-sheet: 1.75rem;
+  --radius-chip: 0.375rem;
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-sheet: 1.25rem;
 
-  /* Elevation */
-  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -6px rgb(0 0 0 / 0.45);
-  --shadow-sheet: 0 -1px 0 rgb(255 255 255 / 0.04), 0 -16px 48px -8px rgb(0 0 0 / 0.55);
-  --shadow-modal: 0 40px 100px -12px rgb(0 0 0 / 0.7);
-  /* Top-edge sheen on glass surfaces. */
-  --shadow-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  /* Elevation: a hairline first, then a soft shadow */
+  --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-float:
+    0 0 0 1px rgb(255 255 255 / 0.075), 0 1px 2px rgb(0 0 0 / 0.35),
+    0 12px 28px -10px rgb(0 0 0 / 0.6);
+  --shadow-sheet: 0 -1px 0 rgb(255 255 255 / 0.085), 0 -12px 32px -8px rgb(0 0 0 / 0.5);
+  --shadow-modal: 0 0 0 1px rgb(255 255 255 / 0.085), 0 32px 80px -16px rgb(0 0 0 / 0.75);
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --animate-sheet-in: sheet-in 240ms var(--ease-standard);
+  --animate-sheet-in: sheet-in 260ms var(--ease-standard);
   --animate-fade-in: fade-in 180ms var(--ease-standard);
-  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes sheet-in {
     from {
-      transform: translateY(16px);
+      transform: translateY(12px);
       opacity: 0;
     }
     to {
@@ -143,78 +149,87 @@
   }
   @keyframes shimmer {
     from {
-      background-position: -200% 0;
+      background-position: 200% 0;
     }
     to {
-      background-position: 200% 0;
+      background-position: -200% 0;
     }
   }
 }
 
-/* "Sunlight" theme: light surfaces, darker accents for contrast in bright light. */
+/* Light theme: white paper and ink, readable in full sun. */
 :root[data-theme='light'] {
-  --color-bg: #f3f0ea;
-  --color-map-land: #ece8e0;
-  --color-surface: #fdfcfa;
-  --color-raised: #efeae2;
-  --color-raised-2: #e2dbcf;
-  --color-border: #d3cabb;
-  --color-border-strong: #8e8270;
-  --color-text: #0c1a25;
-  --color-muted: #34495a;
-  --color-subtle: #4d6170;
-  /* Deeper wing orange: 3:1 against the light surfaces, navy text on it stays 4.5:1+. */
+  --color-bg: #f3f5f6;
+  --color-surface: #ffffff;
+  --color-raised: #f2f4f6;
+  --color-raised-2: #e4e9ec;
+  --color-border: #dee3e7;
+  --color-border-strong: #7a8893;
+  --color-map-land: #e8ece0;
+  --color-text: #0f1a22;
+  --color-muted: #42515d;
+  --color-subtle: #586773;
+  --color-primary: #0f1a22;
+  --color-primary-hover: #26343f;
+  --color-on-primary: #ffffff;
   --color-accent: #cf6d0b;
   --color-accent-hover: #dd7d1c;
   --color-on-accent: #0c1a25;
   --color-accent-text: #9a4a05;
-  --color-highlight: #7a5426;
-  --color-success: #17683f;
-  --color-success-bg: #dff3e7;
+  --color-success: #14683c;
+  --color-success-bg: #e2f4e9;
   --color-caution: #7a4f00;
-  --color-caution-bg: #fbefd2;
-  --color-danger: #a8180e;
-  --color-danger-bg: #fde6e3;
+  --color-caution-bg: #fdf2d6;
+  --color-danger: #b01c12;
+  --color-danger-bg: #fdeae7;
   --color-danger-strong: #c0271b;
-  --color-info: #0f5a82;
-  --color-info-bg: #e0eff8;
+  --color-info: #0f5a86;
+  --color-info-bg: #e5f1f9;
   --color-route: #0b6477;
-  --color-route-bg: #dcf3f8;
-  --color-focus: #0c1a25;
-  --color-scrim: rgb(12 26 37 / 0.45);
-  --color-glass: rgb(253 252 250 / 0.94);
-  --shadow-float: 0 1px 2px rgb(12 26 37 / 0.12), 0 8px 24px rgb(12 26 37 / 0.14);
-  --shadow-sheet: 0 -4px 24px rgb(12 26 37 / 0.16);
-  --shadow-sheen: inset 0 0 0 1px rgb(12 26 37 / 0.08);
+  --color-route-bg: #dff3f8;
+  --color-focus: #0b62c4;
+  --color-scrim: rgb(15 26 34 / 0.4);
+  --shadow-hairline: inset 0 0 0 1px rgb(15 26 34 / 0.09);
+  --shadow-float:
+    0 0 0 1px rgb(15 26 34 / 0.07), 0 1px 2px rgb(15 26 34 / 0.08),
+    0 10px 24px -8px rgb(15 26 34 / 0.2);
+  --shadow-sheet: 0 -1px 0 rgb(15 26 34 / 0.09), 0 -10px 28px -8px rgb(15 26 34 / 0.16);
+  --shadow-modal: 0 0 0 1px rgb(15 26 34 / 0.08), 0 32px 80px -16px rgb(15 26 34 / 0.35);
   color-scheme: light;
 }
 
 /* The Fly HUD and other always-dark areas re-declare the dark roles. */
 [data-theme='dark'] {
-  --color-bg: #070d13;
-  --color-map-land: #0d1821;
-  --color-surface: #0e1720;
-  --color-raised: #16212b;
-  --color-raised-2: #1f2c38;
-  --color-border: #233140;
-  --color-border-strong: #546a7d;
+  --color-bg: #0a0e12;
+  --color-surface: #12181d;
+  --color-raised: #1b2329;
+  --color-raised-2: #28323a;
+  --color-border: #29333b;
+  --color-border-strong: #70808d;
+  --color-map-land: #19232a;
   --color-text: #f3f6f8;
-  --color-muted: #aab7c1;
-  --color-subtle: #8395a2;
+  --color-muted: #aab5be;
+  --color-subtle: #8c99a4;
+  --color-primary: #f3f6f8;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #0d1419;
+  --color-accent: #ff8f45;
+  --color-accent-hover: #ffa566;
+  --color-on-accent: #1b0d03;
   --color-accent-text: #ffa266;
-  --color-highlight: #e3bd8f;
   --color-success: #4fd69c;
-  --color-success-bg: #0c2a1f;
-  --color-caution: #f7c55c;
-  --color-caution-bg: #2a2210;
-  --color-danger: #ff7b7b;
-  --color-danger-bg: #311519;
-  --color-info: #6cc4ff;
-  --color-info-bg: #0d2435;
+  --color-success-bg: #10291f;
+  --color-caution: #f5c04e;
+  --color-caution-bg: #2a2313;
+  --color-danger: #ff7f7a;
+  --color-danger-bg: #34191b;
+  --color-info: #74c3ff;
+  --color-info-bg: #11283a;
   --color-route: #5ee0ff;
-  --color-route-bg: #0a2a36;
-  --color-focus: #ffd2ad;
-  --color-glass: rgb(12 20 28 / 0.74);
+  --color-route-bg: #0d2c37;
+  --color-focus: #7cc0ff;
+  --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  color: var(--color-text);
   color-scheme: dark;
 }
 
@@ -237,29 +252,39 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* Panels take focus when they open so screen readers land there; no ring for that. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
   h1,
   h2,
   h3 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.017em;
+    text-wrap: balance;
   }
   ::selection {
-    background: rgb(242 140 40 / 0.35);
+    background: color-mix(in srgb, var(--color-focus) 35%, transparent);
   }
   input,
   select,
   textarea,
   button {
     font: inherit;
+    letter-spacing: inherit;
   }
-  /* Numbers line up in tables, HUD and charts. */
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
   output,
   td,
-  dd,
   time {
     font-variant-numeric: tabular-nums;
   }
@@ -277,15 +302,24 @@
 }
 
 @layer components {
-  /* Glass: translucent surface over the map with blur and a fine top sheen. */
-  .glass {
-    background: var(--color-glass);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    backdrop-filter: blur(22px) saturate(160%);
-    box-shadow: var(--shadow-float), var(--shadow-sheen);
+  /* Surfaces. `panel` is any opaque sheet or side panel, `surface` a card floating on the map. */
+  .panel {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .surface {
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-float);
+  }
+  /* A quiet group inside a panel. */
+  .card {
+    border-radius: var(--radius-card);
+    background: var(--color-raised);
   }
 
-  /* Buttons: 48 px minimum height for gloves. */
+  /* Buttons: 48 px for gloves, 44 px in dense places. */
   .btn {
     display: inline-flex;
     min-height: 3rem;
@@ -293,53 +327,42 @@
     justify-content: center;
     gap: 0.5rem;
     border-radius: var(--radius-control);
-    padding-inline: 1.125rem;
+    padding-inline: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.008em;
     line-height: 1.2;
     transition:
-      background-color 160ms var(--ease-standard),
-      color 160ms var(--ease-standard),
-      box-shadow 160ms var(--ease-standard),
-      transform 120ms var(--ease-standard);
+      background-color 140ms var(--ease-standard),
+      color 140ms var(--ease-standard),
+      box-shadow 140ms var(--ease-standard);
     user-select: none;
-  }
-  .btn:active:not(:disabled) {
-    transform: scale(0.985);
   }
   .btn:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    opacity: 0.42;
   }
   .btn-primary {
-    background: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent));
-    color: var(--color-on-accent);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.28),
-      0 1px 2px rgb(0 0 0 / 0.3),
-      0 8px 24px -8px rgb(255 120 40 / 0.55);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-hover);
+    background: var(--color-primary-hover);
   }
   .btn-secondary {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--color-raised);
     color: var(--color-text);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    box-shadow: var(--shadow-hairline);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.1);
-  }
-  :root[data-theme='light'] .btn-secondary {
-    background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--color-border);
+    background: var(--color-raised-2);
   }
   .btn-ghost {
     color: var(--color-muted);
   }
   .btn-ghost:hover:not(:disabled) {
     color: var(--color-text);
-    background: rgb(255 255 255 / 0.06);
+    background: var(--color-raised);
   }
   .btn-danger {
     background: var(--color-danger-strong);
@@ -347,8 +370,7 @@
   }
   .btn-danger-outline {
     color: var(--color-danger);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-danger) 35%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-danger) 38%, transparent);
   }
   .btn-icon {
     min-width: 3rem;
@@ -359,45 +381,52 @@
     padding-inline: 0.875rem;
     font-size: 0.875rem;
   }
+  .btn-sm.btn-icon {
+    min-width: 2.75rem;
+    padding-inline: 0;
+  }
   .btn-lg {
-    min-height: 3.5rem;
+    min-height: 3.25rem;
     font-size: 1rem;
-    font-weight: 650;
   }
   .btn-block {
     width: 100%;
   }
 
-  /* Floating map control. */
+  /* Map controls: one opaque stack, hairlines between the buttons. */
+  .map-stack {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
   .map-btn {
     display: inline-flex;
-    min-height: 3rem;
-    min-width: 3rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: var(--radius-control);
-    background: var(--color-glass);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    backdrop-filter: blur(22px) saturate(160%);
     color: var(--color-text);
-    box-shadow: var(--shadow-float), var(--shadow-sheen);
     font-weight: 600;
-    letter-spacing: -0.005em;
-    transition:
-      background-color 160ms var(--ease-standard),
-      color 160ms var(--ease-standard);
+    transition: background-color 140ms var(--ease-standard);
+  }
+  .map-stack > .map-btn + .map-btn {
+    border-top: 1px solid var(--color-border);
   }
   .map-btn:hover {
-    background: color-mix(in srgb, var(--color-raised-2) 85%, transparent);
+    background: var(--color-raised);
+  }
+  .map-btn:focus-visible {
+    outline-offset: -3px;
+    border-radius: var(--radius-control);
   }
   .map-btn[aria-pressed='true'],
   .map-btn[aria-expanded='true'] {
-    color: var(--color-accent-text);
-    background: color-mix(in srgb, var(--color-accent) 16%, var(--color-glass));
-    box-shadow:
-      var(--shadow-float),
-      inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
 
   /* Toggle chip: pressed state comes from aria-pressed. */
@@ -407,29 +436,25 @@
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.05);
+    border-radius: var(--radius-control);
+    background: transparent;
     color: var(--color-muted);
-    padding-inline: 1rem;
+    padding-inline: 0.875rem;
     font-size: 0.875rem;
     font-weight: 550;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-    transition:
-      background-color 160ms var(--ease-standard),
-      color 160ms var(--ease-standard),
-      box-shadow 160ms var(--ease-standard);
-  }
-  :root[data-theme='light'] .chip {
-    background: var(--color-raised);
     box-shadow: inset 0 0 0 1px var(--color-border);
+    transition:
+      background-color 140ms var(--ease-standard),
+      color 140ms var(--ease-standard);
   }
   .chip:hover {
     color: var(--color-text);
+    background: var(--color-raised);
   }
   .chip[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-    color: var(--color-accent-text);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, transparent);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: none;
   }
 
   /* Segmented control: a row of .seg buttons inside .segmented. */
@@ -437,27 +462,31 @@
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    gap: 0.125rem;
-    border-radius: calc(var(--radius-control) + 0.125rem);
-    background: rgb(0 0 0 / 0.28);
-    padding: 0.25rem;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
-  }
-  :root[data-theme='light'] .segmented {
+    border-radius: var(--radius-control);
     background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--color-border);
+    padding: 0.1875rem;
   }
   .seg {
-    min-height: 2.75rem;
-    border-radius: calc(var(--radius-control) - 0.125rem);
-    padding-inline: 0.5rem;
+    position: relative;
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    border-radius: calc(var(--radius-control) - 0.1875rem);
+    padding-inline: 0.375rem;
     font-size: 0.875rem;
     font-weight: 550;
-    color: var(--color-subtle);
+    color: var(--color-muted);
     transition:
-      background-color 180ms var(--ease-standard),
-      color 180ms var(--ease-standard),
-      box-shadow 180ms var(--ease-standard);
+      background-color 140ms var(--ease-standard),
+      color 140ms var(--ease-standard);
+  }
+  /* The button is 40 px high; its touch target includes the track around it. */
+  .seg::after {
+    content: '';
+    position: absolute;
+    inset: -0.1875rem 0;
   }
   .seg:hover {
     color: var(--color-text);
@@ -465,39 +494,42 @@
   .seg[aria-pressed='true'] {
     background: var(--color-raised-2);
     color: var(--color-text);
-    font-weight: 650;
+    font-weight: 600;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.07),
-      0 1px 3px rgb(0 0 0 / 0.4);
+      0 0 0 1px rgb(255 255 255 / 0.07),
+      0 1px 3px rgb(0 0 0 / 0.35);
   }
   :root[data-theme='light'] .seg[aria-pressed='true'] {
     background: var(--color-surface);
-    box-shadow: 0 1px 3px rgb(12 26 37 / 0.18);
+    box-shadow:
+      0 0 0 1px rgb(15 26 34 / 0.07),
+      0 1px 3px rgb(15 26 34 / 0.14);
   }
 
-  /* Form fields */
+  /* Form fields. 16 px text: iOS zooms into anything smaller. */
   .field {
     min-height: 3rem;
     width: 100%;
     border-radius: var(--radius-control);
-    background: rgb(0 0 0 / 0.25);
+    background-color: var(--color-raised);
     color: var(--color-text);
-    padding-inline: 0.9375rem;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-    transition: box-shadow 160ms var(--ease-standard);
-  }
-  :root[data-theme='light'] .field {
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-border);
+    padding-inline: 0.875rem;
+    font-size: 1rem;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition:
+      box-shadow 140ms var(--ease-standard),
+      background-color 140ms var(--ease-standard);
   }
   .field::placeholder {
     color: var(--color-subtle);
   }
   .field:hover {
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 0 0 1px var(--color-border);
   }
   .field:focus {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 70%, transparent);
+    outline: none;
+    background-color: var(--color-surface);
+    box-shadow: inset 0 0 0 2px var(--color-focus);
   }
   select.field {
     appearance: none;
@@ -509,52 +541,30 @@
   }
   .field-label {
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 550;
     color: var(--color-muted);
   }
 
-  /* Small uppercase section heading */
+  /* Quiet section heading */
   .eyebrow {
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-subtle);
+    letter-spacing: -0.004em;
+    line-height: 1.25rem;
+    color: var(--color-muted);
   }
 
-  /* Surfaces */
-  .card {
-    border-radius: var(--radius-card);
-    background: rgb(255 255 255 / 0.035);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
-  }
-  :root[data-theme='light'] .card {
-    background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--color-border);
-  }
-  .panel {
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: var(--shadow-sheen);
-  }
-  /* Panels floating over the map: frosted, with the same hairline sheen. */
-  .glass-panel {
-    background: color-mix(in srgb, var(--color-surface) 86%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
-    backdrop-filter: blur(24px) saturate(150%);
-  }
-
-  /* Alerts: tinted, hairline, icon-led. Never dismissible when they carry a safety message. */
+  /* Alerts: solid tint, icon-led. Never dismissible when they carry a safety message. */
   .alert {
     display: flex;
     gap: 0.625rem;
     align-items: flex-start;
     border-radius: var(--radius-control);
-    padding: 0.6875rem 0.875rem;
+    padding: 0.625rem 0.75rem;
     font-size: 0.8125rem;
-    line-height: 1.4;
+    line-height: 1.42;
     color: var(--color-text);
   }
   .alert > svg:first-child {
@@ -562,126 +572,47 @@
     flex-shrink: 0;
   }
   .alert-danger {
-    background: color-mix(in srgb, var(--color-danger) 11%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-danger) 30%, transparent);
+    background: var(--color-danger-bg);
   }
   .alert-danger > svg:first-child {
     color: var(--color-danger);
   }
   .alert-caution {
-    background: color-mix(in srgb, var(--color-caution) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-caution) 28%, transparent);
+    background: var(--color-caution-bg);
   }
   .alert-caution > svg:first-child {
     color: var(--color-caution);
   }
   .alert-info {
-    background: color-mix(in srgb, var(--color-info) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info) 26%, transparent);
+    background: var(--color-info-bg);
   }
   .alert-info > svg:first-child {
     color: var(--color-info);
   }
   .alert-success {
-    background: color-mix(in srgb, var(--color-success) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 26%, transparent);
+    background: var(--color-success-bg);
   }
   .alert-success > svg:first-child {
     color: var(--color-success);
   }
-  :root[data-theme='light'] .alert-danger {
-    background: var(--color-danger-bg);
-  }
-  :root[data-theme='light'] .alert-caution {
-    background: var(--color-caution-bg);
-  }
-  :root[data-theme='light'] .alert-info {
-    background: var(--color-info-bg);
-  }
-  :root[data-theme='light'] .alert-success {
-    background: var(--color-success-bg);
-  }
 
   /* Loading skeleton */
   .skeleton {
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-chip);
     background: linear-gradient(
       90deg,
-      rgb(255 255 255 / 0.04) 25%,
-      rgb(255 255 255 / 0.09) 50%,
-      rgb(255 255 255 / 0.04) 75%
+      var(--color-raised) 30%,
+      var(--color-raised-2) 50%,
+      var(--color-raised) 70%
     );
     background-size: 200% 100%;
     animation: var(--animate-shimmer);
   }
 
-  /* Range slider (time): fine track, precise thumb, 48 px hit area. */
-  .range {
-    appearance: none;
-    height: 3rem;
-    background: transparent;
-    cursor: pointer;
-  }
-  .range::-webkit-slider-runnable-track {
-    height: 0.3125rem;
-    border-radius: 999px;
-    background: linear-gradient(
-      to right,
-      var(--color-accent) 0 var(--fill, 0%),
-      rgb(255 255 255 / 0.12) var(--fill, 0%) 100%
-    );
-  }
-  :root[data-theme='light'] .range::-webkit-slider-runnable-track {
-    background: linear-gradient(
-      to right,
-      var(--color-accent) 0 var(--fill, 0%),
-      var(--color-raised-2) var(--fill, 0%) 100%
-    );
-  }
-  .range::-moz-range-track {
-    height: 0.3125rem;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.12);
-  }
-  .range::-moz-range-progress {
-    height: 0.3125rem;
-    border-radius: 999px;
-    background: var(--color-accent);
-  }
-  .range::-webkit-slider-thumb {
-    appearance: none;
-    margin-top: -0.65625rem;
-    height: 1.625rem;
-    width: 1.625rem;
-    border-radius: 999px;
-    background: #fff;
-    border: 0;
-    box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--color-accent) 28%, transparent),
-      0 2px 8px rgb(0 0 0 / 0.45);
-  }
-  .range::-moz-range-thumb {
-    height: 1.625rem;
-    width: 1.625rem;
-    border-radius: 999px;
-    background: #fff;
-    border: 0;
-    box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--color-accent) 28%, transparent),
-      0 2px 8px rgb(0 0 0 / 0.45);
-  }
-  .range:focus-visible {
-    outline-offset: 4px;
-  }
-
-  /* Big numerals: tight, tabular. */
+  /* Big numerals: tight, aligned digits. */
   .num {
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-  .display {
     letter-spacing: -0.025em;
-    font-weight: 650;
   }
 
   .scroll-area {
@@ -690,61 +621,75 @@
   }
 }
 
-/* MapLibre controls: same look and 48 px targets. */
-.maplibregl-ctrl-group {
-  overflow: hidden;
-  border-radius: var(--radius-control) !important;
-  background: var(--color-glass) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: var(--shadow-float), var(--shadow-sheen) !important;
+/*
+ * MapLibre's own attribution and scale, matched to the app and kept clear of the time dock. Its
+ * stylesheet arrives later, with the map: `.maplibregl-map` in front makes these rules win.
+ */
+.maplibregl-map .maplibregl-ctrl-bottom-right {
+  bottom: var(--map-inset-bottom, 0px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  max-width: 100%;
+  padding: 0 0.75rem 0.625rem;
+  transition: bottom 200ms var(--ease-standard);
 }
-.maplibregl-ctrl-group button {
-  height: 3rem !important;
-  width: 3rem !important;
+.maplibregl-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  margin: 0;
 }
-.maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgb(255 255 255 / 0.07) !important;
+.maplibregl-map .maplibregl-ctrl-scale {
+  order: -1;
+  height: 1.0625rem;
+  border: 0;
+  border-bottom: 2px solid var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+  font: 600 11px/1 var(--font-sans);
+  text-align: center;
+  text-shadow:
+    0 0 3px var(--color-surface),
+    0 0 3px var(--color-surface),
+    0 0 2px var(--color-surface);
 }
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(1) brightness(1.1);
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  box-shadow: var(--shadow-float);
 }
-:root[data-theme='light'] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: none;
+.maplibregl-map .maplibregl-ctrl-attrib,
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--color-muted);
+  font: 400 11px/1.5 var(--font-sans);
 }
-/* On the Map tab the app's own control column sits above MapLibre's. */
-[data-tab='map'] .maplibregl-ctrl-top-right {
-  top: 13rem;
+.maplibregl-map .maplibregl-ctrl-attrib a:hover {
+  color: var(--color-text);
 }
-.maplibregl-ctrl-top-right .maplibregl-ctrl {
-  margin: 0.75rem 0.75rem 0 0 !important;
+.maplibregl-map .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+  opacity: 0.75;
 }
-.maplibregl-ctrl-scale {
-  border-color: var(--color-text) !important;
-  background: var(--color-glass) !important;
-  color: var(--color-text) !important;
-  font: 600 11px/1.4 var(--font-sans) !important;
+:root:not([data-theme='light']) .maplibregl-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 @media (max-width: 767px) {
-  /* Pinch to zoom on phones; keep compass (reset north) and locate. */
-  .maplibregl-ctrl-zoom-in,
-  .maplibregl-ctrl-zoom-out {
-    display: none !important;
-  }
-  .maplibregl-ctrl-group button + button {
-    border-top: 0 !important;
-  }
-  .maplibregl-ctrl-compass + * {
-    border-top: 1px solid var(--color-border) !important;
-  }
-  .maplibregl-ctrl-scale {
+  .maplibregl-map .maplibregl-ctrl-scale {
     display: none;
   }
 }
-.maplibregl-ctrl-attrib.maplibregl-compact {
-  background: var(--color-glass) !important;
-  color: var(--color-text);
-}
-.maplibregl-ctrl-attrib a {
-  color: var(--color-text) !important;
+
+/* The point the user tapped (ForecastOverlay). */
+.tp-point-marker {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  border: 3px solid var(--color-text);
+  background: radial-gradient(circle, var(--color-text) 0 2.5px, transparent 3px);
+  box-shadow:
+    0 0 0 1.5px var(--color-surface),
+    inset 0 0 0 1.5px var(--color-surface),
+    0 4px 12px rgb(0 0 0 / 0.35);
 }
