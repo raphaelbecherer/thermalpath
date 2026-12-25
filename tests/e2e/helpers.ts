@@ -1,6 +1,8 @@
 import type { BrowserContext, Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json' with { type: 'json' };
+import { serveCachedTile } from '../preview/tiles';
+import { previewForecast, type Scenario } from '../preview/weather';
 
 const terrainTile = readFileSync(new URL('../fixtures/terrarium-ridges.png', import.meta.url));
 
@@ -13,7 +15,12 @@ export async function mockNetwork(
   page: Page | BrowserContext,
   requests: string[],
   tiles: { ok: boolean },
-  opts: { strongDay?: boolean; realBaseMap?: boolean; welcome?: boolean; varied?: boolean } = {},
+  opts: {
+    strongDay?: boolean;
+    welcome?: boolean;
+    /** Screenshots: synthetic weather on the real base map and real terrain. */
+    preview?: Scenario;
+  } = {},
 ) {
   // The first-run welcome screen is covered by its own test; skip it elsewhere.
   if (!opts.welcome)
@@ -29,8 +36,8 @@ export async function mockNetwork(
     const model = url.searchParams.get('models') ?? '';
     requests.push(model);
     const lats = url.searchParams.get('latitude')!.split(',');
-    const lons = url.searchParams.get('longitude')!.split(',');
     const date = url.searchParams.get('start_date')!;
+    if (opts.preview) return route.fulfill({ json: previewForecast(url, opts.preview) });
     const body = lats.map((_, i) => {
       const loc = fixture[i % fixture.length]!;
       const time = loc.hourly.time.map((t) => `${date}${t.slice(10)}`);
@@ -52,24 +59,6 @@ export async function mockNetwork(
           cloud_cover_low: loc.hourly.cloud_cover_low.map(() => 10),
         });
       }
-      if (opts.varied) {
-        // Screenshots: a smooth spatial pattern so the heatmap shows structure.
-        const la = Number(lats[i]);
-        const lo = Number(lons[i]);
-        const f = Math.max(
-          0.05,
-          0.5 + 0.5 * Math.sin(la * 14 + lo * 5) * Math.cos(lo * 9 - la * 4),
-        );
-        const scale = (xs: Array<number | null>, k: number) =>
-          xs.map((x) => (x === null ? x : x * k));
-        Object.assign(hourly, {
-          sensible_heat_flux: scale(hourly.sensible_heat_flux, 0.3 + 1.2 * f),
-          boundary_layer_height: scale(hourly.boundary_layer_height, 0.5 + 0.9 * f),
-          cloud_cover_low: hourly.cloud_cover_low.map((x) =>
-            x === null ? x : Math.min(100, x + 60 * (1 - f)),
-          ),
-        });
-      }
       return { ...loc, hourly };
     });
     await route.fulfill({ json: body });
@@ -78,9 +67,11 @@ export async function mockNetwork(
   // Archived forecasts for past flights (Learn mode).
   await page.route('https://historical-forecast-api.open-meteo.com/**', openMeteo);
   await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) =>
-    tiles.ok
-      ? route.fulfill({ body: terrainTile, contentType: 'image/png' })
-      : route.fulfill({ status: 503, body: '' }),
+    !tiles.ok
+      ? route.fulfill({ status: 503, body: '' })
+      : opts.preview
+        ? serveCachedTile(route)
+        : route.fulfill({ body: terrainTile, contentType: 'image/png' }),
   );
   await page.route('https://thermal.kk7.ch/**', (route) =>
     route.fulfill({ body: terrainTile, contentType: 'image/png' }),
@@ -113,7 +104,10 @@ export async function mockNetwork(
       },
     }),
   );
-  if (opts.realBaseMap) return;
+  if (opts.preview) {
+    await page.route('https://tiles.openfreemap.org/**', serveCachedTile);
+    return;
+  }
   // The basemap style is built in code (src/map/basemapStyle.ts); serve its TileJSON, tiles and
   // glyphs empty so tests do not depend on the real tile server.
   await page.route('https://tiles.openfreemap.org/**', (route) => {

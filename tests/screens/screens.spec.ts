@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { mockNetwork, type MapHandle } from '../e2e/helpers';
+import { SCENARIO_DATE, type Scenario } from '../preview/weather';
 
 /**
  * Renders every screen on a phone (390 × 844) and a desktop (1440 × 900) for visual QA.
@@ -23,16 +24,16 @@ const VPS = (process.env.SCREEN_VIEWPORTS ?? 'phone,desktop').split(',') as Vp[]
 
 async function open(
   page: Page,
-  opts: { welcome?: boolean; terrain?: boolean; varied?: boolean } = {},
+  opts: { welcome?: boolean; terrain?: boolean; scenario?: Scenario } = {},
 ) {
-  const noon = new Date();
-  noon.setHours(13, 0, 0, 0);
-  await page.clock.install({ time: noon });
+  const scenario = opts.scenario ?? 'summer';
+  const offset = scenario === 'winter' ? '+01:00' : '+02:00';
+  await page.clock.install({ time: new Date(`${SCENARIO_DATE[scenario]}T10:00:00${offset}`) });
   await mockNetwork(
     page,
     [],
     { ok: opts.terrain ?? true },
-    { realBaseMap: true, strongDay: true, varied: opts.varied ?? true, welcome: opts.welcome },
+    { preview: scenario, welcome: opts.welcome },
   );
   await page.goto('./');
   if (!opts.welcome)
@@ -96,6 +97,7 @@ for (const lang of LANGS) {
         viewport: VIEWPORTS[vp],
         deviceScaleFactor: README ? 2 : 1,
         locale: lang === 'de' ? 'de-DE' : 'en-GB',
+        timezoneId: 'Europe/Vienna',
         hasTouch: vp !== 'desktop',
       });
       const n = (s: string) => `${lang}-${vp}-${s}`;
@@ -159,8 +161,7 @@ for (const lang of LANGS) {
 
       test('plan', async ({ page }) => {
         test.setTimeout(120_000);
-        // Same setup as the plan E2E test (synthetic terrain tiles off).
-        await open(page, { terrain: false, varied: false });
+        await open(page);
         await nav(page, 1).click();
         await page.waitForTimeout(500);
         await shot(page, n('09-plan-empty'));
