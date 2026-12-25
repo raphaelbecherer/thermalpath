@@ -39,20 +39,21 @@ test('plan mode: task by site and tap, route with alternatives, export, saved pl
   await expect(page.getByTestId('plan-hint')).toContainText('Launch');
 
   // Launch from the site list (east of the mocked test CTR), goal by tapping the map.
-  await page.getByLabel('Launch site').selectOption('gruenberg');
+  await page.getByLabel('Launch site', { exact: true }).selectOption('gruenberg');
   await expect(page.getByTestId('plan-points')).toContainText('Grünberg');
   await expect(page.getByTestId('plan-hint')).toContainText('Goal');
   await tapMap(page, 13.97, 47.86);
   await expect(page.getByTestId('plan-hint')).toContainText('Task complete');
   // Hour with the strongest fixture thermals.
-  await page.getByLabel('Time', { exact: true }).selectOption('14');
+  const takeoff = page.getByRole('slider', { name: 'Take-off time' });
+  await takeoff.fill('14');
 
   const t0 = Date.now();
-  await page.getByRole('button', { name: 'Compute route' }).click();
+  await page.getByRole('button', { name: 'Find routes' }).click();
   await expect(page.getByTestId('plan-routes')).toBeVisible({ timeout: 20_000 });
   const elapsed = Date.now() - t0;
-  const status = await page.getByTestId('plan-status').innerText();
-  const ms = Number(/in (\d+) ms/.exec(status)?.[1]);
+  const ms = Number(await page.getByTestId('plan-results').getAttribute('data-plan-ms'));
+  expect(ms).toBeGreaterThan(0);
   expect(ms).toBeLessThan(2000);
   console.info(`plan computed in ${ms} ms (${elapsed} ms incl. map move)`);
 
@@ -63,13 +64,21 @@ test('plan mode: task by site and tap, route with alternatives, export, saved pl
   const routes = page.getByTestId('plan-routes').getByRole('button');
   await expect(routes.first()).toContainText('Suggested route');
   await expect(routes.first()).toContainText(/Confidence \d+ %/);
-  const rows = page.getByTestId('plan-waypoints').locator('tr');
+  const rows = page.getByTestId('plan-waypoints').locator('li');
   await expect(rows.first()).toHaveAttribute('data-kind', 'launch');
   await expect(rows.last()).toHaveAttribute('data-kind', 'goal');
   await expect(
-    page.getByTestId('plan-waypoints').locator('tr[data-kind="thermal"]').first(),
+    page.getByTestId('plan-waypoints').locator('li[data-kind="thermal"]').first(),
   ).toContainText(/\+\d\.\d m\/s/);
-  await expect(page.getByTestId('plan-waypoints')).toContainText(/\d\d:\d\d/);
+  await expect(rows.first()).toContainText('14:00');
+
+  // Side view of the route; a moment picked there or in the steps shows on the map.
+  const profile = page.getByTestId('plan-profile');
+  await expect(profile).toContainText('Route profile');
+  await profile.getByRole('slider', { name: 'Position along the route' }).focus();
+  await expect(page.locator('.tp-probe')).toBeVisible();
+  await rows.last().hover();
+  await expect(profile).toContainText('Above terrain');
 
   // Drawn on the map: route, task points and (when found) muted alternatives.
   await expect.poll(() => mapApi(page).count('plan-route-line')).toBeGreaterThan(0);
@@ -79,7 +88,16 @@ test('plan mode: task by site and tap, route with alternatives, export, saved pl
     await expect.poll(() => mapApi(page).count('plan-alt-line')).toBeGreaterThan(0);
     await routes.nth(1).click();
     await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await routes.first().click();
   }
+
+  // Taps no longer move the goal; another take-off time plans again on its own.
+  await tapMap(page, 13.9, 47.7);
+  await expect(page.getByTestId('plan-routes')).toBeVisible();
+  await takeoff.fill('13');
+  await expect(rows.first()).toContainText('13:00');
+  await takeoff.fill('14');
+  await expect(rows.first()).toContainText('14:00');
 
   // Exports.
   const [xctsk] = await Promise.all([
@@ -126,16 +144,22 @@ test('plan mode: triangle turnpoints by tapping', async ({ page }) => {
   await expect(page.getByTestId('forecast-status')).toContainText('ICON-D2', { timeout: 20_000 });
   await page.getByRole('navigation').getByRole('button', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Triangle' }).click();
-  await tapMap(page, 13.85, 47.9);
-  await tapMap(page, 13.95, 47.98);
+  await tapMap(page, 13.97, 47.84);
+  await tapMap(page, 13.98, 47.72);
   await expect(page.getByTestId('plan-hint')).toContainText('Turnpoint 2');
-  await tapMap(page, 14.0, 47.88);
+  await tapMap(page, 13.85, 47.74);
   await expect(page.getByTestId('plan-points')).toContainText('Turnpoint 2');
   await expect(page.getByTestId('plan-hint')).toContainText('Task complete');
   await expect(page.getByTestId('info-card')).toBeHidden();
   await expect.poll(() => mapApi(page).count('plan-task-pts')).toBe(3);
-  await page.getByRole('button', { name: 'Compute route' }).click();
+  await page.getByRole('button', { name: 'Find routes' }).click();
   await expect(page.getByTestId('plan-results')).toContainText(/Suggested route|No route found/, {
     timeout: 20_000,
   });
+
+  // Back to the task: it is still there, and taps set its points again.
+  await page.getByRole('button', { name: 'Edit task' }).click();
+  await expect(page.getByTestId('plan-hint')).toContainText('Task complete');
+  await page.getByRole('button', { name: 'Remove Turnpoint 2' }).click();
+  await expect(page.getByTestId('plan-hint')).toContainText('Turnpoint 2');
 });

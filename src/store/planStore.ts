@@ -30,6 +30,8 @@ interface PlanState extends PlanSettings {
   error: 'areaUnavailable' | null;
   /** 0 = suggested route, 1.. = alternatives. */
   selected: number;
+  /** The panel shows the task to edit, or the planned routes. */
+  view: 'task' | 'route';
   saved: SavedPlan[];
   storageOk: boolean;
   /** Map fit request (seq so repeated requests fire). */
@@ -50,6 +52,8 @@ interface PlanState extends PlanSettings {
   /** Called on terrain updates while waiting for the task area. */
   retryIfWaiting: () => void;
   select: (i: number) => void;
+  /** Back to the task; the route stays on the map until something changes. */
+  editTask: () => void;
   savePlan: (name: string) => void;
   loadPlan: (id: string) => void;
   deletePlan: (id: string) => void;
@@ -64,7 +68,14 @@ const storage = (): Storage | null => {
 };
 
 /** Settings changed: the old route no longer matches. */
-const reset = { status: 'idle' as const, outcome: null, error: null, selected: 0, areaWaits: 0 };
+const reset = {
+  status: 'idle' as const,
+  outcome: null,
+  error: null,
+  selected: 0,
+  areaWaits: 0,
+  view: 'task' as const,
+};
 
 const MAX_AREA_WAITS = 4;
 
@@ -85,6 +96,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
   outcome: null,
   error: null,
   selected: 0,
+  view: 'task',
   saved: loadPlans(storage()),
   storageOk: true,
   fit: null,
@@ -105,6 +117,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
   setCustomPolar: (p) => set({ customPolar: { ...get().customPolar, ...p }, ...reset }),
   setGlideMargin: (glideMarginM) => set({ glideMarginM, ...reset }),
   select: (selected) => set({ selected }),
+  editTask: () => set({ view: 'task' }),
 
   compute: () => {
     const f = useForecastStore.getState();
@@ -131,7 +144,13 @@ export const usePlanStore = create<PlanState>((set, get) => ({
         const areaWaits = s.areaWaits + 1;
         set(
           areaWaits > MAX_AREA_WAITS
-            ? { status: 'error', error: 'areaUnavailable', outcome: null, areaWaits: 0 }
+            ? {
+                status: 'error',
+                error: 'areaUnavailable',
+                outcome: null,
+                areaWaits: 0,
+                view: 'task',
+              }
             : { areaWaits },
         );
         return;
@@ -145,7 +164,14 @@ export const usePlanStore = create<PlanState>((set, get) => ({
       });
       return;
     }
-    set({ status: 'done', outcome, error: null, selected: 0, areaWaits: 0 });
+    set({
+      status: 'done',
+      outcome,
+      error: null,
+      selected: 0,
+      areaWaits: 0,
+      view: outcome.kind === 'done' ? 'route' : 'task',
+    });
   },
 
   retryIfWaiting: () => {

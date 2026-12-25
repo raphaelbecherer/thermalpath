@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl';
+import type { AddLayerObject, GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl';
 import { insetOffset, useMapStore } from '../store/mapStore';
 import { useForecastStore } from '../store/forecastStore';
 import { useSitesStore } from '../store/sitesStore';
@@ -7,11 +7,12 @@ import { useSiteDays } from '../components/sites/useSiteHours';
 import { useUiStore } from '../store/uiStore';
 import { usePlanStore } from '../store/planStore';
 import { overlayLabelPaint, MAP_FONT_STRONG } from './basemapStyle';
+import { below, SITES_BOTTOM_LAYER, TASK_MARKS_LAYER } from './layerOrder';
 import { ensurePin, pinFontReady } from './sitePins';
 
 const SOURCE = 'sites';
 /** Invisible, larger circle: the touch target (gloves). */
-export const SITES_HIT_LAYER = 'sites-hit';
+export const SITES_HIT_LAYER = SITES_BOTTOM_LAYER;
 const PIN = 'sites-dot';
 const LABEL = 'sites-label';
 /** The pin's body sits above the launch point; the touch target follows it (px). */
@@ -24,6 +25,9 @@ export function SitesLayer({ map }: { map: MlMap }) {
   const focus = useSitesStore((s) => s.focus);
   const theme = useUiStore((s) => s.theme);
   const days = useSiteDays();
+  // On the Plan tab the task's own marks stand in for the pins of its sites.
+  const inTask = usePlanStore((s) => [s.launch, ...s.points].map((p) => p?.siteId ?? '').join());
+  const planning = useUiStore((s) => s.tab === 'plan');
   const [fontReady, setFontReady] = useState(false);
 
   useEffect(() => {
@@ -35,25 +39,24 @@ export function SitesLayer({ map }: { map: MlMap }) {
     };
   }, []);
 
-  const pins = useMemo(
-    () =>
-      sites.map((site) => {
-        const best = days[site.id]?.rating.best;
-        const look = {
-          score: best ? best.score : null,
-          selected: site.id === selectedId,
-          theme,
-        };
-        return { site, look };
-      }),
-    [sites, days, selectedId, theme],
-  );
+  const pins = useMemo(() => {
+    const marked = new Set(planning ? inTask.split(',') : []);
+    return sites.map((site) => {
+      const best = days[site.id]?.rating.best;
+      const look = {
+        score: best ? best.score : null,
+        selected: site.id === selectedId,
+        theme,
+      };
+      return { site, look, marked: marked.has(site.id) };
+    });
+  }, [sites, days, selectedId, theme, inTask, planning]);
 
   useEffect(() => {
     if (!fontReady) return;
     const data = {
       type: 'FeatureCollection' as const,
-      features: pins.map(({ site, look }) => ({
+      features: pins.map(({ site, look, marked }) => ({
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: [site.lon, site.lat] },
         properties: {
@@ -61,6 +64,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
           name: site.name,
           pin: ensurePin(map, look),
           tag: look.score !== null,
+          marked,
           // Best scores on top; the selected site above everything.
           rank: look.selected ? 1000 : (look.score ?? -1),
         },
@@ -71,7 +75,8 @@ export function SitesLayer({ map }: { map: MlMap }) {
       return;
     }
     map.addSource(SOURCE, { type: 'geojson', data });
-    map.addLayer({
+    const add = (layer: AddLayerObject) => map.addLayer(layer, below(map, TASK_MARKS_LAYER));
+    add({
       id: SITES_HIT_LAYER,
       type: 'circle',
       source: SOURCE,
@@ -82,7 +87,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
         'circle-stroke-opacity': 0,
       },
     });
-    map.addLayer({
+    add({
       id: LABEL,
       type: 'symbol',
       source: SOURCE,
@@ -92,7 +97,14 @@ export function SitesLayer({ map }: { map: MlMap }) {
         'text-font': MAP_FONT_STRONG,
         'text-size': 11.5,
         'text-letter-spacing': 0.02,
-        'text-offset': ['case', ['get', 'tag'], ['literal', [0, 0.35]], ['literal', [0, 0.75]]],
+        'text-offset': [
+          'case',
+          ['get', 'marked'],
+          ['literal', [0, 1.4]],
+          ['get', 'tag'],
+          ['literal', [0, 0.35]],
+          ['literal', [0, 0.75]],
+        ],
         'text-anchor': 'top',
         'text-padding': 3,
         // Better launches get their name first where there is no room for all.
@@ -100,10 +112,11 @@ export function SitesLayer({ map }: { map: MlMap }) {
       },
       paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
     });
-    map.addLayer({
+    add({
       id: PIN,
       type: 'symbol',
       source: SOURCE,
+      filter: ['!', ['get', 'marked']],
       layout: {
         'icon-image': ['get', 'pin'],
         'icon-anchor': ['case', ['get', 'tag'], 'bottom', 'center'],
@@ -131,13 +144,15 @@ export function SitesLayer({ map }: { map: MlMap }) {
       if (!site) return;
       if (useUiStore.getState().tab === 'plan') {
         // Plan tab: a launch site becomes the next task point (with its launch elevation).
-        usePlanStore.getState().tap({
-          lat: site.lat,
-          lon: site.lon,
-          name: site.name,
-          siteId: site.id,
-          altitude: site.elevation,
-        });
+        const plan = usePlanStore.getState();
+        if (plan.view === 'task')
+          plan.tap({
+            lat: site.lat,
+            lon: site.lon,
+            name: site.name,
+            siteId: site.id,
+            altitude: site.elevation,
+          });
         return;
       }
       useForecastStore.getState().setSelected(null);

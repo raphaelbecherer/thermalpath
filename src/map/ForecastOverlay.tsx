@@ -5,6 +5,7 @@ import { useForecastStore } from '../store/forecastStore';
 import { useTerrainStore } from '../store/terrainStore';
 import { timeIndex, type BBox } from '../lib/forecast';
 import { updateForecastLayers, updateWindLayer } from './forecastLayers';
+import { placeNameAt } from './placeName';
 import { loadTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
 import { useSitesStore } from '../store/sitesStore';
@@ -91,9 +92,12 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         return;
       // Learn tab: the map is for the flight; no info card.
       if (useUiStore.getState().tab === 'learn') return;
-      // Plan tab: taps set the launch, goal or turnpoints instead.
+      // Plan tab: taps set the launch, goal or turnpoints while the task is being edited.
       if (useUiStore.getState().tab === 'plan') {
-        usePlanStore.getState().tap({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+        const plan = usePlanStore.getState();
+        const { lat, lng: lon } = e.lngLat;
+        const name = placeNameAt(map, lat, lon)?.name;
+        if (plan.view === 'task') plan.tap({ lat, lon, ...(name ? { name } : {}) });
         return;
       }
       // A point and a launch site are shown in the same place: one replaces the other.

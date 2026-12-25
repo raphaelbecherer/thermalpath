@@ -1,14 +1,16 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useDesktop } from '../useMediaQuery';
 import { useMapInset } from '../useMapInset';
-import { IconChevronDown, IconChevronUp } from './icons';
+import { IconBack, IconChevronDown, IconChevronUp } from './icons';
 
 interface Props {
   label: string;
   testId: string;
   title: ReactNode;
-  /** Extra header buttons (left of the collapse button). */
-  actions?: ReactNode;
+  /** Leads from an inner view back to the first one; shows a back button before the title. */
+  back?: { label: string; onClick: () => void };
+  /** Name of the view shown; each starts at the top and takes over the keyboard focus. */
+  view?: string;
   /** Shown under the header even when collapsed (safety notices). */
   pinned?: ReactNode;
   /** Fixed at the bottom of the panel, below the scrolling content (the main action). */
@@ -29,7 +31,8 @@ export function PanelShell({
   label,
   testId,
   title,
-  actions,
+  back,
+  view = '',
   pinned,
   footer,
   open,
@@ -43,6 +46,13 @@ export function PanelShell({
   const ref = useRef<HTMLElement>(null);
   useMapInset(ref, !docked);
   const shown = docked || open;
+  const content = useRef<HTMLDivElement>(null);
+  const lastView = useRef(view);
+  useEffect(() => {
+    if (lastView.current === view) return;
+    lastView.current = view;
+    content.current?.focus({ preventScroll: true });
+  }, [view]);
   return (
     <section
       ref={ref}
@@ -57,9 +67,23 @@ export function PanelShell({
             }`
       }
     >
-      <header className="flex shrink-0 items-center gap-1 py-2 pr-2 pl-5 lg:pt-3">
-        <h1 className="flex-1 truncate text-lg font-semibold lg:text-xl">{title}</h1>
-        {actions}
+      <header
+        className={`flex shrink-0 items-center gap-1 py-2 pr-2 lg:pt-3 ${back ? 'pl-2' : 'pl-5'}`}
+      >
+        {back && (
+          <button
+            type="button"
+            onClick={back.onClick}
+            aria-label={back.label}
+            title={back.label}
+            className="btn btn-ghost btn-icon"
+          >
+            <IconBack size={20} />
+          </button>
+        )}
+        <h1 className="flex min-h-12 min-w-0 flex-1 items-center text-lg font-semibold lg:text-xl">
+          <span className="truncate">{title}</span>
+        </h1>
         {!docked && (
           <button
             type="button"
@@ -74,7 +98,12 @@ export function PanelShell({
       </header>
       {pinned && <div className="shrink-0 px-5 pb-3">{pinned}</div>}
       {shown && (
-        <div className="scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border">
+        <div
+          key={view}
+          ref={content}
+          tabIndex={-1}
+          className="scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border motion-safe:animate-fade-in"
+        >
           {children}
         </div>
       )}

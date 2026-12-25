@@ -20,6 +20,7 @@ import { useUiStore } from '../store/uiStore';
 const MapView = lazy(() => import('../map/MapView'));
 // Plan mode (routing, turf) is only needed on the Plan tab.
 const PlanPanel = lazy(() => import('../components/plan/PlanPanel'));
+const PlanDock = lazy(() => import('../components/plan/PlanDock'));
 // Learn mode (IGC analysis) is only needed on the Learn tab.
 const LearnPanel = lazy(() => import('../components/learn/LearnPanel'));
 
@@ -56,7 +57,7 @@ export function MapPage() {
   const tab = useUiStore((s) => s.tab);
   const desktop = useDesktop();
   const point = useForecastStore((s) => s.selected !== null);
-  const insetBottom = useMapStore((s) => s.inset.bottom);
+  const inset = useMapStore((s) => s.inset);
   useSiteForecasts();
 
   const learnDrop =
@@ -93,7 +94,12 @@ export function MapPage() {
       <div
         data-map-area
         className="relative min-w-0 flex-1 overflow-hidden"
-        style={{ '--map-inset-bottom': `${insetBottom}px` } as CSSProperties}
+        style={
+          {
+            '--map-inset-bottom': `${inset.bottom}px`,
+            '--map-inset-left': `${inset.left}px`,
+          } as CSSProperties
+        }
       >
         <Suspense fallback={<MapLoading />}>
           <MapView />
@@ -128,6 +134,15 @@ export function MapPage() {
             </div>
             {!desktop && <SitesPanel />}
           </>
+        )}
+        {desktop && tool === 'plan' && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3">
+            <div className="w-full max-w-6xl">
+              <Suspense fallback={null}>
+                <PlanDock />
+              </Suspense>
+            </div>
+          </div>
         )}
         {!desktop && panel}
         <LayerSheet />

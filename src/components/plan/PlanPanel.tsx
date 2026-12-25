@@ -1,304 +1,186 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HOURS, useForecastStore } from '../../store/forecastStore';
+import { config } from '../../config';
+import { isComplete, type TaskMode } from '../../lib/plans';
+import { validatePolar } from '../../lib/routing';
+import { useForecastStore } from '../../store/forecastStore';
 import { usePlanStore } from '../../store/planStore';
 import { useSitesStore } from '../../store/sitesStore';
 import { useTerrainStore } from '../../store/terrainStore';
-import { config } from '../../config';
-import { pointsNeeded, type PlanPoint, type TaskMode } from '../../lib/plans';
-import { POLAR_PRESETS, validatePolar, type PolarId } from '../../lib/routing';
-import { PlanResults } from './PlanResults';
-import { SavedPlans } from './SavedPlans';
+import { IconAirspace, IconRoute } from '../ui/icons';
 import { PanelShell } from '../ui/PanelShell';
-import { IconAirspace, IconCheck, IconClose, IconPin, IconRoute } from '../ui/icons';
+import { useDesktop } from '../useMediaQuery';
+import { GliderSection } from './GliderSection';
+import { shortTitle } from './pointText';
+import { isDone } from './routeOutcome';
+import { RouteView } from './RouteView';
+import { SavedPlans } from './SavedPlans';
+import { TakeOff } from './TakeOff';
+import { TaskPoints } from './TaskPoints';
 
 const MODES: TaskMode[] = ['goal', 'triangle'];
-const POLARS: PolarId[] = ['en-a', 'en-b', 'en-c', 'custom'];
+/** Dragging the take-off time plans again once the hand rests (ms). */
+const REPLAN_MS = 140;
 
-function pointKey(mode: TaskMode, i: number): 'launch' | 'goal' | 'tp1' | 'tp2' {
-  if (i < 0) return 'launch';
-  return mode === 'goal' ? 'goal' : i === 0 ? 'tp1' : 'tp2';
+/**
+ * Routes belong to one take-off day and hour. When either changes, plan again as soon as the
+ * forecast for it is there. True while the routes shown are for another time.
+ */
+function useReplan(): boolean {
+  const date = useForecastStore((s) => s.date);
+  const hour = useForecastStore((s) => s.hour);
+  const status = useForecastStore((s) => s.status);
+  const terrain = useTerrainStore((s) => s.terrain);
+  const outcome = usePlanStore((s) => s.outcome);
+  const outdated = isDone(outcome) && (outcome.date !== date || outcome.hour !== hour);
+
+  useEffect(() => {
+    if (!outdated || status !== 'ready') return;
+    const id = setTimeout(() => usePlanStore.getState().compute(), REPLAN_MS);
+    return () => clearTimeout(id);
+  }, [outdated, status, date, hour]);
+
+  // While waiting for the task area (after moving the map), retry once terrain arrives.
+  useEffect(() => {
+    if (status === 'ready') usePlanStore.getState().retryIfWaiting();
+  }, [terrain, status]);
+
+  return outdated;
 }
 
-function dateLabel(date: string, lang: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(
-    new Date(y!, m! - 1, d!),
+/** Everything the planner needs: task, take-off time, glider. */
+function TaskView() {
+  const { t } = useTranslation();
+  const mode = usePlanStore((s) => s.mode);
+  const setMode = usePlanStore((s) => s.setMode);
+  return (
+    <div className="divide-y divide-border px-5">
+      <section aria-label={t('plan.taskType')} className="pt-4 pb-4">
+        <div role="group" aria-label={t('plan.taskType')} className="segmented mb-2.5">
+          {MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              className="seg"
+            >
+              {t(`plan.mode.${m}`)}
+            </button>
+          ))}
+        </div>
+        <TaskPoints />
+      </section>
+      <section aria-labelledby="plan-takeoff" className="py-5">
+        <TakeOff />
+      </section>
+      <section className="py-2">
+        <GliderSection />
+      </section>
+      <div className="py-5">
+        <SavedPlans />
+      </div>
+    </div>
   );
 }
 
-/** Plan tab: task (launch + goal or triangle), glider, margin, take-off hour, route. */
+function ComputeButton() {
+  const { t } = useTranslation();
+  const complete = usePlanStore((s) => isComplete(s));
+  const valid = usePlanStore(
+    (s) => s.polarId !== 'custom' || validatePolar(s.customPolar).length === 0,
+  );
+  const status = usePlanStore((s) => s.status);
+  const error = usePlanStore((s) => s.error);
+  const noForecast = usePlanStore((s) => s.outcome?.kind === 'noForecast');
+  const compute = usePlanStore((s) => s.compute);
+  const waiting = status === 'needsArea';
+  const message = waiting
+    ? t('plan.status.needsArea')
+    : error
+      ? t('plan.status.areaUnavailable')
+      : noForecast
+        ? t('plan.status.noForecast')
+        : null;
+  return (
+    <>
+      {message && (
+        <p
+          role="status"
+          data-testid="plan-status"
+          className="mb-2.5 text-[0.8125rem] leading-5 text-pretty text-muted"
+        >
+          {message}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={!complete || !valid || waiting}
+        aria-busy={waiting}
+        onClick={compute}
+        className="btn btn-primary btn-block"
+      >
+        <IconRoute size={20} strokeWidth={2} />
+        {waiting ? t('plan.computing') : t('plan.compute')}
+      </button>
+    </>
+  );
+}
+
+/** Plan tab: set a task and a take-off time, then compare the routes found for it. */
 export function PlanPanel() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const docked = useDesktop();
   const [open, setOpen] = useState(true);
-  const p = usePlanStore();
-  const sites = useSitesStore((s) => s.sites);
   const loadSites = useSitesStore((s) => s.loadSites);
-  const f = useForecastStore();
-  const terrain = useTerrainStore((s) => s.terrain);
+  const outcome = usePlanStore((s) => s.outcome);
+  const view = usePlanStore((s) => s.view);
+  const mode = usePlanStore((s) => s.mode);
+  const launch = usePlanStore((s) => s.launch);
+  const goal = usePlanStore((s) => s.points[0]);
+  const editTask = usePlanStore((s) => s.editTask);
+  const busy = useReplan();
 
   useEffect(() => {
     void loadSites();
   }, [loadSites]);
 
-  // While waiting for the task area (after moving the map), retry once terrain arrives.
-  useEffect(() => {
-    if (f.status === 'ready') usePlanStore.getState().retryIfWaiting();
-  }, [terrain, f.status]);
-
-  const n = pointsNeeded(p.mode);
-  const slots: Array<{ i: number; point: PlanPoint | null }> = [
-    { i: -1, point: p.launch },
-    ...Array.from({ length: n }, (_, i) => ({ i, point: p.points[i] ?? null })),
-  ];
-  const next = slots.find((s) => !s.point);
-  const polarIssues = p.polarId === 'custom' ? validatePolar(p.customPolar) : [];
-  const spec = p.polarId === 'custom' ? p.customPolar : POLAR_PRESETS[p.polarId];
-  const keyMissing = !config.airspace.apiKey;
-
-  const pointLabel = (pt: PlanPoint) =>
-    pt.name ?? t('plan.coords', { lat: pt.lat.toFixed(4), lon: pt.lon.toFixed(4) });
+  const done = view === 'route' && isDone(outcome) ? outcome : null;
+  const title =
+    done && launch
+      ? mode === 'triangle'
+        ? t('plan.triangleFrom', { from: shortTitle(t, launch, null) })
+        : `${shortTitle(t, launch, null)} → ${goal ? shortTitle(t, goal, launch) : ''}`
+      : t('plan.title');
+  // Not checked against airspace: said at the top, open or folded, and never hidden.
+  const gap = !config.airspace.apiKey ? 'noKey' : (done?.airspaceGap ?? null);
 
   return (
     <PanelShell
       label={t('plan.title')}
       testId="plan-panel"
-      title={t('plan.title')}
+      title={title}
+      view={done ? 'route' : 'task'}
+      back={done ? { label: t('plan.edit'), onClick: editTask } : undefined}
       open={open}
       onToggle={() => setOpen(!open)}
       expandLabel={t('plan.expand')}
       collapseLabel={t('plan.collapse')}
       pinned={
-        /* Airspace and weather-risk warnings stay visible even when the panel is collapsed. */
-        keyMissing && (
+        gap && (
           <p
             role="alert"
-            data-testid="plan-airspace-nokey"
-            className="alert alert-danger mx-3 mt-3"
+            data-testid={gap === 'noKey' ? 'plan-airspace-nokey' : 'plan-airspace'}
+            className="alert alert-danger"
           >
-            <IconAirspace size={20} />
-            <span className="font-semibold">{t('plan.airspace.noKey')}</span>
+            <IconAirspace size={18} strokeWidth={2} />
+            <span>{t(`plan.airspace.${gap}`)}</span>
           </p>
         )
       }
+      footer={done ? undefined : <ComputeButton />}
     >
-      <div className="space-y-6 p-4">
-        <section className="space-y-3">
-          <div role="group" aria-label={t('plan.taskType')}>
-            <h2 className="eyebrow mb-1.5">{t('plan.taskType')}</h2>
-            <div className="segmented">
-              {MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={p.mode === m}
-                  onClick={() => p.setMode(m)}
-                  className="seg"
-                >
-                  {t(`plan.mode.${m}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="plan-site">
-              {t('plan.pickSite')}
-            </label>
-            <select
-              id="plan-site"
-              value={p.launch?.siteId ?? ''}
-              onChange={(e) => {
-                const site = sites.find((s) => s.id === e.target.value);
-                if (site)
-                  p.setLaunch({
-                    lat: site.lat,
-                    lon: site.lon,
-                    name: site.name,
-                    siteId: site.id,
-                    altitude: site.elevation,
-                  });
-              }}
-              className="field"
-            >
-              <option value="">{t('plan.pickSitePlaceholder')}</option>
-              {[...sites]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.elevation} m)
-                  </option>
-                ))}
-            </select>
-          </div>
-
-          <ol className="card divide-y divide-border" data-testid="plan-points">
-            {slots.map(({ i, point }, n) => {
-              const key = pointKey(p.mode, i);
-              const label = t(`plan.point.${key}`);
-              return (
-                <li key={i} className="flex min-h-14 items-center gap-3 py-1.5 pr-1.5 pl-3">
-                  <span
-                    aria-hidden
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      point
-                        ? 'bg-route text-on-primary'
-                        : 'border-2 border-dashed border-border-strong text-subtle'
-                    }`}
-                  >
-                    {key === 'launch' ? 'L' : key === 'goal' ? 'G' : n}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-muted">{label}</span>
-                    <span className="block truncate text-sm">
-                      {point ? pointLabel(point) : '—'}
-                    </span>
-                  </span>
-                  {point && (
-                    <button
-                      type="button"
-                      onClick={() => p.removePoint(i)}
-                      aria-label={t('plan.remove', { point: label })}
-                      className="btn btn-ghost btn-icon text-muted"
-                    >
-                      <IconClose size={20} />
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <div className="flex items-center gap-3">
-            <p
-              className={`flex flex-1 items-center gap-2 text-sm font-medium ${
-                next ? 'text-accent-text' : 'text-success'
-              }`}
-              data-testid="plan-hint"
-            >
-              {next ? <IconPin size={18} /> : <IconCheck size={18} />}
-              {next
-                ? t('plan.tapHint', { point: t(`plan.point.${pointKey(p.mode, next.i)}`) })
-                : t('plan.taskReady')}
-            </p>
-            {(p.launch || p.points.length > 0) && (
-              <button type="button" onClick={p.clearTask} className="btn btn-ghost btn-sm">
-                {t('plan.clear')}
-              </button>
-            )}
-          </div>
-        </section>
-
-        <fieldset>
-          <legend className="eyebrow mb-1.5">{t('plan.glider')}</legend>
-          <div className="segmented">
-            {POLARS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={p.polarId === id}
-                onClick={() => p.setPolarId(id)}
-                className="seg"
-              >
-                {t(`plan.polar.${id}`)}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs text-muted tabular-nums">
-            {t('plan.polarSummary', {
-              trim: spec.trimSpeedKmh,
-              glide: spec.bestGlide,
-              sink: spec.minSinkMs,
-            })}
-          </p>
-          {p.polarId === 'custom' && (
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {(
-                [
-                  ['trim', 'trimSpeedKmh', 1],
-                  ['glide', 'bestGlide', 0.1],
-                  ['sink', 'minSinkMs', 0.05],
-                  ['max', 'maxSpeedKmh', 1],
-                ] as const
-              ).map(([key, field, step]) => (
-                <label key={key} className="text-xs font-semibold text-muted">
-                  {t(`plan.custom.${key}`)}
-                  <input
-                    type="number"
-                    step={step}
-                    value={p.customPolar[field]}
-                    onChange={(e) => p.setCustomPolar({ [field]: Number(e.target.value) })}
-                    className="field mt-1 text-base font-normal text-text"
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-          {polarIssues.map((issue) => (
-            <p key={issue} role="alert" className="mt-1 text-sm text-danger">
-              {t(`plan.polarIssue.${issue}`)}
-            </p>
-          ))}
-        </fieldset>
-
-        <div className="grid grid-cols-1 gap-4">
-          <label className="block">
-            <span className="field-label">{t('plan.margin')}</span>
-            <input
-              type="number"
-              min={0}
-              max={1500}
-              step={50}
-              value={p.glideMarginM}
-              onChange={(e) => p.setGlideMargin(Math.max(0, Number(e.target.value) || 0))}
-              className="field text-base tabular-nums"
-            />
-          </label>
-
-          <fieldset>
-            <legend className="field-label">{t('plan.takeoff')}</legend>
-            <div className="flex gap-2">
-              <select
-                aria-label={t('forecast.date')}
-                value={f.date}
-                onChange={(e) => f.setDate(e.target.value)}
-                className="field flex-1"
-              >
-                {f.dates.map((d, i) => (
-                  <option key={d} value={d}>
-                    {i === 0 ? t('forecast.today') : dateLabel(d, i18n.language)}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={t('forecast.hour')}
-                value={f.hour}
-                onChange={(e) => f.setHour(Number(e.target.value))}
-                className="field w-32 tabular-nums"
-              >
-                {HOURS.map((h) => (
-                  <option key={h} value={h}>
-                    {String(h).padStart(2, '0')}:00
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="mt-1.5 text-xs text-muted">{t('plan.takeoffHint')}</p>
-          </fieldset>
-        </div>
-
-        <button
-          type="button"
-          disabled={next !== undefined || polarIssues.length > 0 || p.status === 'needsArea'}
-          onClick={() => p.compute()}
-          className="btn btn-primary btn-lg btn-block"
-        >
-          <IconRoute size={22} />
-          {p.status === 'needsArea' ? t('plan.computing') : t('plan.compute')}
-        </button>
-
-        <PlanResults />
-        <SavedPlans />
-      </div>
+      {done ? <RouteView outcome={done} docked={docked} busy={busy} /> : <TaskView />}
     </PanelShell>
   );
 }
