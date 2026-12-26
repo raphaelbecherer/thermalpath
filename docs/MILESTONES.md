@@ -21,8 +21,8 @@ What's in Milestone 2:
   the primary model and ICON-EU (7 km, 120 h) as the fallback. ICON-EU fills hours beyond ICON-D2's horizon (so
   usually the third day) and covers areas outside the ICON-D2 domain. If ICON-D2 fails, ICON-EU is tried.
 - **Batched requests** over a coarse grid (0.05°, coarsened to 0.1°–0.5° for wider views) using Open-Meteo's
-  multi-location requests: at most 150 points, 50 per request, 1 s apart, with retry on HTTP 429. Below zoom 6.5
-  nothing is loaded. Values are bilinearly interpolated client-side (wind via u/v components).
+  multi-location requests: at most 150 points, all in one request (Open-Meteo takes up to 1000), with retry on
+  HTTP 429. Below zoom 6.5 nothing is loaded. Values are bilinearly interpolated client-side (wind via u/v components).
 - **IndexedDB cache**, keyed by model + bbox + grid step + date, with a 1 h TTL.
 - **Day and hour selector**: today + 2 days, 08:00–19:00 local time.
 - **Map layers** with toggles: usable ceiling, total cloud cover, wind arrows (surface / 850 hPa / 700 hPa). The
@@ -157,9 +157,10 @@ How a site is scored:
   OpenAIP response parsing (`src/lib/airspace/`) follows OpenAIP's documented enums but was only tested
   against a hand-written fixture, since no key was available. The key is sent as the `apiKey` query
   parameter to avoid a CORS preflight.
-- **Load time:** an E2E test throttles the network to 4G (9 Mbit/s, 60 ms) and checks that the map is ready
-  in < 3 s (about 1.1 s locally, uncompressed). The main bundle is ~115 kB gzip; MapLibre (~310 kB gzip)
-  loads lazily.
+- **Load time:** an E2E test loads the app on a phone screen with the network throttled to 4G (9 Mbit/s, 60 ms)
+  and checks that the thermal forecast is on the map in < 3 s (1.1–1.8 s locally). The app works out the first
+  view itself and asks for its forecast while the map's code is still loading; the map then confirms that view
+  without a second request. MapLibre (~310 kB gzip) loads lazily.
 
 With this, every Phase 1 feature in SPEC §5 is in place.
 

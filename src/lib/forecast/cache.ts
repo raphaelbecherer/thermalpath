@@ -42,6 +42,8 @@ export interface Cached<T> {
  */
 export class ForecastCache<T> {
   private readonly staleMaxAgeMs: number;
+  /** Fetches under way, shared by everyone who asks for the same key meanwhile. */
+  private readonly pending = new Map<string, Promise<T>>();
 
   constructor(
     private readonly store: KeyValueStore<CacheEntry<T>>,
@@ -90,14 +92,22 @@ export class ForecastCache<T> {
       return { data: e.data, fromCache: true, staleSince: e.storedAt };
     };
     if (offline()) return stale(new OfflineError());
-    let data: T;
+    let fetching = this.pending.get(key);
+    if (!fetching) {
+      fetching = fetcher().then(async (data) => {
+        // A full or broken store must not cost us the forecast.
+        await this.set(key, data).catch(() => undefined);
+        return data;
+      });
+      this.pending.set(key, fetching);
+      const done = () => this.pending.delete(key);
+      fetching.then(done, done);
+    }
     try {
-      data = await fetcher();
+      return { data: await fetching, fromCache: false };
     } catch (err) {
       return stale(err);
     }
-    await this.set(key, data);
-    return { data, fromCache: false };
   }
 
   /** Remove every entry older than the stale max age. */

@@ -10,6 +10,7 @@ import {
   loadForecast,
   loadSupplement,
   resampleInto,
+  sameBBox,
   type BBox,
   type CacheEntry,
   type ForecastGrid,
@@ -25,7 +26,7 @@ export type ForecastLayer =
 
 export type ForecastStatus = 'idle' | 'loading' | 'ready' | 'error' | 'tooLarge' | 'zoomIn';
 
-interface View {
+export interface View {
   bbox: BBox;
   zoom: number;
 }
@@ -119,6 +120,18 @@ export const fetchJson = (url: string) => fetch(url);
 
 /** Incremented per load so a slow response never overwrites a newer one. */
 let loadSeq = 0;
+/** What the last load was for. */
+let requested: { view: View; date: string } | null = null;
+
+/** The forecast for this view and date is on its way, or here and not due for a refresh. */
+function isCurrent(s: ForecastState, view: View): boolean {
+  if (!requested || requested.date !== s.date) return false;
+  if (!sameBBox(requested.view.bbox, view.bbox) || Math.abs(requested.view.zoom - view.zoom) > 0.01)
+    return false;
+  if (s.status === 'loading') return true;
+  const age = s.forecast ? Date.now() - s.forecast.fetchedAt : Infinity;
+  return s.status === 'ready' && s.staleSince === null && age < f.cacheTtlMs;
+}
 
 const now = new Date();
 const dates = forecastDates(now, f.extraDays);
@@ -157,7 +170,10 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
   setWindLevel: (windLevel) => set({ windLevel }),
   setSelected: (selected) => set({ selected }),
   setView: (bbox, zoom) => {
-    set({ view: { bbox, zoom } });
+    const view = { bbox, zoom };
+    // The map confirms the view whose forecast was asked for before the map was there.
+    if (isCurrent(get(), view)) return;
+    set({ view });
     void get().reload();
   },
 
@@ -169,6 +185,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
       return;
     }
     const seq = ++loadSeq;
+    requested = { view, date };
     set({ status: 'loading', error: null });
     try {
       const deps = { fetch: fetchJson, cache: getCache(), offline: isOffline };

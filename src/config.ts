@@ -41,7 +41,12 @@ export const config = {
      * location in a multi-location request counts (×2 for our 20 variables). Keep grids small.
      */
     maxGridPoints: 150,
-    maxLocationsPerRequest: 50,
+    /**
+     * One request per view: a pause between smaller ones would save no quota, only make people
+     * wait (Open-Meteo takes up to 1000 locations and works on one request per client at a time).
+     */
+    maxLocationsPerRequest: 150,
+    /** Between further requests for longer lists; after HTTP 429 a multiple of it. */
     requestDelayMs: 1000,
     /** Each location's own local time zone; all slider hours are local. */
     timezone: 'auto',
