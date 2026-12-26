@@ -4,6 +4,7 @@ import {
   flightTask,
   forecastMatch,
   missedThermals,
+  nearTrack,
   weakClimbs,
   DEFAULT_COMPARE_CONFIG,
   type ForecastMatch,
@@ -22,6 +23,7 @@ import {
   type PlanResult,
   type Polar,
   type TaskPoint,
+  type ThermalField,
 } from '../../lib/routing';
 import {
   DEFAULT_SCORE_CONFIG,
@@ -47,7 +49,7 @@ export interface ComparisonInput {
 
 export interface ComparisonResult {
   task: TaskPoint[];
-  /** Planner route from the takeoff hour's forecast; null when the takeoff hour is missing. */
+  /** Planner route with the forecast of the hour midway through the flight, if there is one. */
   plan: PlanResult | null;
   planHour: number;
   missed: MissedThermal[];
@@ -58,9 +60,9 @@ export interface ComparisonResult {
 
 /**
  * Compare a flight with the forecast for its day (SPEC §5 Phase 3): the planner's route for
- * the same launch and goal at the takeoff hour, high-score forecast thermals that were within
- * glide but not used, time lost in weak climbs and the forecast at the thermals you used.
- * The forecast thermal waypoints are computed per flight hour.
+ * the same task, high-score forecast thermals that were within glide but not used, time lost in
+ * weak climbs and the forecast at the thermals you used. The forecast thermal waypoints are
+ * computed per flight hour.
  */
 export function runComparison(i: ComparisonInput): ComparisonResult {
   const t0 = performance.now();
@@ -91,21 +93,18 @@ export function runComparison(i: ComparisonInput): ComparisonResult {
     return c;
   };
 
-  const candidates: Array<HourlyCandidates & { hour: number; t: number }> = [];
+  const passed = nearTrack(analysis.points, stats.takeoffIndex, stats.landingIndex);
+  const candidates: Array<HourlyCandidates & { hour: number; t: number; field: ThermalField }> = [];
   for (const hour of i.hours) {
     const t = timeIndex(forecast.times, i.date, hour);
     if (t < 0) continue;
     const field = computeThermalField(ctxFor(t), terrain);
-    const clusters = clusterThermals(field, cfg.thermal, {
-      anchors: [launch],
-      anchorRadiusM: cfg.houseThermalM,
-      within: withinReach(task, cfg.reach),
-    });
     candidates.push({
       hour,
       t,
+      field,
       time: forecastTimeToDate(forecast.times[t]!, offset).getTime(),
-      clusters,
+      clusters: clusterThermals(field, cfg.thermal, { within: passed }),
     });
   }
 
@@ -145,14 +144,19 @@ export function runComparison(i: ComparisonInput): ComparisonResult {
     cfg.thermal.minScore,
   );
 
-  const first = tAt(stats.takeoff.time);
-  const plan = first
+  // One hour stands for the flight, as in the planner: the one midway through it.
+  const middle = tAt((stats.takeoff.time + stats.landing.time) / 2);
+  const plan = middle
     ? planRoute({
         task,
-        thermals: first.clusters,
+        thermals: clusterThermals(middle.field, cfg.thermal, {
+          anchors: [launch],
+          anchorRadiusM: cfg.houseThermalM,
+          within: withinReach(task, cfg.reach),
+        }),
         polar: i.polar,
         elevationAt,
-        windAt: windField850(forecast, first.t),
+        windAt: windField850(forecast, middle.t),
         // Post-flight comparison: not checked against airspace (the UI says so).
         airspace: [],
         config: cfg,
@@ -162,7 +166,7 @@ export function runComparison(i: ComparisonInput): ComparisonResult {
   return {
     task,
     plan,
-    planHour: first?.hour ?? NaN,
+    planHour: middle?.hour ?? NaN,
     missed,
     weak,
     match,

@@ -8,14 +8,16 @@ import {
   forecastMatch,
   localHours,
   missedThermals,
+  nearTrack,
   weakClimbs,
   type ArchiveConfig,
 } from '../../src/lib/learn';
 import type { ThermalCluster } from '../../src/lib/routing';
-import { distanceM } from '../../src/lib/routing/geo';
+import { distanceM, type LatLon } from '../../src/lib/routing/geo';
 import xcText from '../fixtures/igc/xc-3h-feuerkogel.igc?raw';
 import localText from '../fixtures/igc/local-gps-only.igc?raw';
 import truth from '../fixtures/igc/thermals-truth.json';
+import sampleText from '../../src/assets/sample-flight.igc?raw';
 
 const xc = analyzeFlight(parseIgc(xcText));
 const local = analyzeFlight(parseIgc(localText));
@@ -34,27 +36,58 @@ const cluster = (id: number, lat: number, lon: number, score = 70, elevation = 8
   }) as ThermalCluster;
 
 describe('flightTask', () => {
-  it('takeoff → landing for an open distance flight', () => {
-    const t = flightTask(xc.stats);
+  const { takeoff, landing } = xc.stats;
+  const place = ({ lat, lon }: LatLon) => ({ lat, lon });
+
+  it('goes from take-off to landing where the flight did', () => {
+    const t = flightTask({ ...xc.stats, turnpoints: [] });
     expect(t).toHaveLength(2);
-    expect(t[0]).toMatchObject({ name: 'Takeoff', altitude: xc.stats.takeoff.alt });
-    expect(t[1]!.lat).toBeCloseTo(xc.stats.landing.lat, 9);
+    expect(t[0]).toMatchObject({ name: 'Takeoff', altitude: takeoff.alt });
+    expect(t[1]).toMatchObject(place(landing));
   });
 
-  it('adds the farthest point for a flight that returned near takeoff', () => {
-    const s = { ...xc.stats, straightKm: 1, maxFromTakeoffKm: 12 };
-    const t = flightTask(s);
-    expect(t.map((p) => p.name)).toEqual(['Takeoff', 'Turnpoint', 'Landing']);
-    expect(t[1]).toMatchObject(s.farthest);
-    // A short local hop stays a two-point task.
-    expect(flightTask({ ...s, maxFromTakeoffKm: 2 })).toHaveLength(2);
+  it('takes the turnpoints of the flight, so that the planner has as far to go', () => {
+    // The sample lands 4 km from its take-off after turning 45 km out.
+    const { stats } = analyzeFlight(parseIgc(sampleText));
+    expect(stats.straightKm).toBeLessThan(5);
+    const t = flightTask(stats);
+    expect(t.map((p) => p.name)).toEqual(['Takeoff', 'Turnpoint 1', 'Landing']);
+    expect(distanceM(t[1]!, stats.farthest)).toBeLessThan(1000);
+  });
+
+  it('leaves a short local flight without turnpoints', () => {
+    const near = { lat: takeoff.lat + 0.02, lon: takeoff.lon };
+    const s = { ...xc.stats, landing: takeoff, turnpoints: [near] };
+    expect(flightTask(s)).toHaveLength(2);
+    expect(flightTask({ ...s, turnpoints: [{ ...near, lat: takeoff.lat + 0.05 }] })).toHaveLength(
+      3,
+    );
+  });
+});
+
+describe('nearTrack', () => {
+  it('keeps what lies within the distance of the flown part', () => {
+    const { points, stats } = xc;
+    const near = nearTrack(points, stats.takeoffIndex, stats.landingIndex, 4000);
+    const p = points[Math.round((stats.takeoffIndex + stats.landingIndex) / 2)]!;
+    expect(near(p)).toBe(true);
+    for (const cell of [
+      { lat: p.lat + 0.03, lon: p.lon },
+      { lat: p.lat + 0.3, lon: p.lon },
+      { lat: p.lat - 0.02, lon: p.lon + 0.02 },
+    ]) {
+      const d = Math.min(...points.map((q) => distanceM(q, cell)));
+      if (d <= 4000) expect(near(cell)).toBe(true);
+      // Up to an eighth more is let through; the exact distance is checked later.
+      if (d > 4500) expect(near(cell)).toBe(false);
+    }
   });
 });
 
 describe('missedThermals', () => {
   const { points, thermals, stats } = xc;
   // Forecast waypoints: one on every thermal you used, one strong one 2.5 km off the first
-  // long glide (reachable), one far away (not reachable), one weak one next to the track.
+  // long glide (reachable), one far away (not flown past), one weak one next to the track.
   const g = points[thermals[0]!.endIndex + 200]!; // on the glide after thermal 1
   const off = { lat: g.lat + 2500 / 111_195, lon: g.lon };
   const candidates = [
@@ -84,7 +117,30 @@ describe('missedThermals', () => {
     expect(m[0]).toMatchObject({ score: 80 });
     expect(distanceM(m[0]!, off)).toBeLessThan(1);
     expect(m[0]!.arrivalAglM).toBeGreaterThanOrEqual(DEFAULT_COMPARE_CONFIG.glideMarginM);
-    expect(m[0]!.pilotAlt - m[0]!.distanceM / (9 * 0.8) - 800).toBeCloseTo(m[0]!.arrivalAglM, 6);
+    const { pilot, distanceM: off0, arrivalAglM } = m[0]!;
+    expect(pilot.alt - off0 / (9 * 0.8) - 800).toBeCloseTo(arrivalAglM, 6);
+    expect(distanceM(pilot, m[0]!)).toBeCloseTo(off0, 6);
+  });
+
+  it('tells when you were closest, and ranks strength against the detour', () => {
+    const m = missedThermals(input)[0]!;
+    const closest = Math.min(
+      ...points.slice(stats.takeoffIndex, stats.landingIndex).map((p) => distanceM(p, off)),
+    );
+    // Checked every 30 s, in which a glider goes some 300 m.
+    expect(m.distanceM).toBeGreaterThanOrEqual(closest);
+    expect(m.distanceM).toBeLessThan(closest + 200);
+    // 1 km more detour costs 3 points: the weaker thermal next to the track comes first.
+    const side = (km: number, id: number, score: number) =>
+      cluster(id, g.lat + (km * 1000) / 111_195, g.lon - id * 0.05, score);
+    const order = (a: number, b: number) =>
+      missedThermals({
+        ...input,
+        thermals: [],
+        candidates: [{ time: 0, clusters: [side(5, 0, a), side(-1.6, 1, b)] }],
+      }).map((x) => x.score);
+    expect(order(70, 65)).toEqual([65, 70]);
+    expect(order(90, 65)).toEqual([90, 65]);
   });
 
   it('respects the terrain under the thermal and the glide margin', () => {

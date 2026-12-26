@@ -1,14 +1,12 @@
 import type { FlightStats, Thermal, TrackPoint } from '../igc';
-import { distanceM, type LatLon } from '../routing/geo';
+import { distanceM, LocalProjection, type LatLon } from '../routing/geo';
 import type { TaskPoint } from '../routing/planner';
 import type { ThermalCluster } from '../routing/thermals';
 
 /** Thresholds for comparing a flight with the forecast. */
 export interface CompareConfig {
-  /** A landing this close to takeoff (m) makes the flight a closed (out-and-return) task. */
-  closedTaskM: number;
-  /** …if the flight went at least this far out (m). */
-  minOutM: number;
+  /** Flights shorter than this over their turnpoints (m) count as take-off → landing. */
+  minTaskM: number;
   /** "High-score" forecast thermals: score at least this. */
   missedMinScore: number;
   /** A forecast thermal within this distance of one you climbed in counts as used (m). */
@@ -19,6 +17,10 @@ export interface CompareConfig {
   glideSafety: number;
   /** Check the track every … s while gliding. */
   sampleEveryS: number;
+  /** Farther off the track than this is not flown past (m). */
+  maxDetourM: number;
+  /** Score points a kilometre of detour costs when the missed thermals are ranked. */
+  detourPerKm: number;
   /** Missed thermals within this distance of each other are listed once (m). */
   dedupeM: number;
   maxMissed: number;
@@ -29,23 +31,21 @@ export interface CompareConfig {
 }
 
 export const DEFAULT_COMPARE_CONFIG: CompareConfig = {
-  closedTaskM: 3000,
-  minOutM: 5000,
+  minTaskM: 10_000,
   missedMinScore: 45,
   usedRadiusM: 1500,
   glideMarginM: 300,
   glideSafety: 0.8,
   sampleEveryS: 30,
-  dedupeM: 2000,
-  maxMissed: 10,
+  maxDetourM: 6000,
+  detourPerKm: 3,
+  dedupeM: 3000,
+  maxMissed: 6,
   weakFraction: 0.6,
   bestShare: 1 / 3,
 };
 
-/**
- * The planner task for the same flight: takeoff → landing, or takeoff → farthest point →
- * landing when the flight returned near its takeoff (out-and-return / local flight).
- */
+/** The planner task for the same flight: take-off → its turnpoints → landing. */
 export function flightTask(stats: FlightStats, cfg = DEFAULT_COMPARE_CONFIG): TaskPoint[] {
   const launch: TaskPoint = {
     lat: stats.takeoff.lat,
@@ -54,10 +54,36 @@ export function flightTask(stats: FlightStats, cfg = DEFAULT_COMPARE_CONFIG): Ta
     name: 'Takeoff',
   };
   const landing: TaskPoint = { lat: stats.landing.lat, lon: stats.landing.lon, name: 'Landing' };
-  const closed = stats.straightKm * 1000 <= cfg.closedTaskM;
-  if (closed && stats.maxFromTakeoffKm * 1000 >= cfg.minOutM)
-    return [launch, { ...stats.farthest, name: 'Turnpoint' }, landing];
-  return [launch, landing];
+  const turnpoints = stats.turnpoints.map((p, i) => ({ ...p, name: `Turnpoint ${i + 1}` }));
+  const task = [launch, ...turnpoints, landing];
+  const lengthM = task.slice(1).reduce((m, p, i) => m + distanceM(task[i]!, p), 0);
+  return lengthM >= cfg.minTaskM ? task : [launch, landing];
+}
+
+/** Which points lie within `maxM` of the track between two of its points. */
+export function nearTrack(
+  points: readonly LatLon[],
+  from: number,
+  to: number,
+  maxM = DEFAULT_COMPARE_CONFIG.maxDetourM,
+): (p: LatLon) => boolean {
+  const first = points[from]!;
+  const proj = new LocalProjection(first.lat, first.lon);
+  // A point every now and then is enough, if the radius allows for the gaps.
+  const step = maxM / 8;
+  const kept: Array<{ x: number; y: number }> = [];
+  for (let i = from; i <= to; i++) {
+    const x = proj.x(points[i]!.lon);
+    const y = proj.y(points[i]!.lat);
+    const last = kept[kept.length - 1];
+    if (!last || Math.hypot(x - last.x, y - last.y) >= step) kept.push({ x, y });
+  }
+  const r2 = (maxM + step) ** 2;
+  return (p) => {
+    const x = proj.x(p.lon);
+    const y = proj.y(p.lat);
+    return kept.some((k) => (k.x - x) ** 2 + (k.y - y) ** 2 <= r2);
+  };
 }
 
 /** Forecast thermal waypoints valid from `time` (UTC ms) for one hour. */
@@ -70,14 +96,14 @@ export interface MissedThermal extends LatLon {
   score: number;
   climb: number;
   confidence: number;
-  /** When it was within glide (UTC ms): the moment with the most height to spare. */
+  /** When you were closest to it with a safe glide there (UTC ms). */
   time: number;
-  /** Distance from the track at that moment (m). */
+  /** Distance at that moment (m). */
   distanceM: number;
-  /** Height above the terrain on arrival at that moment (m). */
+  /** Height above the terrain on arrival (m). */
   arrivalAglM: number;
-  /** Your altitude at that moment (m). */
-  pilotAlt: number;
+  /** Where you were at that moment. */
+  pilot: LatLon & { alt: number };
 }
 
 export interface MissedInput {
@@ -99,10 +125,10 @@ function hourFor(c: readonly HourlyCandidates[], time: number): HourlyCandidates
 }
 
 /**
- * "Missed thermals within glide range": high-score forecast thermal waypoints that were within
- * safe glide (best glide × safety, arriving glideMarginM above the terrain) at some moment of
- * a glide, but where you never climbed (no thermal of yours within usedRadiusM). Sorted by
- * score; nearby ones are listed once.
+ * "Missed thermals within glide range": high-score forecast thermal waypoints that you passed
+ * within maxDetourM and within a safe glide (best glide × safety, arriving glideMarginM above
+ * the terrain), but where you never climbed (no thermal of yours within usedRadiusM). Strong
+ * ones close to the track first; nearby ones are listed once.
  */
 export function missedThermals(i: MissedInput, cfg = DEFAULT_COMPARE_CONFIG): MissedThermal[] {
   const used = (p: LatLon) =>
@@ -122,6 +148,8 @@ export function missedThermals(i: MissedInput, cfg = DEFAULT_COMPARE_CONFIG): Mi
     for (const c of hour.clusters) {
       if (c.score < cfg.missedMinScore) continue;
       const d = distanceM(p, c);
+      const prev = best.get(c);
+      if (d > cfg.maxDetourM || (prev && prev.distanceM <= d)) continue;
       const elev = Number.isFinite(c.elevation) ? c.elevation : i.elevationAt(c.lat, c.lon);
       const arrival = p.alt - d / ratio - elev;
       if (arrival < cfg.glideMarginM) continue;
@@ -131,22 +159,21 @@ export function missedThermals(i: MissedInput, cfg = DEFAULT_COMPARE_CONFIG): Mi
         usedCache.set(c, u);
       }
       if (u) continue;
-      const prev = best.get(c);
-      if (!prev || arrival > prev.arrivalAglM)
-        best.set(c, {
-          lat: c.lat,
-          lon: c.lon,
-          score: c.score,
-          climb: c.climb,
-          confidence: c.confidence,
-          time: p.time,
-          distanceM: d,
-          arrivalAglM: arrival,
-          pilotAlt: p.alt,
-        });
+      best.set(c, {
+        lat: c.lat,
+        lon: c.lon,
+        score: c.score,
+        climb: c.climb,
+        confidence: c.confidence,
+        time: p.time,
+        distanceM: d,
+        arrivalAglM: arrival,
+        pilot: { lat: p.lat, lon: p.lon, alt: p.alt },
+      });
     }
   }
-  const all = [...best.values()].sort((a, b) => b.score - a.score || a.distanceM - b.distanceM);
+  const worth = (m: MissedThermal) => m.score - (cfg.detourPerKm * m.distanceM) / 1000;
+  const all = [...best.values()].sort((a, b) => worth(b) - worth(a));
   const out: MissedThermal[] = [];
   for (const m of all) {
     if (out.some((o) => distanceM(o, m) < cfg.dedupeM)) continue;
