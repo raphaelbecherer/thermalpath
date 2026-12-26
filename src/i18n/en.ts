@@ -449,6 +449,7 @@ export const en = {
     },
     compare: {
       title: 'Compared with the forecast',
+      pending: 'Comparing with the forecast…',
       loading: 'Loading the forecast for this day…',
       computing: 'Comparing your flight with the forecast…',
       source: {

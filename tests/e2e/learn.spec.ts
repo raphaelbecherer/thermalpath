@@ -56,8 +56,10 @@ test('learn mode: IGC upload, thermals, forecast comparison, personal hotspots',
   expect(igcMs).toBeLessThan(2000);
   await expect(panel.getByRole('heading', { level: 1 })).toHaveText('Feuerkogel');
   await expect(panel).toContainText('Jul 15, 2026');
-  await expect(page.getByTestId('learn-thermals').getByRole('button')).toHaveCount(11);
+  const list = page.getByTestId('learn-thermals');
+  await expect(list.getByRole('button')).toHaveCount(11);
   await expect(page.getByTestId('learn-stats')).toContainText(/Duration3:0\d/);
+  const listTop = (await list.boundingBox())!.y;
 
   // The track is drawn coloured by climb rate, also zoomed out, where its pieces are tiny.
   await visible(page, 'learn-track-line');
@@ -107,6 +109,12 @@ test('learn mode: IGC upload, thermals, forecast comparison, personal hotspots',
   // The suggested route is never claimed to be airspace-checked.
   await expect(page.getByTestId('learn-route')).toContainText('planned with the forecast for');
   await expect(page.getByTestId('learn-airspace')).toContainText('airspace not checked');
+  // Nothing moved under the pointer when that notice came in.
+  await panel
+    .locator('.scroll-area')
+    .first()
+    .evaluate((el) => el.scrollTo(0, 0));
+  expect(Math.abs((await list.boundingBox())!.y - listTop)).toBeLessThanOrEqual(1);
   // The Learn tab did not reload today's forecast while the map moved around the flight.
   console.info(`open-meteo requests: ${requests.length - mainRequests} for the flight day`);
 

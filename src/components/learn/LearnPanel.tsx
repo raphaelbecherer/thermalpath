@@ -4,6 +4,7 @@ import { useLearnStore } from '../../store/learnStore';
 import { useSitesStore } from '../../store/sitesStore';
 import { IconAirspace, IconClose, IconUpload, IconWarning } from '../ui/icons';
 import { PanelShell } from '../ui/PanelShell';
+import { Spinner } from '../ui/Spinner';
 import { useDesktop } from '../useMediaQuery';
 import { Barogram } from './Barogram';
 import { FlightDetails } from './FlightDetails';
@@ -49,6 +50,9 @@ export function LearnPanel() {
   const reading = useLearnStore((s) => s.status === 'reading');
   const failed = useLearnStore((s) => s.error !== null);
   const suggested = useLearnStore((s) => !!s.result?.plan?.best);
+  const comparing = useLearnStore(
+    (s) => s.analysis !== null && (s.fc.status === 'loading' || s.computing),
+  );
   const loadFile = useLearnStore((s) => s.loadFile);
   const loadSites = useSitesStore((s) => s.loadSites);
   const heading = useFlightHeading();
@@ -98,15 +102,23 @@ export function LearnPanel() {
         expandLabel={t('learn.expand')}
         collapseLabel={t('learn.collapse')}
         pinned={
-          (suggested || failed) && (
+          (suggested || comparing || failed) && (
             <div className="space-y-2">
               <FileError />
-              {/* Said for as long as there is a suggested route, also when folded. */}
-              {suggested && (
+              {/* Said for as long as there is a suggested route, also when folded. Until then the
+                  progress keeps its place, so that nothing below jumps when it appears. */}
+              {suggested ? (
                 <p role="alert" data-testid="learn-airspace" className="alert alert-danger">
                   <IconAirspace size={18} strokeWidth={2} />
                   <span>{t('learn.compare.airspace')}</span>
                 </p>
+              ) : (
+                comparing && (
+                  <p data-testid="learn-comparing" className="alert bg-raised">
+                    <Spinner />
+                    <span className="text-muted">{t('learn.compare.pending')}</span>
+                  </p>
+                )
               )}
             </div>
           )

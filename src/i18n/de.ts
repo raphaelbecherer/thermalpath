@@ -460,6 +460,7 @@ export const de: Messages = {
     },
     compare: {
       title: 'Vergleich mit der Prognose',
+      pending: 'Vergleich mit der Prognose läuft…',
       loading: 'Prognose für diesen Tag wird geladen…',
       computing: 'Dein Flug wird mit der Prognose verglichen…',
       source: {
