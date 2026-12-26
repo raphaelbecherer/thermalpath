@@ -178,7 +178,7 @@ test('fly mode with mocked GPS: altitude, vario, plan re-routing', async ({ page
     plan.setLaunch({ lat: 47.818, lon: 13.73, name: 'Start' });
     plan.tap({ lat: 47.818, lon: 13.81, name: 'Goal' });
   });
-  await page.getByLabel('Plan').selectOption('current');
+  await page.getByTestId('fly-hud').getByLabel('Plan').selectOption('current');
   await expect.poll(async () => (await flyState(page)).mode, { timeout: 15_000 }).not.toBe(null);
   const st = await flyState(page);
   console.info(`fly gps decision with plan: ${JSON.stringify(st)}`);

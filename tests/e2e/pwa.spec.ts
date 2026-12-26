@@ -111,7 +111,7 @@ test('app shell and the last forecast load offline', async ({ page, context }) =
   await expect(page.getByTestId('forecast-status')).toContainText('saved copy');
 
   // Lazily loaded chunks are precached too.
-  await page.getByRole('button', { name: 'Plan' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Plan' }).click();
   await expect(page.getByTestId('plan-panel')).toBeVisible();
   await expect(page.getByTestId('offline-banner')).toBeVisible();
 
