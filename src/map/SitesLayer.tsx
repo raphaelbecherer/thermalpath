@@ -17,6 +17,8 @@ const PIN = 'sites-dot';
 const LABEL = 'sites-label';
 /** The pin's body sits above the launch point; the touch target follows it (px). */
 const HIT_SHIFT = -9;
+/** Below this the launch sites of one region lie on each other. */
+const CROWDED_ZOOM = 8;
 
 /**
  * Launch sites as pins with the best launchable score of the selected day. The Learn tab shows
@@ -122,8 +124,16 @@ export function SitesLayer({ map }: { map: MlMap }) {
       layout: {
         'icon-image': ['get', 'pin'],
         'icon-anchor': ['case', ['get', 'tag'], 'bottom', 'center'],
-        'icon-allow-overlap': true,
-        'symbol-sort-key': ['get', 'rank'],
+        // Overlapping pins keep the best on top. Far out they would only be a heap: there the best
+        // come first and hide the others.
+        'icon-allow-overlap': ['step', ['zoom'], false, CROWDED_ZOOM, true],
+        'symbol-sort-key': [
+          'step',
+          ['zoom'],
+          ['-', 0, ['get', 'rank']],
+          CROWDED_ZOOM,
+          ['get', 'rank'],
+        ],
       },
     });
   }, [map, pins, fontReady]);

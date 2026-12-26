@@ -48,6 +48,8 @@ export const config = {
     maxLocationsPerRequest: 150,
     /** Between further requests for longer lists; after HTTP 429 a multiple of it. */
     requestDelayMs: 1000,
+    /** A view whose forecast failed is not asked for again by itself before this (ms). */
+    retryAfterMs: 60_000,
     /** Each location's own local time zone; all slider hours are local. */
     timezone: 'auto',
     cacheTtlMs: 60 * 60 * 1000,

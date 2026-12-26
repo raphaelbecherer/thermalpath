@@ -380,8 +380,10 @@ export function ForecastReview({ analysis }: { analysis: FlightAnalysis }) {
         </p>
       )}
       {fc.status === 'error' && (
-        <div role="status" data-testid="learn-fc-error" title={fc.error ?? undefined}>
-          <p className={`mt-1 ${note}`}>{t('learn.compare.error')}</p>
+        <div role="status" data-testid="learn-fc-error" title={fc.error?.detail}>
+          <p className={`mt-1 ${note}`}>
+            {t('learn.compare.error')} {fc.error && t(`forecast.failed.${fc.error.kind}`)}
+          </p>
           <button
             type="button"
             onClick={() => void retry()}

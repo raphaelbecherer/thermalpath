@@ -56,6 +56,10 @@ function MapLoading() {
 function MapFailed({ error }: { error: Error }) {
   const { t } = useTranslation();
   const noWebgl = error.name === 'GPUInitializationError';
+  useEffect(() => {
+    useMapStore.setState({ failed: true });
+    return () => useMapStore.setState({ failed: false });
+  }, []);
   return (
     <Failed
       title={t('map.failed')}

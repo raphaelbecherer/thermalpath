@@ -109,6 +109,29 @@ describe('the map confirming the view its forecast was asked for', () => {
     vi.unstubAllGlobals();
   });
 
+  it('leaves a view that just failed to the pilot', async () => {
+    const store = useForecastStore.getState();
+    const failed = () => vi.waitFor(() => expect(useForecastStore.getState().status).toBe('error'));
+    const answer = globalThis.fetch;
+    const refuse = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({ error: true, reason: 'Daily API request limit exceeded.' }),
+    }));
+    vi.stubGlobal('fetch', refuse);
+    const there: BBox = [12.55, 47.25, 12.65, 47.35];
+    store.setView(there, 9);
+    await failed();
+    const asked = refuse.mock.calls.length;
+    store.setView(there, 9);
+    expect(useForecastStore.getState().status).toBe('error');
+    expect(refuse).toHaveBeenCalledTimes(asked);
+    // The button asks at once, and after a while the view may be asked for again.
+    vi.stubGlobal('fetch', answer);
+    await store.reload();
+    expect(useForecastStore.getState().status).toBe('ready');
+  });
+
   it('does not ask again, but does for another view or date', async () => {
     const store = useForecastStore.getState();
     const ready = () => vi.waitFor(() => expect(useForecastStore.getState().status).toBe('ready'));

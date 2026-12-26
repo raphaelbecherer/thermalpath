@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Route } from '@playwright/test';
 import { mockNetwork } from './helpers';
 
 /** When a part of the app cannot be loaded, it says so and the rest keeps working. */
@@ -45,4 +45,36 @@ test('a tab whose code does not arrive offers to load the app again', async ({ p
   await alert.getByRole('button', { name: 'Reload' }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Plan' }).click();
   await expect(page.getByRole('heading', { name: 'Plan a route' })).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('a refused forecast is explained and loads on the next try', async ({ page }) => {
+    await mockNetwork(page, [], { ok: true });
+    const service = 'https://api.open-meteo.com/**';
+    let asked = 0;
+    const refuse = (route: Route) => {
+      asked++;
+      return route.fulfill({
+        status: 429,
+        json: { error: true, reason: 'Minutely API request limit exceeded. Please try again.' },
+      });
+    };
+    await page.route(service, refuse);
+    await page.goto('./');
+    await expect(page.getByTestId('day-headline')).toHaveText('Forecast unavailable');
+    const alert = page.getByTestId('forecast-failed');
+    await expect(alert).toContainText('The weather service is busy. Try again in a minute.');
+    await expect(alert).not.toContainText('API');
+    // Once for the map with each model, once for the launch sites: no knocking on a closed door.
+    expect(asked).toBeLessThanOrEqual(4);
+
+    await page.unroute(service, refuse);
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByTestId('day-headline')).toContainText(/thermals/i);
+    await expect(alert).toHaveCount(0);
+    // The launch sites follow by themselves.
+    await expect(page.getByRole('button', { name: /^Launch sites\. Best/ })).toBeVisible();
+  });
 });

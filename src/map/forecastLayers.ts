@@ -92,6 +92,8 @@ export function ensureForecastLayers(map: MlMap) {
     id: WIND,
     type: 'symbol',
     source: WIND,
+    // Further out nothing new is loaded and the arrows of the last area pile up.
+    minzoom: config.forecast.minZoom,
     layout: {
       visibility: 'none',
       'icon-image': ARROW,

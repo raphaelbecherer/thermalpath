@@ -122,15 +122,26 @@ export const de: Messages = {
       '700hPa': 'etwa 3000 m ü. M.',
     },
     status: {
-      idle: 'Warte auf die Karte…',
       loading: 'Prognose wird geladen…',
       ready: 'Modell: {{models}}',
       cached: 'zwischengespeichert',
       saved: 'gespeicherte Kopie (offline)',
-      error: 'Prognose nicht verfügbar: {{error}}',
-      tooLarge: 'Dieses Gebiet ist zu groß für die Prognose. Bitte hineinzoomen.',
-      zoomIn: 'Hineinzoomen, um die Prognose zu laden.',
-      noHour: 'Keine Prognose für diese Stunde.',
+      none: 'Keine Prognose geladen',
+      noHour: 'Keine Prognose für diese Stunde',
+    },
+    headline: {
+      error: 'Prognose nicht verfügbar',
+      zoomIn: 'Für eine Prognose hineinzoomen',
+      tooLarge: 'Für eine Prognose hineinzoomen',
+      noHours: 'Keine Prognose für diesen Tag',
+    },
+    failed: {
+      offline:
+        'Du bist offline, und für dieses Gebiet und diesen Tag ist keine Prognose gespeichert.',
+      minute: 'Der Wetterdienst ist ausgelastet. Versuche es in einer Minute erneut.',
+      hour: 'Der Wetterdienst nimmt in dieser Stunde keine Anfragen mehr an. Versuche es in der nächsten erneut.',
+      day: 'Die heutigen Anfragen an den kostenlosen Wetterdienst sind aufgebraucht. Versuche es morgen erneut.',
+      down: 'Der Wetterdienst antwortet nicht. Prüfe deine Verbindung.',
     },
     legend: {
       hotspots:
@@ -219,7 +230,7 @@ export const de: Messages = {
     loading: 'Startplätze werden geladen…',
     loadError: 'Die Startplatzliste konnte nicht geladen werden.',
     forecastLoading: 'Prognosen für die Startplätze werden geladen…',
-    forecastError: 'Startplatz-Prognosen nicht verfügbar: {{error}}',
+    forecastError: 'Die Startplätze sind nicht bewertet.',
     best: 'Bestwert {{score}} um {{time}}',
     windNever: 'Wind passt nicht',
     noData: 'Keine Prognose',
@@ -734,7 +745,6 @@ export const de: Messages = {
     age_other: '{{count}} Stunden',
     noForecast:
       'Keine gespeicherte Prognose für dieses Gebiet und diesen Tag. Bereits angesehene oder gespeicherte Kartenkacheln funktionieren weiter.',
-    noSavedForView: 'Offline: keine gespeicherte Prognose für dieses Gebiet und diesen Tag.',
     save: {
       button: 'Gebiet offline speichern ({{km}} km)',
       hint: 'Speichert Karten-, Gelände- (und KK7-, falls eingeblendet) Kacheln rund um diesen Startplatz zur Nutzung ohne Verbindung.',

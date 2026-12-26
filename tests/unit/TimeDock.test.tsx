@@ -6,7 +6,7 @@ import { WeatherWarnings } from '../../src/components/WeatherWarnings';
 import { LayerSheet } from '../../src/components/LayerSheet';
 import { useUiStore } from '../../src/store/uiStore';
 import { useForecastStore } from '../../src/store/forecastStore';
-import { assembleGrid, asLocationArray } from '../../src/lib/forecast';
+import { assembleGrid, asLocationArray, type FailureKind } from '../../src/lib/forecast';
 
 const forecast = assembleGrid(
   { lonMin: 13.55, latMin: 47.75, step: 0.05, nLon: 3, nLat: 3 },
@@ -89,20 +89,33 @@ describe('TimeDock', () => {
     useForecastStore.setState({ reload });
     render(<TimeDock />);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
+    act(() =>
+      useForecastStore.setState({ status: 'error', error: { kind: 'down', detail: 'HTTP 500' } }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('reports a missing hour and errors', () => {
+  it('reports a missing hour', () => {
     useForecastStore.setState({ hour: 7 });
-    const { rerender } = render(<TimeDock />);
+    render(<TimeDock />);
     expect(screen.getByTestId('forecast-status')).toHaveTextContent('No forecast for this hour');
-    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
-    rerender(<TimeDock />);
-    expect(screen.getByTestId('forecast-status')).toHaveTextContent(
-      'Forecast unavailable: HTTP 500',
-    );
+  });
+
+  it('says what went wrong and what to do, not what the server said', () => {
+    render(<TimeDock />);
+    const fail = (kind: FailureKind, detail: string) =>
+      act(() => useForecastStore.setState({ status: 'error', error: { kind, detail } }));
+    fail('day', 'Daily API request limit exceeded. Please try again tomorrow.');
+    expect(screen.getByTestId('day-headline')).toHaveTextContent('Forecast unavailable');
+    expect(screen.getByRole('alert')).toHaveTextContent(/used up\. Try again tomorrow/);
+    fail('down', 'HTTP 502');
+    expect(screen.getByRole('alert')).toHaveTextContent('The weather service does not answer.');
+    expect(document.body).not.toHaveTextContent('502');
+    // Zoomed out too far: nothing failed, and the area before is not what the map shows.
+    act(() => useForecastStore.setState({ status: 'zoomIn', error: null }));
+    expect(screen.getByTestId('day-headline')).toHaveTextContent('Zoom in for a forecast');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('is translated to German', async () => {

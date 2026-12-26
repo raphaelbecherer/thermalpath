@@ -9,13 +9,15 @@ const MODEL_NAMES: Record<ForecastModel, string> = {
 };
 
 export interface ForecastStatusView {
+  /** Where the forecast on screen comes from, in one line. */
   text: string;
   tone: 'ok' | 'busy' | 'warn';
-  /** The forecast could not be loaded; trying again may help. */
-  failed: boolean;
+  /** What stands in place of the day's summary when there is none, as a headline. */
+  headline: string;
+  /** Loading failed: what happened and what to do, in a sentence. */
+  failure: { text: string; detail: string } | null;
 }
 
-/** Where the forecast on screen comes from, or why there is none, in one line. */
 export function useForecastStatus(): ForecastStatusView {
   const { t } = useTranslation();
   const status = useForecastStore((s) => s.status);
@@ -27,8 +29,10 @@ export function useForecastStatus(): ForecastStatusView {
   const error = useForecastStore((s) => s.error);
 
   if (status === 'ready') {
+    const headline = t('forecast.headline.noHours');
     const missing = !forecast || timeIndex(forecast.times, date, hour) < 0;
-    if (missing) return { text: t('forecast.status.noHour'), tone: 'warn', failed: false };
+    if (missing)
+      return { text: t('forecast.status.noHour'), tone: 'warn', headline, failure: null };
     const models = [...new Set(forecast.modelByTime.map((m) => MODEL_NAMES[m]))].join(' + ');
     const origin =
       staleSince !== null
@@ -39,21 +43,19 @@ export function useForecastStatus(): ForecastStatusView {
     return {
       text: t('forecast.status.ready', { models }) + origin,
       tone: staleSince !== null ? 'warn' : 'ok',
-      failed: false,
+      headline,
+      failure: null,
     };
   }
-  if (status === 'error')
-    return {
-      text:
-        error === 'offline'
-          ? t('offline.noSavedForView')
-          : t('forecast.status.error', { error: error ?? '' }),
-      tone: 'warn',
-      failed: true,
-    };
+  if (status === 'idle' || status === 'loading')
+    return { text: t('forecast.status.loading'), tone: 'busy', headline: '', failure: null };
   return {
-    text: t(`forecast.status.${status}`),
-    tone: status === 'tooLarge' || status === 'zoomIn' ? 'warn' : 'busy',
-    failed: false,
+    text: t('forecast.status.none'),
+    tone: 'warn',
+    headline: t(`forecast.headline.${status}`),
+    failure:
+      status === 'error' && error
+        ? { text: t(`forecast.failed.${error.kind}`), detail: error.detail }
+        : null,
   };
 }

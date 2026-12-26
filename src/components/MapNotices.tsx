@@ -34,8 +34,9 @@ export function MapNotices({ children }: { children?: ReactNode }) {
       {children}
       <WeatherWarnings />
       <OfflineBanner />
-      {tab !== 'learn' && (status === 'zoomIn' || status === 'tooLarge') && (
-        <Hint icon={<IconSearch size={16} />}>{t(`forecast.status.${status}`)}</Hint>
+      {/* The Map tab says so in place of the day's summary. */}
+      {tab === 'plan' && (status === 'zoomIn' || status === 'tooLarge') && (
+        <Hint icon={<IconSearch size={16} />}>{t(`forecast.headline.${status}`)}</Hint>
       )}
       {(locate === 'denied' || locate === 'unavailable') && (
         <Hint icon={<IconLocate size={16} />}>{t(`map.locateError.${locate}`)}</Hint>

@@ -7,6 +7,7 @@ import {
   defaultHour,
   forecastDates,
   hourRange,
+  loadFailure,
   loadForecast,
   loadSupplement,
   resampleInto,
@@ -16,8 +17,8 @@ import {
   type ForecastGrid,
   type KeyValueStore,
   type LoadConfig,
+  type LoadFailure,
   type WindLevel,
-  OfflineError,
 } from '../lib/forecast';
 import { oldestStale } from '../lib/offline';
 
@@ -50,7 +51,7 @@ interface ForecastState {
   staleSince: number | null;
   /** Point the user tapped (info card), or null. */
   selected: { lat: number; lon: number } | null;
-  error: string | null;
+  error: LoadFailure | null;
   setDate: (date: string) => void;
   setHour: (hour: number) => void;
   toggleLayer: (layer: ForecastLayer) => void;
@@ -120,15 +121,19 @@ export const fetchJson = (url: string) => fetch(url);
 
 /** Incremented per load so a slow response never overwrites a newer one. */
 let loadSeq = 0;
-/** What the last load was for. */
-let requested: { view: View; date: string } | null = null;
+/** What the last load was for, and when it started. */
+let requested: { view: View; date: string; at: number } | null = null;
 
-/** The forecast for this view and date is on its way, or here and not due for a refresh. */
+/**
+ * The forecast for this view and date is on its way, or here and not due for a refresh. After a
+ * failure the same view waits a little too: trying again at once is up to the pilot (`reload`).
+ */
 function isCurrent(s: ForecastState, view: View): boolean {
   if (!requested || requested.date !== s.date) return false;
   if (!sameBBox(requested.view.bbox, view.bbox) || Math.abs(requested.view.zoom - view.zoom) > 0.01)
     return false;
   if (s.status === 'loading') return true;
+  if (s.status === 'error') return Date.now() - requested.at < f.retryAfterMs;
   const age = s.forecast ? Date.now() - s.forecast.fetchedAt : Infinity;
   return s.status === 'ready' && s.staleSince === null && age < f.cacheTtlMs;
 }
@@ -185,7 +190,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
       return;
     }
     const seq = ++loadSeq;
-    requested = { view, date };
+    requested = { view, date, at: Date.now() };
     set({ status: 'loading', error: null });
     try {
       const deps = { fetch: fetchJson, cache: getCache(), offline: isOffline };
@@ -249,7 +254,7 @@ export const useForecastStore = create<ForecastState>((set, get) => ({
       if (seq !== loadSeq) return;
       set({
         status: 'error',
-        error: e instanceof OfflineError ? 'offline' : e instanceof Error ? e.message : String(e),
+        error: loadFailure(e),
       });
     }
   },

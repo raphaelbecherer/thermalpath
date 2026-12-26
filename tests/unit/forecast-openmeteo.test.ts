@@ -7,6 +7,7 @@ import {
   ForecastApiError,
   type FetchLike,
 } from '../../src/lib/forecast/openMeteo';
+import { OfflineError, loadFailure } from '../../src/lib/forecast';
 import { CORE_VARIABLES, HOURLY_VARIABLES } from '../../src/lib/forecast/types';
 import type { GridSpec } from '../../src/lib/forecast/types';
 
@@ -148,5 +149,39 @@ describe('fetchForecastGrid', () => {
       }),
     ).rejects.toThrow('boom');
     expect(n).toBe(2);
+  });
+
+  it('does not ask again once a request quota is used up, and says which', async () => {
+    const waits: number[] = [];
+    const ask = async (reason: string) => {
+      let n = 0;
+      const e: unknown = await fetchForecastGrid(grid, {
+        ...baseOpts,
+        maxLocationsPerRequest: 9,
+        fetch: async () => {
+          n++;
+          return { ok: false, status: 429, json: async () => ({ error: true, reason }) };
+        },
+        sleep: async (ms) => void waits.push(ms),
+      }).catch((x: unknown) => x);
+      return [loadFailure(e).kind, n];
+    };
+    // The service's own words (RateLimiter.swift in open-meteo/open-meteo).
+    expect(await ask('Daily API request limit exceeded. Please try again tomorrow.')).toEqual([
+      'day',
+      1,
+    ]);
+    expect(
+      await ask('Hourly API request limit exceeded. Please try again in the next hour.'),
+    ).toEqual(['hour', 1]);
+    expect(
+      await ask('Minutely API request limit exceeded. Please try again in one minute.'),
+    ).toEqual(['minute', 1]);
+    expect(waits).toEqual([]);
+    // Too many at the same time passes: wait a little, twice.
+    expect(await ask('Too many concurrent requests')).toEqual(['minute', 3]);
+    expect(waits).toHaveLength(2);
+    expect(loadFailure(new TypeError('Failed to fetch')).kind).toBe('down');
+    expect(loadFailure(new OfflineError()).kind).toBe('offline');
   });
 });

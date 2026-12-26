@@ -11,3 +11,4 @@ export * from './supplement';
 export * from './sampler';
 export * from './points';
 export * from './view';
+export * from './failure';

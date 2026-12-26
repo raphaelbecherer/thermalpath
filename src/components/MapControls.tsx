@@ -25,6 +25,8 @@ export function MapControls({ layers = true }: { layers?: boolean }) {
   const terrain3d = useUiStore((s) => s.terrain3d);
   const toggleTerrain3d = useUiStore((s) => s.toggleTerrain3d);
   const map = useMapStore((s) => s.map);
+  // Without a map only the settings are left, and on wide screens those are elsewhere.
+  const failed = useMapStore((s) => s.failed);
   const bearing = useMapStore((s) => s.bearing);
   const turned = useMapStore((s) => s.turned);
   const locate = useMapStore((s) => s.locate);
@@ -43,6 +45,7 @@ export function MapControls({ layers = true }: { layers?: boolean }) {
     </button>
   );
 
+  if (failed && desktop) return null;
   return (
     <div
       role="toolbar"
@@ -52,37 +55,40 @@ export function MapControls({ layers = true }: { layers?: boolean }) {
     >
       <div className="map-stack">
         {layers &&
+          !failed &&
           button(t('map.layers'), () => setLayersOpen(!layersOpen), <IconLayers size={21} />, {
             'aria-expanded': layersOpen,
           })}
         {desktop &&
+          !failed &&
           button(
             t('map.terrain3d'),
             toggleTerrain3d,
             <span className="text-[0.8125rem] font-bold tracking-tight">3D</span>,
             { 'aria-pressed': terrain3d },
           )}
-        {button(
-          t('map.locate'),
-          toggleLocate,
-          locate === 'on' ? (
-            <IconLocateOn size={19} />
-          ) : (
-            <IconLocate
-              size={20}
-              className={locate === 'searching' ? 'motion-safe:animate-pulse' : ''}
-            />
-          ),
-          {
-            'aria-pressed': locate === 'on',
-            // Blue like the dot on the map, not a filled button: this is a state, not a mode.
-            className: `map-btn ${locate === 'on' ? '!bg-surface !text-focus' : ''}`,
-          },
-        )}
+        {!failed &&
+          button(
+            t('map.locate'),
+            toggleLocate,
+            locate === 'on' ? (
+              <IconLocateOn size={19} />
+            ) : (
+              <IconLocate
+                size={20}
+                className={locate === 'searching' ? 'motion-safe:animate-pulse' : ''}
+              />
+            ),
+            {
+              'aria-pressed': locate === 'on',
+              // Blue like the dot on the map, not a filled button: this is a state, not a mode.
+              className: `map-btn ${locate === 'on' ? '!bg-surface !text-focus' : ''}`,
+            },
+          )}
         {!desktop &&
           button(t('map.settings'), () => setAboutOpen(true), <IconSettings size={21} />)}
       </div>
-      {desktop && (
+      {desktop && !failed && (
         <div className="map-stack">
           {button(t('map.zoomIn'), () => map?.zoomIn(), <IconPlus size={20} />)}
           {button(t('map.zoomOut'), () => map?.zoomOut(), <IconMinus size={20} />)}

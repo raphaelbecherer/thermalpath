@@ -51,7 +51,8 @@ function SiteRow({
           ) : (
             <>
               {t('sites.elevation', { m: site.elevation })}
-              {!pending && ` · ${summary}`}
+              {/* Without forecasts at all, one line above the list says so. */}
+              {day && ` · ${summary}`}
             </>
           )}
         </span>

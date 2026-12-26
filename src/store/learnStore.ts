@@ -4,6 +4,7 @@ import {
   ForecastCache,
   IdbStore,
   MemoryStore,
+  loadFailure,
   loadForecast,
   loadSupplement,
   resampleInto,
@@ -11,6 +12,7 @@ import {
   type CacheEntry,
   type ForecastGrid,
   type KeyValueStore,
+  type LoadFailure,
 } from '../lib/forecast';
 import {
   IgcParseError,
@@ -65,7 +67,7 @@ export interface LearnForecast {
   date: string;
   hours: number[];
   utcOffsetSeconds: number | null;
-  error: string | null;
+  error: LoadFailure | null;
 }
 
 /** The flight for the altitude chart: track points thinned out, with the terrain below them. */
@@ -412,6 +414,6 @@ async function loadFlightForecast(
     if (seq !== loadSeq) return;
     set({ result, computing: false });
   } catch (e) {
-    fail({ status: 'error', error: e instanceof Error ? e.message : String(e) });
+    fail({ status: 'error', error: loadFailure(e) });
   }
 }

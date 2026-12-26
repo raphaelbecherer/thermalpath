@@ -62,6 +62,12 @@ export function asLocationArray(json: unknown): OpenMeteoLocation[] {
   throw new ForecastApiError('Unexpected response', 0);
 }
 
+/** The request quota the service calls used up: "Hourly API request limit exceeded. …" */
+export function exceededLimit(reason: string): 'minute' | 'hour' | 'day' | null {
+  const word = /^(minutely|hourly|daily)\b.*limit/i.exec(reason)?.[1]?.toLowerCase();
+  return word === 'minutely' ? 'minute' : word === 'hourly' ? 'hour' : word ? 'day' : null;
+}
+
 export class ForecastApiError extends Error {
   constructor(
     message: string,
@@ -153,21 +159,13 @@ async function fetchBatch(
   const sleep = opts.sleep ?? defaultSleep;
   for (let attempt = 0; ; attempt++) {
     const res = await opts.fetch(url);
-    if (res.status === 429 && attempt < 2) {
-      await sleep(opts.delayMs * 4 * (attempt + 1));
-      continue;
-    }
-    let json: unknown;
-    try {
-      json = await res.json();
-    } catch {
-      throw new ForecastApiError(`HTTP ${res.status}`, res.status);
-    }
-    if (!res.ok) {
-      const reason = isOpenMeteoError(json) ? json.reason : `HTTP ${res.status}`;
+    const json = await res.json().catch(() => undefined);
+    if (res.ok && json !== undefined) return asLocationArray(json);
+    const reason = isOpenMeteoError(json) ? json.reason : `HTTP ${res.status}`;
+    // Too many at once passes in a moment; a used-up quota does not, and asking on is impolite.
+    if (res.status !== 429 || exceededLimit(reason) || attempt >= 2)
       throw new ForecastApiError(reason, res.status);
-    }
-    return asLocationArray(json);
+    await sleep(opts.delayMs * 4 * (attempt + 1));
   }
 }
 

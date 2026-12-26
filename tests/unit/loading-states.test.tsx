@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import i18n from '../../src/i18n';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
 import { DayPanel } from '../../src/components/day/DayPanel';
@@ -69,8 +69,16 @@ describe('while the first forecast loads', () => {
     expect(screen.getByTestId('day-headline')).toHaveTextContent(/thermals/);
     calm();
     // Now it is true.
-    act(() => useSitesStore.setState({ forecastStatus: 'error', forecastError: 'HTTP 500' }));
-    expect(screen.getByTestId('site-list')).toHaveTextContent('No forecast');
+    act(() =>
+      useSitesStore.setState({
+        forecastStatus: 'error',
+        forecastError: { kind: 'minute', detail: 'Too many concurrent requests' },
+      }),
+    );
+    expect(screen.getByTestId('sites-status')).toHaveTextContent(
+      'The sites are not rated. The weather service is busy. Try again in a minute.',
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('a launch site chosen meanwhile shows that its figures are coming', () => {
@@ -81,6 +89,28 @@ describe('while the first forecast loads', () => {
     expect(card).toHaveTextContent(site.name);
     expect(within(card).getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
     expect(card).not.toHaveTextContent(/No (good|forecast)/);
+  });
+});
+
+describe('when the forecast could not be loaded', () => {
+  it('says so once, with one button to try again', () => {
+    const error = { kind: 'down', detail: 'HTTP 500' } as const;
+    useForecastStore.setState({ status: 'error', error });
+    useSitesStore.setState({ forecastStatus: 'error', forecastError: error });
+    const reload = vi.spyOn(useForecastStore.getState(), 'reload').mockResolvedValue();
+    render(
+      <>
+        <DayPanel />
+        <TimeDock docked />
+      </>,
+    );
+    expect(screen.getByTestId('day-headline')).toHaveTextContent('Forecast unavailable');
+    expect(screen.getAllByText(/The weather service does not answer/)).toHaveLength(1);
+    // The figures would be nothing but dashes.
+    expect(screen.getByTestId('day-insight')).not.toHaveTextContent('Climb');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(reload).toHaveBeenCalledOnce();
+    reload.mockRestore();
   });
 });
 

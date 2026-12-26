@@ -117,15 +117,26 @@ export const en = {
       '700hPa': 'about 3000 m MSL',
     },
     status: {
-      idle: 'Waiting for the map…',
       loading: 'Loading forecast…',
       ready: 'Model: {{models}}',
       cached: 'cached',
       saved: 'saved copy (offline)',
-      error: 'Forecast unavailable: {{error}}',
-      tooLarge: 'This area is too large for the forecast. Zoom in.',
-      zoomIn: 'Zoom in to load the forecast.',
-      noHour: 'No forecast for this hour.',
+      none: 'No forecast loaded',
+      noHour: 'No forecast for this hour',
+    },
+    /** In place of the day's summary, e.g. "Strong thermals". */
+    headline: {
+      error: 'Forecast unavailable',
+      zoomIn: 'Zoom in for a forecast',
+      tooLarge: 'Zoom in for a forecast',
+      noHours: 'No forecast for this day',
+    },
+    failed: {
+      offline: 'You are offline, and no forecast is saved for this area and day.',
+      minute: 'The weather service is busy. Try again in a minute.',
+      hour: 'The weather service takes no more requests this hour. Try again in the next one.',
+      day: 'Today’s requests to the free weather service are used up. Try again tomorrow.',
+      down: 'The weather service does not answer. Check your connection.',
     },
     legend: {
       hotspots:
@@ -212,7 +223,7 @@ export const en = {
     loading: 'Loading sites…',
     loadError: 'Could not load the site list.',
     forecastLoading: 'Loading site forecasts…',
-    forecastError: 'Site forecasts unavailable: {{error}}',
+    forecastError: 'The sites are not rated.',
     best: 'best {{score}} at {{time}}',
     windNever: 'Wind does not fit',
     noData: 'No forecast',
@@ -716,7 +727,6 @@ export const en = {
     age_other: '{{count}} hours',
     noForecast:
       'No saved forecast for this area and day. Map tiles you have viewed or saved still work.',
-    noSavedForView: 'Offline: no saved forecast for this area and day.',
     save: {
       button: 'Save area offline ({{km}} km)',
       hint: 'Stores map, terrain (and KK7, if shown) tiles around this launch for use without a connection.',

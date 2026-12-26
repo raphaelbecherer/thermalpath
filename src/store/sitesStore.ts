@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { config } from '../config';
-import { loadPointForecasts, type ForecastGrid } from '../lib/forecast';
+import {
+  loadFailure,
+  loadPointForecasts,
+  type ForecastGrid,
+  type LoadFailure,
+} from '../lib/forecast';
 import { parseSites, type LaunchSite, type SiteSort, type SitesMeta } from '../lib/sites';
 import { fetchJson, isOffline, loadConfig, makeCache, useForecastStore } from './forecastStore';
 
@@ -27,7 +32,7 @@ interface SitesState {
   sort: SiteSort;
   forecastStatus: LoadStatus;
   forecasts: SiteForecasts | null;
-  forecastError: string | null;
+  forecastError: LoadFailure | null;
   /** Map fly-to request (incremented seq so repeated requests fire). */
   focus: { lat: number; lon: number; seq: number } | null;
   focusSite: (id: string) => void;
@@ -123,7 +128,7 @@ export const useSitesStore = create<SitesState>((set, get) => ({
       });
     } catch (e) {
       if (my !== seq) return;
-      set({ forecastStatus: 'error', forecastError: e instanceof Error ? e.message : String(e) });
+      set({ forecastStatus: 'error', forecastError: loadFailure(e) });
     }
   },
 }));

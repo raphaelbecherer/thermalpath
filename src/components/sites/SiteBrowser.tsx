@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { useForecastStore } from '../../store/forecastStore';
 import { useSitesStore } from '../../store/sitesStore';
 import { ListSkeleton } from '../ui/Skeletons';
+import { useDesktop } from '../useMediaQuery';
 import { SiteDetail } from './SiteDetail';
 import { SiteList } from './SiteList';
 import { useSiteDays, useSitesLoading } from './useSiteHours';
@@ -14,7 +16,15 @@ function SitesStatus() {
   const loadForecasts = useSitesStore((s) => s.loadForecasts);
   const loadSites = useSitesStore((s) => s.loadSites);
   const loading = useSitesLoading();
+  // The site forecasts follow the map's: when that failed, it is the one to load again, and on
+  // wide screens it says so right above this list.
+  const reload = useForecastStore((s) => s.reload);
+  const mapFailed = useForecastStore((s) => s.status === 'error');
+  const docked = useDesktop();
   const failed = sitesStatus === 'error' || forecastStatus === 'error';
+  const saidAbove = docked && mapFailed && sitesStatus !== 'error';
+  const retry = () =>
+    void (sitesStatus === 'error' ? loadSites() : mapFailed ? reload() : loadForecasts());
   const text =
     sitesStatus === 'loading'
       ? t('sites.loading')
@@ -23,23 +33,21 @@ function SitesStatus() {
         : loading
           ? t('sites.forecastLoading')
           : forecastStatus === 'error'
-            ? t('sites.forecastError', { error: error ?? '' })
+            ? t('sites.forecastError') +
+              (error && !saidAbove ? ` ${t(`forecast.failed.${error.kind}`)}` : '')
             : t('sites.ratingFor');
   return (
     <div className="mb-3 flex items-center gap-3">
       <p
         role="status"
         data-testid="sites-status"
+        title={failed ? error?.detail : undefined}
         className="min-w-0 flex-1 text-xs leading-4 text-muted"
       >
         {text}
       </p>
-      {failed && (
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm shrink-0"
-          onClick={() => void (sitesStatus === 'error' ? loadSites() : loadForecasts())}
-        >
+      {failed && !saidAbove && (
+        <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={retry}>
           {t('common.retry')}
         </button>
       )}

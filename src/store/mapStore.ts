@@ -23,6 +23,8 @@ export interface Probe {
 interface MapState {
   /** The loaded map (null while MapLibre loads). Type-only import: no map code in the shell. */
   map: MlMap | null;
+  /** The map's code did not arrive or the browser cannot draw it. */
+  failed: boolean;
   /** Compass direction that is up, degrees. */
   bearing: number;
   /** True when turned or tilted away from the plain north-up view. */
@@ -42,6 +44,7 @@ interface MapState {
 
 export const useMapStore = create<MapState>((set) => ({
   map: null,
+  failed: false,
   bearing: 0,
   turned: false,
   locate: 'off',

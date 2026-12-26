@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dateText, decimal, hh, rounded } from '../../lib/format';
+import { decimal, hh, rounded } from '../../lib/format';
 import { SCORE_GRADIENT } from '../../lib/scoring';
 import { useForecastStore } from '../../store/forecastStore';
 import { RiskLines } from '../day/RiskLines';
 import { hourTexts } from '../day/insight';
-import { IconCeiling, IconChevronUp, IconClimb, IconWind } from '../ui/icons';
+import { IconCeiling, IconChevronUp, IconClimb, IconWarning, IconWind } from '../ui/icons';
 import { Metric } from '../ui/Metric';
 import { useMapInset } from '../useMapInset';
 import { useAreaLoading, useOutlook } from '../useOutlook';
@@ -32,7 +32,6 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const date = useForecastStore((s) => s.date);
-  const dates = useForecastStore((s) => s.dates);
   const hour = useForecastStore((s) => s.hour);
   const setHour = useForecastStore((s) => s.setHour);
   const reload = useForecastStore((s) => s.reload);
@@ -61,10 +60,6 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
   const figures = hourTexts(t, lang, at);
   const summary = outlook?.summary ?? null;
   const lift = summary && summary.grade !== 'poor';
-  const day =
-    date === dates[0]
-      ? t('forecast.today')
-      : dateText(date, lang, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const readout = (
     <output className="num block text-[1.75rem] leading-none font-semibold">{hh(hour)}</output>
@@ -101,30 +96,32 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
                 ) : loading ? (
                   <span className="skeleton block h-5 w-44" />
                 ) : (
-                  day
+                  status.headline
                 )}
               </h2>
-              <p className="num mt-1 flex h-4 items-center gap-3 text-[0.8125rem] leading-4 font-medium whitespace-nowrap text-muted">
-                {at && (
-                  <>
-                    <span className="flex items-center gap-1">
-                      <IconClimb size={14} strokeWidth={2} />
-                      <span className="sr-only">{t('day.climb')} </span>
-                      {figures.climb} m/s
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <IconCeiling size={14} strokeWidth={2} />
-                      <span className="sr-only">{t('day.ceiling')} </span>
-                      {figures.ceiling} m
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <IconWind size={14} strokeWidth={2} />
-                      <span className="sr-only">{t('day.wind')} </span>
-                      {figures.wind} km/h
-                    </span>
-                  </>
-                )}
-              </p>
+              {(at || loading) && (
+                <p className="num mt-1 flex h-4 items-center gap-3 text-[0.8125rem] leading-4 font-medium whitespace-nowrap text-muted">
+                  {at && (
+                    <>
+                      <span className="flex items-center gap-1">
+                        <IconClimb size={14} strokeWidth={2} />
+                        <span className="sr-only">{t('day.climb')} </span>
+                        {figures.climb} m/s
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <IconCeiling size={14} strokeWidth={2} />
+                        <span className="sr-only">{t('day.ceiling')} </span>
+                        {figures.ceiling} m
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <IconWind size={14} strokeWidth={2} />
+                        <span className="sr-only">{t('day.wind')} </span>
+                        {figures.wind} km/h
+                      </span>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
           )}
           {!docked && <div className="@2xl:order-last">{readout}</div>}
@@ -190,16 +187,16 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
           />
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-5">
-          <p
-            role="status"
-            data-testid="forecast-status"
-            className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-2xs text-muted @2xl:flex-none"
+        {/* On wide screens the day panel beside the map says this. */}
+        {!docked && status.failure && (
+          <div
+            role="alert"
+            data-testid="forecast-failed"
+            title={status.failure.detail}
+            className="alert alert-caution mt-2 items-center"
           >
-            <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${DOT[status.tone]}`} />
-            <span className={status.failed ? '' : 'truncate'}>{status.text}</span>
-          </p>
-          {status.failed && (
+            <IconWarning size={18} strokeWidth={2} />
+            <p className="min-w-0 flex-1 text-pretty">{status.failure.text}</p>
             <button
               type="button"
               onClick={() => void reload()}
@@ -207,7 +204,18 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
             >
               {t('common.retry')}
             </button>
-          )}
+          </div>
+        )}
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-5">
+          <p
+            role="status"
+            data-testid="forecast-status"
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-2xs text-muted @2xl:flex-none"
+          >
+            <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${DOT[status.tone]}`} />
+            <span className="truncate">{status.text}</span>
+          </p>
           <button
             type="button"
             aria-expanded={legend}

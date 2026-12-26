@@ -102,7 +102,9 @@ describe('InfoCard', () => {
     const card = screen.getByTestId('info-card');
     expect(within(card).getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
     expect(card).not.toHaveTextContent('No forecast');
-    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
+    act(() =>
+      useForecastStore.setState({ status: 'error', error: { kind: 'down', detail: 'HTTP 500' } }),
+    );
     expect(card).toHaveTextContent('No forecast for this point');
   });
 
