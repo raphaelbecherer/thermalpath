@@ -1,4 +1,5 @@
 import { distanceM, type LatLon } from '../routing/geo';
+import { flownTurnpoints, freeDistanceM } from './freeDistance';
 import { fixAltitude } from './parser';
 import type { IgcFlight } from './types';
 
@@ -81,6 +82,10 @@ export interface FlightStats {
   durationS: number;
   /** Sum of the leg lengths between fixes while flying (km). */
   trackKm: number;
+  /** Free distance over up to three turnpoints (km), as flight contests score it. */
+  freeKm: number;
+  /** Turnpoints of the task the flight amounts to (none for a straight one). */
+  turnpoints: LatLon[];
   /** Takeoff → landing (km). */
   straightKm: number;
   /** Farthest point from takeoff (km). */
@@ -359,6 +364,7 @@ export function flightStats(
   const durationS = (pb.time - pa.time) / 1000;
   const thermalTimeS = thermals.reduce((s, th) => s + th.durationS, 0);
   const thermalGain = thermals.reduce((s, th) => s + th.heightGain, 0);
+  const flown = pts.slice(a, b + 1);
   return {
     takeoffIndex: a,
     landingIndex: b,
@@ -366,6 +372,8 @@ export function flightStats(
     landing: { lat: pb.lat, lon: pb.lon, time: pb.time, alt: pb.alt },
     durationS,
     trackKm: trackM / 1000,
+    freeKm: freeDistanceM(flown) / 1000,
+    turnpoints: flownTurnpoints(flown),
     straightKm: distanceM(pa, pb) / 1000,
     maxFromTakeoffKm: maxFrom / 1000,
     farthest,

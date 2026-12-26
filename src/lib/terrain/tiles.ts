@@ -59,6 +59,25 @@ export function chooseTileZoom(
   return z;
 }
 
+/** The tiles under a set of points, at the finest zoom that needs at most `maxTiles` of them. */
+export function tilesForPoints(
+  points: ReadonlyArray<{ lat: number; lon: number }>,
+  maxTiles: number,
+  maxZoom: number,
+): TileId[] {
+  for (let z = maxZoom; z >= 0; z--) {
+    const tiles = new Map<string, TileId>();
+    for (const p of points) {
+      const t = lonLatToTile(p.lon, p.lat, z);
+      const id = { z, x: Math.floor(t.x), y: Math.floor(t.y) };
+      tiles.set(tileKey(id), id);
+      if (tiles.size > maxTiles) break;
+    }
+    if (tiles.size <= maxTiles) return [...tiles.values()];
+  }
+  return [];
+}
+
 export function tileKey(t: TileId): string {
   return `${t.z}/${t.x}/${t.y}`;
 }

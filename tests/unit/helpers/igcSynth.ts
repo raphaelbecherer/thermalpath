@@ -10,6 +10,8 @@ export type Segment =
   | { kind: 'glide'; seconds: number; heading: number; sink?: number }
   /** Glide until the altitude is at or below `alt`. */
   | { kind: 'glideTo'; alt: number; heading: number; sink?: number }
+  /** Glide to a place, always heading straight for it. */
+  | { kind: 'to'; lat: number; lon: number; sink?: number }
   | { kind: 'thermal'; climb: number; gain: number; dir?: 1 | -1; radius?: number }
   /** Circling without lift (searching), with the given sink. */
   | { kind: 'search'; seconds: number; sink: number }
@@ -161,6 +163,18 @@ export function synthesizeFlight(o: SynthOptions): SynthFlight {
         heading = s.heading;
         while (alt > s.alt) fly(heading + noise(4), -(s.sink ?? 1.2));
         break;
+      case 'to': {
+        // Within one step of the target counts as there.
+        const near = o.airspeed * dt;
+        for (;;) {
+          const dN = (s.lat - lat) * M_PER_DEG;
+          const dE = (s.lon - lon) * M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+          if (Math.hypot(dN, dE) <= near) break;
+          heading = (Math.atan2(dE, dN) * 180) / Math.PI;
+          fly(heading + noise(4), -(s.sink ?? 1.2));
+        }
+        break;
+      }
       case 'straightClimb':
         heading = s.heading;
         for (let k = 0; k < s.seconds / dt; k++) fly(heading + noise(3), s.climb);
@@ -316,5 +330,59 @@ export const FLY_DEMO: SynthOptions = {
     { kind: 'thermal', climb: 2.5, gain: 700 },
     { kind: 'glide', seconds: 400, heading: 200 },
     { kind: 'glideTo', alt: 700, heading: 220 },
+  ],
+};
+
+/**
+ * The sample flight of the Learn tab: 4 h from Feuerkogel along the ridges to the Sengsengebirge
+ * and back to Ebensee, thirteen thermals. Laid out against the real terrain: it stays at least
+ * 100 m above the ground between take-off and the landing approach.
+ */
+export const SAMPLE_XC: SynthOptions = {
+  date: '2023-07-08',
+  startUtc: '09:41:00',
+  lat: 47.8161,
+  lon: 13.7236,
+  alt: 1536,
+  interval: 3,
+  wind: { speed: 1.3, fromDeg: 290 },
+  airspeed: 10.5,
+  seed: 2023,
+  header: { site: 'Feuerkogel', pilot: 'Simulated', glider: 'EN-B', id: 'TP-SAMPLE' },
+  segments: [
+    { kind: 'ground', seconds: 240 },
+    { kind: 'glide', seconds: 45, heading: 110 },
+    { kind: 'thermal', climb: 1.3, gain: 420 },
+    { kind: 'glide', seconds: 130, heading: 60 },
+    { kind: 'thermal', climb: 2.1, gain: 760, dir: -1 },
+    { kind: 'to', lat: 47.866, lon: 13.829, sink: 1.1 },
+    { kind: 'thermal', climb: 2.4, gain: 1130 },
+    { kind: 'to', lat: 47.826, lon: 13.93, sink: 1.15 },
+    { kind: 'thermal', climb: 0.7, gain: 230, dir: -1 },
+    { kind: 'to', lat: 47.803, lon: 14.012, sink: 1.0 },
+    { kind: 'thermal', climb: 2.9, gain: 1020 },
+    { kind: 'to', lat: 47.849, lon: 14.121, sink: 1.1 },
+    { kind: 'thermal', climb: 1.9, gain: 860, dir: -1 },
+    { kind: 'to', lat: 47.804, lon: 14.255, sink: 1.1 },
+    { kind: 'search', seconds: 60, sink: 0.6 },
+    { kind: 'thermal', climb: 1.5, gain: 620 },
+    { kind: 'to', lat: 47.79, lon: 14.318, sink: 0.9 },
+    { kind: 'thermal', climb: 3.3, gain: 840 },
+    { kind: 'to', lat: 47.803, lon: 14.25, sink: 1.0 },
+    { kind: 'thermal', climb: 1.7, gain: 660, dir: -1 },
+    { kind: 'to', lat: 47.853, lon: 14.126, sink: 1.0 },
+    { kind: 'thermal', climb: 0.6, gain: 170 },
+    { kind: 'straightClimb', seconds: 90, heading: 255, climb: 0.9 },
+    { kind: 'thermal', climb: 2.2, gain: 1010, dir: -1 },
+    { kind: 'to', lat: 47.806, lon: 14.01, sink: 1.0 },
+    { kind: 'thermal', climb: 2.5, gain: 960 },
+    { kind: 'to', lat: 47.828, lon: 13.93, sink: 1.15 },
+    { kind: 'thermal', climb: 1.4, gain: 720, dir: -1 },
+    { kind: 'to', lat: 47.866, lon: 13.836, sink: 1.0 },
+    { kind: 'to', lat: 47.815, lon: 13.785, sink: 1.1 },
+    { kind: 'search', seconds: 165, sink: 2.4 },
+    { kind: 'to', lat: 47.806, lon: 13.782, sink: 1.2 },
+    { kind: 'glideTo', alt: 425, heading: 290, sink: 1.2 },
+    { kind: 'ground', seconds: 150 },
   ],
 };

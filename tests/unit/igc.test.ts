@@ -10,7 +10,13 @@ import {
   trackPoints,
   type Thermal,
 } from '../../src/lib/igc';
-import { LOCAL_GPS, XC_3H, synthesizeFlight, type TruthThermal } from './helpers/igcSynth';
+import {
+  LOCAL_GPS,
+  SAMPLE_XC,
+  XC_3H,
+  synthesizeFlight,
+  type TruthThermal,
+} from './helpers/igcSynth';
 
 import xcText from '../fixtures/igc/xc-3h-feuerkogel.igc?raw';
 import localText from '../fixtures/igc/local-gps-only.igc?raw';
@@ -31,6 +37,16 @@ describe('IGC fixtures', () => {
     await expect(
       JSON.stringify({ xc: xc.thermals, local: local.thermals }, null, 2) + '\n',
     ).toMatchFileSnapshot('../fixtures/igc/thermals-truth.json');
+  });
+
+  it('include the sample flight of the Learn tab', async () => {
+    const { text } = synthesizeFlight(SAMPLE_XC);
+    await expect(text).toMatchFileSnapshot('../../src/assets/sample-flight.igc');
+    const a = analyzeFlight(parseIgc(text));
+    expect(a.thermals).toHaveLength(13);
+    expect(a.stats.freeKm).toBeGreaterThan(85);
+    // It says of itself that it is not a real flight.
+    expect(text).toContain('not a real flight');
   });
 });
 

@@ -8,6 +8,7 @@ import {
   decodeTerrariumPixels,
   tileKey,
   tilesForBBox,
+  tilesForPoints,
   type TerrainGrid,
   type TileId,
 } from '../lib/terrain';
@@ -61,6 +62,31 @@ function getTile(t: TileId): Promise<Float32Array | null> {
   return p;
 }
 
+/** Loads tiles of one zoom; null when none of them could be loaded. */
+async function loadTiles(ids: readonly TileId[]): Promise<TileElevationSampler | null> {
+  const data = await Promise.all(ids.map(getTile));
+  const tiles = new Map<string, Float32Array>();
+  ids.forEach((t, i) => {
+    const d = data[i];
+    if (d) tiles.set(tileKey(t), d);
+  });
+  const first = tiles.values().next().value;
+  if (!first) return null;
+  return new TileElevationSampler(ids[0]!.z, tiles, Math.round(Math.sqrt(first.length)));
+}
+
+/**
+ * Terrain height (m) under each point of a flown track, as fine as the tile budget allows. Much
+ * sharper than the scoring grid, which matters close to ridges. NaN where nothing is known.
+ */
+export async function elevationsAt(
+  points: ReadonlyArray<{ lat: number; lon: number }>,
+): Promise<number[]> {
+  const s = config.scoring;
+  const sampler = await loadTiles(tilesForPoints(points, s.maxTerrainTiles, s.terrainMaxZoom));
+  return points.map((p) => sampler?.sample(p.lat, p.lon) ?? NaN);
+}
+
 function intersect(a: BBox, b: BBox): BBox {
   return [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 }
@@ -84,20 +110,10 @@ export async function loadTerrain(
     spec.latMin + spec.ny * spec.dLat,
   ];
   const z = chooseTileZoom(bbox, spec.cellSizeM, s.maxTerrainTiles, s.terrainMaxZoom);
-  const ids = tilesForBBox(bbox, z);
-  const data = await Promise.all(ids.map(getTile));
-  const tiles = new Map<string, Float32Array>();
-  ids.forEach((t, i) => {
-    const d = data[i];
-    if (d) tiles.set(tileKey(t), d);
-  });
+  const sampler = await loadTiles(tilesForBBox(bbox, z));
   const fromForecast = (lat: number, lon: number) =>
     bilinear(forecast.grid, forecast.elevation, lat, lon);
-  if (tiles.size === 0) {
-    return { terrain: buildTerrainGrid(spec, fromForecast), source: 'forecast' };
-  }
-  const size = Math.round(Math.sqrt(tiles.values().next().value!.length));
-  const sampler = new TileElevationSampler(z, tiles, size);
+  if (!sampler) return { terrain: buildTerrainGrid(spec, fromForecast), source: 'forecast' };
   const terrain = buildTerrainGrid(spec, (lat, lon) => {
     const e = sampler.sample(lat, lon);
     return Number.isNaN(e) ? fromForecast(lat, lon) : e;

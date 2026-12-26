@@ -30,11 +30,26 @@ export function decimal(x: number, digits: number, lang: string): string {
   }).format(x);
 }
 
+/** A rate with its sign, "+2.1" or "−1.4" (with a real minus). */
+export function signed(x: number, digits: number, lang: string): string {
+  if (!Number.isFinite(x)) return '–';
+  const text = decimal(Math.abs(x), digits, lang);
+  const zero = Number(Math.abs(x).toFixed(digits)) === 0;
+  return zero ? text : `${x > 0 ? '+' : '−'}${text}`;
+}
+
 /** Rounded to the nearest `step`, without grouping ("2480"); an en dash when unknown. */
 export function rounded(x: number, step = 1): string {
   if (!Number.isFinite(x)) return '–';
   const r = Math.round(x / step) * step;
   return String(r === 0 ? 0 : r);
+}
+
+/** Like `rounded` for figures that can get long: "9870", but "10,230" (German "10.230"). */
+export function grouped(x: number, step: number, lang: string): string {
+  if (!Number.isFinite(x)) return '–';
+  const r = Math.round(x / step) * step;
+  return new Intl.NumberFormat(lang, { useGrouping: 'min2' }).format(r === 0 ? 0 : r);
 }
 
 /** A time span at a glance: "2:05 h", "12 min" or "45 s". */
@@ -51,6 +66,11 @@ export function hoursMinutes(seconds: number): string {
   if (!Number.isFinite(seconds)) return '–';
   const min = Math.round(seconds / 60);
   return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+}
+
+/** "14:05" for a moment (ms, UTC) at a place with this UTC offset (s). */
+export function clock(ms: number, offsetS: number): string {
+  return Number.isFinite(ms) ? new Date(ms + offsetS * 1000).toISOString().slice(11, 16) : '–';
 }
 
 /** Local "YYYY-MM-DD" as text in the language, e.g. { weekday: 'short', day: 'numeric' }. */

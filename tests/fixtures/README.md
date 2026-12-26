@@ -63,3 +63,16 @@ regenerate them.
   the GPS by Fly mode's demo and the Fly E2E test (snapshot-checked in `tests/unit/fly.test.ts`).
 - `thermals-truth.json`: the ground truth (entry/exit time, climb, gain, position) of every
   thermal in both files.
+
+### The sample flight of the Learn tab
+
+`src/assets/sample-flight.igc` comes from the same model (`SAMPLE_XC` in `igcSynth.ts`) and is
+snapshot-checked in `tests/unit/igc.test.ts` too, but it is part of the app: "Open the sample
+flight" loads it for people who have no IGC file at hand. It is **simulated**, the app says so,
+and it is never added to the personal hotspots.
+
+It goes from Feuerkogel over the Traunstein, the Kasberg and the Sengsengebirge and back to
+Ebensee in 4 h 09 min (92 km over three turnpoints, 13 thermals of 0.7–3.3 m/s). The way points
+were laid out against the real terrain tiles: launch and landing are at ground level, and between
+them the track stays more than 100 m above the ground. The date is 2023-07-08, so the app compares
+it with the real archived forecast of that day; the simulated thermals know nothing about it.

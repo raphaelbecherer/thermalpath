@@ -14,9 +14,36 @@ import {
   sunVector,
   surfaceNormal,
   tilesForBBox,
+  tilesForPoints,
   M_PER_DEG_LAT,
   type CellGridSpec,
 } from '../../src/lib/terrain';
+
+describe('tilesForPoints', () => {
+  // About 60 km from west to east.
+  const track = Array.from({ length: 61 }, (_, i) => ({ lat: 47.8, lon: 13.2 + i * 0.0133 }));
+
+  it('takes the finest zoom that stays within the budget', () => {
+    const few = tilesForPoints(track, 4, 12);
+    const more = tilesForPoints(track, 16, 12);
+    expect(few.length).toBeLessThanOrEqual(4);
+    expect(more.length).toBeLessThanOrEqual(16);
+    expect(more[0]!.z).toBeGreaterThan(few[0]!.z);
+    expect(new Set(more.map((t) => t.z)).size).toBe(1);
+  });
+
+  it('covers every point and never goes above the maximum zoom', () => {
+    const tiles = tilesForPoints(track, 16, 12);
+    const z = tiles[0]!.z;
+    for (const p of track) {
+      const t = lonLatToTile(p.lon, p.lat, z);
+      expect(tiles).toContainEqual({ z, x: Math.floor(t.x), y: Math.floor(t.y) });
+    }
+    expect(tilesForPoints([track[0]!], 16, 12)).toHaveLength(1);
+    expect(tilesForPoints([track[0]!], 16, 12)[0]!.z).toBe(12);
+    expect(tilesForPoints([], 16, 12)).toEqual([]);
+  });
+});
 
 describe('tiles', () => {
   it('converts lon/lat to slippy tile coordinates', () => {
