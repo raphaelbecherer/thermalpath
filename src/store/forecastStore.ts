@@ -133,7 +133,10 @@ function isCurrent(s: ForecastState, view: View): boolean {
   if (!sameBBox(requested.view.bbox, view.bbox) || Math.abs(requested.view.zoom - view.zoom) > 0.01)
     return false;
   if (s.status === 'loading') return true;
-  if (s.status === 'error') return Date.now() - requested.at < f.retryAfterMs;
+  if (s.status === 'error') {
+    const quota = s.error?.kind === 'hour' || s.error?.kind === 'day';
+    return Date.now() - requested.at < (quota ? f.quotaRetryAfterMs : f.retryAfterMs);
+  }
   const age = s.forecast ? Date.now() - s.forecast.fetchedAt : Infinity;
   return s.status === 'ready' && s.staleSince === null && age < f.cacheTtlMs;
 }

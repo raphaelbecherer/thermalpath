@@ -213,12 +213,14 @@ export function useFlyArea(active: boolean) {
       const fix = fly().fixes.at(-1);
       if (fix && needsArea(fix, requested, config.fly.areaMarginKm)) request(fix);
     };
-    // The forecast hour follows the clock.
-    const hourTimer = setInterval(() => {
+    // The forecast hour follows the clock. Asking for the same area again loads nothing, unless
+    // it failed before or has become old.
+    const minutely = setInterval(() => {
       const f = useForecastStore.getState();
       const c = config.forecast;
       const hour = defaultHour(new Date(), c.firstHour, c.lastHour, true);
       if (f.date === f.dates[0] && f.hour !== hour) f.setHour(hour);
+      if (requested) f.setView(requested, 10);
     }, 60_000);
     check();
     const unsub = useFlyStore.subscribe((s, prev) => {
@@ -226,7 +228,7 @@ export function useFlyArea(active: boolean) {
     });
     return () => {
       unsub();
-      clearInterval(hourTimer);
+      clearInterval(minutely);
     };
   }, [active]);
 }
