@@ -15,11 +15,11 @@ test('app loads with welcome screen, map, disclaimer and tab bar', async ({ page
     await expect(page.getByRole('navigation').getByRole('button', { name })).toBeVisible();
   }
 
-  // Not shown again after a reload; re-openable from About.
+  // Not shown again after a reload; re-openable from the settings.
   await page.reload();
   await expect(page.getByTestId('map').locator('canvas')).toBeVisible();
   await expect(page.getByTestId('welcome')).toHaveCount(0);
-  await page.getByRole('button', { name: 'About' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Show welcome screen' }).click();
   await expect(page.getByTestId('welcome')).toBeVisible();
   await page.keyboard.press('Escape');
