@@ -8,7 +8,7 @@ import { hourTexts } from '../day/insight';
 import { IconCeiling, IconChevronUp, IconClimb, IconWind } from '../ui/icons';
 import { Metric } from '../ui/Metric';
 import { useMapInset } from '../useMapInset';
-import { useOutlook } from '../useOutlook';
+import { useAreaLoading, useOutlook } from '../useOutlook';
 import { AirspaceNote } from './AirspaceNote';
 import { DayCurve, type CurveHour } from './DayCurve';
 import { DaySelector } from './DaySelector';
@@ -36,7 +36,7 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
   const hour = useForecastStore((s) => s.hour);
   const setHour = useForecastStore((s) => s.setHour);
   const reload = useForecastStore((s) => s.reload);
-  const loading = useForecastStore((s) => s.status === 'loading' || s.status === 'idle');
+  const loading = useAreaLoading();
   const status = useForecastStatus();
   const outlook = useOutlook();
   const now = useNowHour(date);
@@ -131,9 +131,27 @@ export function TimeDock({ docked = false }: { docked?: boolean }) {
           <DaySelector className={docked ? 'w-88' : 'w-full @2xl:w-80'} />
           {docked && (
             <dl className="flex items-end gap-6">
-              <Metric size="sm" label={t('day.climb')} value={figures.climb} unit="m/s" />
-              <Metric size="sm" label={t('day.ceiling')} value={figures.ceiling} unit="m" />
-              <Metric size="sm" label={t('day.wind')} value={figures.wind} unit="km/h" />
+              <Metric
+                size="sm"
+                label={t('day.climb')}
+                value={figures.climb}
+                unit="m/s"
+                loading={loading && !at}
+              />
+              <Metric
+                size="sm"
+                label={t('day.ceiling')}
+                value={figures.ceiling}
+                unit="m"
+                loading={loading && !at}
+              />
+              <Metric
+                size="sm"
+                label={t('day.wind')}
+                value={figures.wind}
+                unit="km/h"
+                loading={loading && !at}
+              />
               <div className="min-w-22 text-right">
                 <dt className="sr-only">{t('forecast.hour')}</dt>
                 <dd>{readout}</dd>

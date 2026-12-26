@@ -3,9 +3,19 @@ export const en = {
   disclaimer:
     'ThermalPath gives estimates, not guarantees. Always use your own judgement, an approved instrument and official weather/airspace briefings.',
   nav: { main: 'Main' },
-  common: { loading: 'Loading…', retry: 'Try again' },
+  common: {
+    loading: 'Loading…',
+    retry: 'Try again',
+    reload: 'Reload',
+    failed: 'This part of the app could not be loaded',
+    appFailed: 'ThermalPath could not start',
+    failedHint: 'Check your connection, then load the app again.',
+  },
   map: {
     loading: 'Loading the map…',
+    failed: 'The map could not be loaded',
+    noWebgl:
+      'This browser cannot draw it: WebGL 2 is switched off or not supported. Try another browser.',
     terrain3d: '3D terrain',
     settings: 'Settings',
     layers: 'Layers',

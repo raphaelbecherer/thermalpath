@@ -5,9 +5,19 @@ export const de: Messages = {
   disclaimer:
     'ThermalPath liefert Schätzungen, keine Garantien. Verlasse dich immer auf dein eigenes Urteil, ein zugelassenes Instrument und offizielle Wetter- und Luftraum-Briefings.',
   nav: { main: 'Hauptnavigation' },
-  common: { loading: 'Lädt…', retry: 'Erneut versuchen' },
+  common: {
+    loading: 'Lädt…',
+    retry: 'Erneut versuchen',
+    reload: 'Neu laden',
+    failed: 'Dieser Teil der App konnte nicht geladen werden',
+    appFailed: 'ThermalPath konnte nicht starten',
+    failedHint: 'Prüfe deine Verbindung und lade die App dann neu.',
+  },
   map: {
     loading: 'Karte wird geladen…',
+    failed: 'Die Karte konnte nicht geladen werden',
+    noWebgl:
+      'Dieser Browser kann sie nicht darstellen: WebGL 2 ist ausgeschaltet oder wird nicht unterstützt. Versuche es mit einem anderen Browser.',
     terrain3d: '3D-Gelände',
     settings: 'Einstellungen',
     layers: 'Ebenen',

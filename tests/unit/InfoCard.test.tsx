@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import i18n from '../../src/i18n';
 import fixture from '../fixtures/open-meteo-icon_d2-3x3.json';
 import { InfoCard } from '../../src/components/InfoCard';
@@ -31,11 +31,12 @@ beforeEach(async () => {
   useForecastStore.setState({
     date: '2026-06-15',
     hour: 14,
+    status: 'ready',
     forecast,
     comparison: null,
     selected: { lat: 47.8, lon: 13.6 },
   });
-  useTerrainStore.setState({ terrain: null, source: null });
+  useTerrainStore.setState({ terrain: null, source: null, view: null });
 });
 
 describe('InfoCard', () => {
@@ -93,6 +94,16 @@ describe('InfoCard', () => {
     useForecastStore.setState({ hour: 7 });
     render(<InfoCard />);
     expect(screen.getByTestId('info-card')).toHaveTextContent('No forecast for this point');
+  });
+
+  it('does not call a point without data while its forecast is on its way', () => {
+    useForecastStore.setState({ status: 'loading', forecast: null });
+    render(<InfoCard />);
+    const card = screen.getByTestId('info-card');
+    expect(within(card).getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('No forecast');
+    act(() => useForecastStore.setState({ status: 'error', error: 'HTTP 500' }));
+    expect(card).toHaveTextContent('No forecast for this point');
   });
 
   it('uses terrain from the terrain store and German strings', async () => {

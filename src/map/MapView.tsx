@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../config';
 import { addBasemapImages, applyBasemapTheme, basemapSky, buildBasemapStyle } from './basemapStyle';
+import { firstCamera } from './firstView';
 import { insetOffset, useMapStore } from '../store/mapStore';
 import { useUiStore } from '../store/uiStore';
 import { ForecastOverlay } from './ForecastOverlay';
@@ -35,20 +36,28 @@ export function MapView() {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const narrow = containerRef.current.clientWidth < 700;
+    const camera = firstCamera(containerRef.current.clientWidth);
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: buildBasemapStyle(useUiStore.getState().theme),
-      center: config.map.initialCenter,
-      zoom: narrow ? config.map.initialZoomNarrow : config.map.initialZoom,
+      center: [...camera.center],
+      zoom: camera.zoom,
       maxPitch: config.map.maxPitch,
       attributionControl: { compact: true },
     });
+    // Phones have no room for the map credits: they start folded behind their "i" button. The
+    // control unfolds itself with the first credit, unless it is marked as compact by then.
+    if (containerRef.current.clientWidth < 700)
+      containerRef.current
+        .querySelector('.maplibregl-ctrl-attrib')
+        ?.classList.add('maplibregl-compact');
     addBasemapImages(map);
     // Zoom, compass, 3D and position have the app's own buttons (MapControls).
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-    // The time dock covers the lower part of the map: start with the first view above it.
-    const [dx, dy] = insetOffset(useMapStore.getState().inset);
+    // The time dock covers the lower part of the map: start with the first view above it, the
+    // one whose forecast is already on its way (useFirstForecast).
+    const { inset, startInset } = useMapStore.getState();
+    const [dx, dy] = insetOffset(startInset ?? inset);
     if (dx || dy) map.panBy([-dx, -dy], { animate: false });
 
     const locator = createLocator(map);
@@ -59,13 +68,9 @@ export function MapView() {
     };
     map.on('rotate', onTurn);
     map.on('pitch', onTurn);
-    map.on('load', () => {
-      // Phones have no room for the full attribution: it starts behind its "i" button.
-      if (narrow)
-        map
-          .getContainer()
-          .querySelector('.maplibregl-ctrl-attrib')
-          ?.classList.remove('maplibregl-compact-show');
+    // Not 'load', which waits until the whole base map is drawn: the forecast and everything else
+    // the app adds can start as soon as there is a style to add it to.
+    map.once('style.load', () => {
       setLoadedMap(map);
       useMapStore.setState({ map, toggleLocate: locator.toggle });
     });

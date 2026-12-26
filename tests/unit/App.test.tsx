@@ -2,8 +2,12 @@ import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import '../../src/i18n';
 import i18n from '../../src/i18n';
 
+const broken = vi.hoisted(() => ({ map: null as Error | null }));
 vi.mock('../../src/map/MapView', () => {
-  const MapView = () => <div data-testid="map" />;
+  const MapView = () => {
+    if (broken.map) throw broken.map;
+    return <div data-testid="map" />;
+  };
   return { MapView, default: MapView };
 });
 
@@ -25,6 +29,24 @@ beforeEach(() => {
 });
 
 describe('App shell', () => {
+  it('keeps working without the map, and says what is wrong', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    broken.map = Object.assign(new Error('WebGL2 is required'), { name: 'GPUInitializationError' });
+    const first = render(<App />);
+    const alert = await screen.findByText('The map could not be loaded');
+    expect(alert.parentElement).toHaveTextContent(/WebGL 2 is switched off or not supported/);
+    // Loading the app again would not bring WebGL.
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+    expect(screen.getByRole('note')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Time' })).toBeInTheDocument();
+    first.unmount();
+    broken.map = new Error('Failed to fetch dynamically imported module');
+    render(<App />);
+    expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    broken.map = null;
+    log.mockRestore();
+  });
+
   it('shows the persistent disclaimer and the map by default', async () => {
     render(<App />);
     expect(screen.getByRole('note')).toHaveTextContent(/estimates, not guarantees/);

@@ -16,11 +16,13 @@ import { WindArrow } from './WindFitBadge';
 interface Props {
   site: LaunchSite;
   day: SiteDay | undefined;
+  /** The forecasts are still on their way. */
+  loading?: boolean;
   onShowOnMap: () => void;
 }
 
 /** One launch site hour by hour, with its wind fit and weather-risk warnings (always shown). */
-export function SiteDetail({ site, day, onShowOnMap }: Props) {
+export function SiteDetail({ site, day, loading = false, onShowOnMap }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const hour = useForecastStore((s) => s.hour);
@@ -65,6 +67,12 @@ export function SiteDetail({ site, day, onShowOnMap }: Props) {
               })}
             </p>
           </>
+        ) : loading && !day ? (
+          <div role="status" aria-label={t('common.loading')}>
+            <span className="skeleton mt-1 block h-7 w-40" />
+            <span className="skeleton mt-2 block h-3.5 w-52" />
+            <span className="skeleton mt-4 block h-28 w-full" />
+          </div>
         ) : (
           <p className="mt-0.5 text-[0.9375rem]">
             <strong className="font-semibold">{t('sites.chart.none')}</strong>

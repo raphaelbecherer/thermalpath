@@ -6,7 +6,7 @@ import { useTerrainStore } from '../store/terrainStore';
 import { timeIndex, type BBox } from '../lib/forecast';
 import { updateForecastLayers, updateWindLayer } from './forecastLayers';
 import { placeNameAt } from './placeName';
-import { loadTerrain } from './terrainLoader';
+import { prefetchTerrain } from './terrainLoader';
 import { SITES_HIT_LAYER } from './SitesLayer';
 import { useSitesStore } from '../store/sitesStore';
 import { useUiStore } from '../store/uiStore';
@@ -42,7 +42,6 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
   const windLevel = useForecastStore((s) => s.windLevel);
   const comparison = useForecastStore((s) => s.comparison);
   const staleSince = useForecastStore((s) => s.staleSince);
-  const view = useForecastStore((s) => s.view);
   const selected = useForecastStore((s) => s.selected);
   const terrain = useTerrainStore((s) => s.terrain);
   const tab = useUiStore((s) => s.tab);
@@ -62,6 +61,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
       if (tab === 'learn' || tab === 'fly') return;
       const v = viewOf(map);
       useForecastStore.getState().setView(v.bbox, v.zoom);
+      if (useForecastStore.getState().status === 'loading') prefetchTerrain(v.bbox);
     };
     // Catch up with the view when leaving the Learn or Fly tab.
     const unsub = useUiStore.subscribe((s, prev) => {
@@ -127,22 +127,6 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
     },
     [],
   );
-
-  // Terrain grid for the visible part of the forecast area (reloaded on pan/zoom).
-  const grid = forecast?.grid;
-  useEffect(() => {
-    if (!view || !forecast) return;
-    let cancelled = false;
-    void loadTerrain(view.bbox, forecast).then((r) => {
-      if (cancelled) return;
-      useTerrainStore.getState().setTerrain(r?.terrain ?? null, r?.source ?? null);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // Only the grid geometry matters, not supplementary data merged into the forecast.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, grid]);
 
   // The Learn tab shows the score for the flight's day and hour (scored without the flight's
   // own thermals), the other tabs the selected forecast.

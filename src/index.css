@@ -61,7 +61,9 @@
   --color-raised-2: #28323a;
   --color-border: #29333b;
   --color-border-strong: #70808d;
-  /* The map's own ground colour, for swatches and loading states */
+  /* The map's ground: before anything is drawn (its background), and tinted by height as under
+     the heatmap (for swatches) */
+  --color-map-empty: #10171c;
   --color-map-land: #19232a;
   /* Terrain in side view (altitude charts) */
   --color-ground: #2b363e;
@@ -168,6 +170,7 @@
   --color-raised-2: #e4e9ec;
   --color-border: #dee3e7;
   --color-border-strong: #7a8893;
+  --color-map-empty: #e8ece0;
   --color-map-land: #e8ece0;
   --color-ground: #dfe4e2;
   --color-ground-line: #a3b0b3;
@@ -211,6 +214,7 @@
   --color-raised-2: #28323a;
   --color-border: #29333b;
   --color-border-strong: #70808d;
+  --color-map-empty: #10171c;
   --color-map-land: #19232a;
   --color-ground: #2b363e;
   --color-ground-line: #56656f;

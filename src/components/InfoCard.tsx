@@ -18,6 +18,7 @@ import { IconArrowRight, IconChevronDown, IconClose, IconWarning } from './ui/ic
 import { Metric } from './ui/Metric';
 import { ScoreArea } from './ui/ScoreArea';
 import { ScoreChip } from './ui/ScoreChip';
+import { useAreaLoading } from './useOutlook';
 import { usePointDay } from './usePointDay';
 
 const LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
@@ -153,6 +154,7 @@ export function InfoCard({
   const setSelected = useForecastStore((s) => s.setSelected);
   const place = usePlaceName(selected);
   const { ground, now, day, hour } = usePoint(selected);
+  const pending = useAreaLoading() && !now;
 
   if (!selected) return null;
   const pad = docked ? 'px-5' : 'px-4';
@@ -207,12 +209,16 @@ export function InfoCard({
       } ${className}`}
     >
       <div className={`flex shrink-0 items-start gap-3 pb-3 ${docked ? 'px-5 pt-5' : 'px-4 pt-3'}`}>
-        <ScoreChip
-          score={e ? e.score : null}
-          size="lg"
-          testId={e ? 'info-score' : undefined}
-          className="mt-0.5"
-        />
+        {pending ? (
+          <span aria-hidden className="skeleton mt-0.5 h-13 w-15 shrink-0" />
+        ) : (
+          <ScoreChip
+            score={e ? e.score : null}
+            size="lg"
+            testId={e ? 'info-score' : undefined}
+            className="mt-0.5"
+          />
+        )}
         <div className="min-w-0 flex-1 pt-0.5">
           <h2 className="truncate text-base leading-6 font-semibold" title={title}>
             {title}
@@ -231,7 +237,15 @@ export function InfoCard({
         </button>
       </div>
 
-      {!e ? (
+      {pending ? (
+        <div role="status" aria-label={t('common.loading')} className={`${pad} pb-4`}>
+          <dl className="grid grid-cols-3 gap-3">
+            <Metric size="sm" label={t('info.climb')} value="" loading />
+            <Metric size="sm" label={t('info.ceiling')} value="" loading />
+            <Metric size="sm" label={t('info.confidence')} value="" loading />
+          </dl>
+        </div>
+      ) : !e ? (
         <p className={`${pad} pb-4 text-sm text-muted`}>{t('info.noData')}</p>
       ) : (
         <>

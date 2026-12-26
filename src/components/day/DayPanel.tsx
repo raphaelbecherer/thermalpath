@@ -6,7 +6,7 @@ import { InfoCard } from '../InfoCard';
 import { SiteBrowser } from '../sites/SiteBrowser';
 import { IconBack } from '../ui/icons';
 import { Metric } from '../ui/Metric';
-import { useOutlook } from '../useOutlook';
+import { useAreaLoading, useOutlook } from '../useOutlook';
 import { hourTexts } from './insight';
 import { RiskLines } from './RiskLines';
 
@@ -16,7 +16,7 @@ function DayInsight() {
   const lang = i18n.language;
   const date = useForecastStore((s) => s.date);
   const today = useForecastStore((s) => s.date === s.dates[0]);
-  const loading = useForecastStore((s) => s.status === 'loading' || s.status === 'idle');
+  const loading = useAreaLoading();
   const summary = useOutlook()?.summary ?? null;
   const best = hourTexts(t, lang, summary?.peak);
   const day = dateText(date, lang, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -46,10 +46,10 @@ function DayInsight() {
         </>
       )}
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5">
-        <Metric label={t('day.climb')} value={best.climb} unit="m/s" />
-        <Metric label={t('day.ceiling')} value={best.ceiling} unit="m" />
-        <Metric label={t('day.wind')} value={best.wind} unit="km/h" />
-        <Metric label={t('day.confidence')} value={best.confidence} unit="%" />
+        <Metric label={t('day.climb')} value={best.climb} unit="m/s" loading={pending} />
+        <Metric label={t('day.ceiling')} value={best.ceiling} unit="m" loading={pending} />
+        <Metric label={t('day.wind')} value={best.wind} unit="km/h" loading={pending} />
+        <Metric label={t('day.confidence')} value={best.confidence} unit="%" loading={pending} />
       </dl>
       {summary && <RiskLines risks={summary.risks} className="mt-4" />}
       <p className="mt-3.5 text-xs text-subtle">{t('day.area')}</p>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockNetwork } from './helpers';
 
 test('app loads with welcome screen, map, disclaimer and tab bar', async ({ page }) => {
   await page.goto('./');
@@ -27,4 +28,24 @@ test('app loads with welcome screen, map, disclaimer and tab bar', async ({ page
 
   await page.getByRole('button', { name: 'Fly' }).click();
   await expect(page.getByRole('heading', { name: 'Fly' })).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the map credits are folded behind their button', async ({ page }) => {
+    await mockNetwork(page, [], { ok: true });
+    await page.goto('./');
+    await expect(page.getByTestId('forecast-status')).toContainText('ICON-D2');
+    await page.waitForFunction(() =>
+      (
+        globalThis as unknown as { __thermalpathMap?: { loaded: () => boolean } }
+      ).__thermalpathMap?.loaded(),
+    );
+    const credits = page.locator('.maplibregl-ctrl-attrib-inner');
+    await expect(credits).toBeHidden();
+    await page.locator('.maplibregl-ctrl-attrib-button').click();
+    await expect(credits).toBeVisible();
+    await expect(credits).toContainText('AWS Terrain Tiles');
+  });
 });

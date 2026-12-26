@@ -7,6 +7,7 @@ export function Metric({
   unit,
   sub,
   size = 'md',
+  loading = false,
   testId,
 }: {
   label: ReactNode;
@@ -14,6 +15,8 @@ export function Metric({
   unit?: string;
   sub?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** The value is on its way: a placeholder stands in for it. */
+  loading?: boolean;
   testId?: string;
 }) {
   const type =
@@ -26,14 +29,20 @@ export function Metric({
     <div data-testid={testId} className="min-w-0">
       <dt className="truncate text-xs text-muted">{label}</dt>
       <dd className="mt-0.5">
-        <span className={`num font-semibold whitespace-nowrap ${type}`}>
-          {value}
-          {unit && (
-            <span className="ml-[0.2em] text-[0.72em] font-medium tracking-normal text-muted">
-              {unit}
-            </span>
-          )}
-        </span>
+        {loading ? (
+          <span className={`block ${type}`}>
+            <span className="skeleton inline-block h-[0.8em] w-[3.2em] align-middle" />
+          </span>
+        ) : (
+          <span className={`num font-semibold whitespace-nowrap ${type}`}>
+            {value}
+            {unit && (
+              <span className="ml-[0.2em] text-[0.72em] font-medium tracking-normal text-muted">
+                {unit}
+              </span>
+            )}
+          </span>
+        )}
         {sub && <span className="mt-0.5 block text-xs leading-snug text-subtle">{sub}</span>}
       </dd>
     </div>

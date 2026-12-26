@@ -76,11 +76,6 @@ export function HotspotLayers({ map }: { map: MlMap }) {
   const personal = useForecastStore((s) => s.layers.personal);
   const kk7 = useForecastStore((s) => s.layers.hotspots);
   const grid = useHotspotStore((s) => s.grid);
-  const loadHotspots = useHotspotStore((s) => s.load);
-
-  useEffect(() => {
-    void loadHotspots();
-  }, [loadHotspots]);
 
   useEffect(() => {
     if (map.getSource(PERSONAL)) return;

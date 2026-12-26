@@ -11,7 +11,7 @@ import { DaySelector } from '../dock/DaySelector';
 import { useNowHour } from '../dock/useNow';
 import { IconCeiling, IconClimb, IconWind } from '../ui/icons';
 import { SectionHead } from '../ui/SectionHead';
-import { useOutlook } from '../useOutlook';
+import { useAreaLoading, useOutlook } from '../useOutlook';
 import { usePointDay } from '../usePointDay';
 import { EMPTY_DAY } from '../dock/emptyDay';
 
@@ -26,7 +26,7 @@ export function TakeOff({ hint }: { hint?: string }) {
   const date = useForecastStore((s) => s.date);
   const hour = useForecastStore((s) => s.hour);
   const setHour = useForecastStore((s) => s.setHour);
-  const loading = useForecastStore((s) => s.status === 'loading' || s.status === 'idle');
+  const loading = useAreaLoading();
   const now = useNowHour(date);
   const area = useOutlook();
   const { hours: atLaunch } = usePointDay(launch);

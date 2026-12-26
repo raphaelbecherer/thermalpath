@@ -36,6 +36,8 @@ interface MapState {
   /** Camera moves keep their target clear of this (useMapInset). */
   inset: Inset;
   setInset: (inset: Partial<Inset>) => void;
+  /** What was covered when the first forecast was asked for; the map starts with the same view. */
+  startInset: Inset | null;
 }
 
 export const useMapStore = create<MapState>((set) => ({
@@ -53,6 +55,7 @@ export const useMapStore = create<MapState>((set) => ({
       if (keys.every((k) => part[k] === s.inset[k])) return s;
       return { inset: { ...s.inset, ...part } };
     }),
+  startInset: null,
 }));
 
 /** Screen offset (px) that puts a camera target in the middle of the uncovered map. */

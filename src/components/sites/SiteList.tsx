@@ -24,7 +24,8 @@ function SiteRow({
   const selectSite = useSitesStore((s) => s.selectSite);
   const best = day?.rating.best ?? null;
   const at = best && day?.hours.find((h) => h.hour === best.hour);
-  const summary = siteSummary(t, day);
+  const pending = loading && !day;
+  const summary = pending ? t('sites.forecastLoading') : siteSummary(t, day);
   return (
     <button
       type="button"
@@ -33,7 +34,7 @@ function SiteRow({
       title={summary}
       className="flex w-full items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors hover:bg-raised"
     >
-      {loading && !day ? (
+      {pending ? (
         <span aria-hidden className="skeleton h-7 w-9 shrink-0" />
       ) : (
         <ScoreChip score={best ? best.score : null} />
@@ -49,7 +50,8 @@ function SiteRow({
             </>
           ) : (
             <>
-              {t('sites.elevation', { m: site.elevation })} · {summary}
+              {t('sites.elevation', { m: site.elevation })}
+              {!pending && ` · ${summary}`}
             </>
           )}
         </span>

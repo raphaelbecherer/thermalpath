@@ -35,7 +35,6 @@ export function SitesLayer({ map }: { map: MlMap }) {
   const [fontReady, setFontReady] = useState(false);
 
   useEffect(() => {
-    void useSitesStore.getState().loadSites();
     let alive = true;
     void pinFontReady().then(() => alive && setFontReady(true));
     return () => {

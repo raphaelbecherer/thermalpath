@@ -3,7 +3,7 @@ import { useSitesStore } from '../../store/sitesStore';
 import { ListSkeleton } from '../ui/Skeletons';
 import { SiteDetail } from './SiteDetail';
 import { SiteList } from './SiteList';
-import { useSiteDays } from './useSiteHours';
+import { useSiteDays, useSitesLoading } from './useSiteHours';
 
 /** What is loading or went wrong with the site list and its forecasts, in one line. */
 function SitesStatus() {
@@ -13,13 +13,14 @@ function SitesStatus() {
   const error = useSitesStore((s) => s.forecastError);
   const loadForecasts = useSitesStore((s) => s.loadForecasts);
   const loadSites = useSitesStore((s) => s.loadSites);
+  const loading = useSitesLoading();
   const failed = sitesStatus === 'error' || forecastStatus === 'error';
   const text =
     sitesStatus === 'loading'
       ? t('sites.loading')
       : sitesStatus === 'error'
         ? t('sites.loadError')
-        : forecastStatus === 'loading'
+        : loading
           ? t('sites.forecastLoading')
           : forecastStatus === 'error'
             ? t('sites.forecastError', { error: error ?? '' })
@@ -51,7 +52,7 @@ export function SiteBrowser({ onShowOnMap }: { onShowOnMap?: () => void }) {
   const { t } = useTranslation();
   const sites = useSitesStore((s) => s.sites);
   const sitesStatus = useSitesStore((s) => s.sitesStatus);
-  const forecastStatus = useSitesStore((s) => s.forecastStatus);
+  const loading = useSitesLoading();
   const selectedId = useSitesStore((s) => s.selectedId);
   const focusSite = useSitesStore((s) => s.focusSite);
   const days = useSiteDays();
@@ -63,6 +64,7 @@ export function SiteBrowser({ onShowOnMap }: { onShowOnMap?: () => void }) {
           key={site.id}
           site={site}
           day={days[site.id]}
+          loading={loading}
           onShowOnMap={() => {
             focusSite(site.id);
             onShowOnMap?.();
@@ -72,7 +74,7 @@ export function SiteBrowser({ onShowOnMap }: { onShowOnMap?: () => void }) {
         <>
           <SitesStatus />
           {sitesStatus === 'ready' ? (
-            <SiteList days={days} loading={forecastStatus === 'loading'} />
+            <SiteList days={days} loading={loading} />
           ) : (
             sitesStatus !== 'error' && <ListSkeleton rows={6} />
           )}

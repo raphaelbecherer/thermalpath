@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DayPanel } from '../components/day/DayPanel';
 import { TimeDock } from '../components/dock/TimeDock';
@@ -10,9 +10,14 @@ import { MapNotices } from '../components/MapNotices';
 import { BestSiteButton } from '../components/sites/BestSiteButton';
 import { SiteCard } from '../components/sites/SiteCard';
 import { SitesPanel } from '../components/sites/SitesPanel';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { Failed } from '../components/ui/Failed';
 import { PanelSkeleton } from '../components/ui/Skeletons';
 import { useDesktop } from '../components/useMediaQuery';
+import { useFirstForecast } from '../map/firstView';
+import { useTerrain } from '../map/useTerrain';
 import { useForecastStore } from '../store/forecastStore';
+import { useHotspotStore } from '../store/hotspotStore';
 import { useMapStore } from '../store/mapStore';
 import { useSitesStore } from '../store/sitesStore';
 import { useUiStore } from '../store/uiStore';
@@ -26,7 +31,12 @@ const PlanDock = lazy(() => import('../components/plan/PlanDock'));
 const LearnPanel = lazy(() => import('../components/learn/LearnPanel'));
 const LearnDock = lazy(() => import('../components/learn/LearnDock'));
 
-/** The map's own ground colour while MapLibre loads. */
+/** The part of the map area that no panel covers. */
+const CLEAR_AREA: CSSProperties = {
+  paddingBottom: 'var(--map-inset-bottom)',
+  paddingLeft: 'var(--map-inset-left)',
+};
+
 function MapLoading() {
   const { t } = useTranslation();
   return (
@@ -34,10 +44,42 @@ function MapLoading() {
       data-testid="map-loading"
       role="status"
       aria-label={t('map.loading')}
-      className="absolute inset-0 flex items-center justify-center bg-map-land text-[0.8125rem] text-muted"
+      style={CLEAR_AREA}
+      className="absolute inset-0 flex items-center justify-center text-[0.8125rem] text-muted"
     >
       <span className="motion-safe:animate-pulse">{t('map.loading')}</span>
     </div>
+  );
+}
+
+/** No map: its code did not arrive, or the browser cannot draw it. The rest keeps working. */
+function MapFailed({ error }: { error: Error }) {
+  const { t } = useTranslation();
+  const noWebgl = error.name === 'GPUInitializationError';
+  return (
+    <Failed
+      title={t('map.failed')}
+      hint={noWebgl ? t('map.noWebgl') : t('common.failedHint')}
+      reload={!noWebgl}
+      style={CLEAR_AREA}
+      className="absolute inset-0"
+    />
+  );
+}
+
+/** In the place of a Plan or Learn panel whose code did not arrive. */
+function PanelFailed({ docked }: { docked: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Failed
+      title={t('common.failed')}
+      hint={t('common.failedHint')}
+      className={
+        docked
+          ? 'h-full'
+          : 'panel pointer-events-auto absolute inset-x-0 bottom-0 z-20 rounded-t-sheet py-10 shadow-sheet md:inset-y-3 md:right-auto md:left-3 md:w-[25rem] md:rounded-card md:shadow-float'
+      }
+    />
   );
 }
 
@@ -45,11 +87,15 @@ function MapLoading() {
  * Launch-site forecasts rate the markers, the day buttons and the site list. They follow the map
  * forecast (which matters more), once per visit: three requests for all sites and days.
  */
-function useSiteForecasts() {
+function useSites() {
   const mapForecast = useForecastStore((s) => s.status);
   const sites = useSitesStore((s) => s.sitesStatus);
+  const loadSites = useSitesStore((s) => s.loadSites);
   const load = useSitesStore((s) => s.loadForecasts);
   const settled = mapForecast !== 'idle' && mapForecast !== 'loading';
+  useEffect(() => {
+    void loadSites();
+  }, [loadSites]);
   useEffect(() => {
     if (settled && sites === 'ready') void load();
   }, [settled, sites, load]);
@@ -60,14 +106,24 @@ export function MapPage() {
   const desktop = useDesktop();
   const point = useForecastStore((s) => s.selected !== null);
   const inset = useMapStore((s) => s.inset);
-  useSiteForecasts();
+  const area = useRef<HTMLDivElement>(null);
+  useFirstForecast(area);
+  useTerrain();
+  useSites();
+  // The pilot's own thermals count in every score.
+  const loadHotspots = useHotspotStore((s) => s.load);
+  useEffect(() => {
+    void loadHotspots();
+  }, [loadHotspots]);
 
   // Fly hides this page but keeps the map alive, with the Map tab's panels behind it.
   const tool = tab === 'plan' || tab === 'learn' ? tab : null;
   const panel = tool && (
-    <Suspense fallback={<PanelSkeleton docked={desktop} />}>
-      {tool === 'learn' ? <LearnPanel /> : <PlanPanel />}
-    </Suspense>
+    <ErrorBoundary key={tool} fallback={() => <PanelFailed docked={desktop} />}>
+      <Suspense fallback={<PanelSkeleton docked={desktop} />}>
+        {tool === 'learn' ? <LearnPanel /> : <PlanPanel />}
+      </Suspense>
+    </ErrorBoundary>
   );
 
   return (
@@ -78,8 +134,9 @@ export function MapPage() {
         </aside>
       )}
       <div
+        ref={area}
         data-map-area
-        className="relative min-w-0 flex-1 overflow-hidden"
+        className="relative min-w-0 flex-1 overflow-hidden bg-map-empty"
         style={
           {
             '--map-inset-bottom': `${inset.bottom}px`,
@@ -87,9 +144,11 @@ export function MapPage() {
           } as CSSProperties
         }
       >
-        <Suspense fallback={<MapLoading />}>
-          <MapView />
-        </Suspense>
+        <ErrorBoundary fallback={(error) => <MapFailed error={error} />}>
+          <Suspense fallback={<MapLoading />}>
+            <MapView />
+          </Suspense>
+        </ErrorBoundary>
 
         {/* Notices left, buttons right. Weather risks show on every map tab (CLAUDE.md). */}
         <div
@@ -124,7 +183,11 @@ export function MapPage() {
         {desktop && tool && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3">
             <div className="w-full max-w-6xl">
-              <Suspense fallback={null}>{tool === 'learn' ? <LearnDock /> : <PlanDock />}</Suspense>
+              <ErrorBoundary key={tool} fallback={() => null}>
+                <Suspense fallback={null}>
+                  {tool === 'learn' ? <LearnDock /> : <PlanDock />}
+                </Suspense>
+              </ErrorBoundary>
             </div>
           </div>
         )}

@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { dateText } from '../../lib/format';
 import { useForecastStore } from '../../store/forecastStore';
-import { useSitesStore } from '../../store/sitesStore';
-import { useDayBests } from '../sites/useSiteHours';
+import { useDayBests, useSitesLoading } from '../sites/useSiteHours';
 import { ScoreChip } from '../ui/ScoreChip';
 
 /** Today and the next two days, each with the score of its best launch site. */
@@ -11,7 +10,7 @@ export function DaySelector({ className = '' }: { className?: string }) {
   const dates = useForecastStore((s) => s.dates);
   const date = useForecastStore((s) => s.date);
   const setDate = useForecastStore((s) => s.setDate);
-  const loading = useSitesStore((s) => s.forecastStatus === 'loading');
+  const loading = useSitesLoading();
   const bests = useDayBests();
   return (
     <div role="group" aria-label={t('forecast.date')} className={`segmented ${className}`}>

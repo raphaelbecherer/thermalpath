@@ -35,7 +35,8 @@ async function fetchTile(t: TileId): Promise<Float32Array | null> {
       typeof OffscreenCanvas !== 'undefined'
         ? new OffscreenCanvas(size, size)
         : Object.assign(document.createElement('canvas'), { width: size, height: size });
-    const ctx = canvas.getContext('2d') as
+    // Only read back, never shown: keep it in main memory.
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }) as
       CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
     if (!ctx) return null;
     ctx.drawImage(bitmap, 0, 0);
@@ -91,6 +92,28 @@ function intersect(a: BBox, b: BBox): BBox {
   return [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 }
 
+function terrainPlan(area: BBox) {
+  const s = config.scoring;
+  const spec = cellGridSpec(area, s.cellSizeM, s.maxCells);
+  if (!spec) return null;
+  const bbox: BBox = [
+    spec.lonMin,
+    spec.latMin,
+    spec.lonMin + spec.nx * spec.dLon,
+    spec.latMin + spec.ny * spec.dLat,
+  ];
+  const z = chooseTileZoom(bbox, spec.cellSizeM, s.maxTerrainTiles, s.terrainMaxZoom);
+  return { spec, tiles: tilesForBBox(bbox, z) };
+}
+
+/**
+ * Start loading the terrain of a view next to its forecast instead of after it. The forecast
+ * area covers the view, so `loadTerrain` then finds the same tiles.
+ */
+export function prefetchTerrain(view: BBox): void {
+  terrainPlan(view)?.tiles.forEach((t) => void getTile(t));
+}
+
 /**
  * Terrain grid (~500 m cells) over the visible part of the forecast area. Elevations come
  * from AWS Terrarium tiles; where tiles can't be loaded, from Open-Meteo's point elevations
@@ -100,17 +123,10 @@ export async function loadTerrain(
   view: BBox,
   forecast: ForecastGrid,
 ): Promise<{ terrain: TerrainGrid; source: TerrainSource } | null> {
-  const s = config.scoring;
-  const spec = cellGridSpec(intersect(view, gridBBox(forecast.grid)), s.cellSizeM, s.maxCells);
-  if (!spec) return null;
-  const bbox: BBox = [
-    spec.lonMin,
-    spec.latMin,
-    spec.lonMin + spec.nx * spec.dLon,
-    spec.latMin + spec.ny * spec.dLat,
-  ];
-  const z = chooseTileZoom(bbox, spec.cellSizeM, s.maxTerrainTiles, s.terrainMaxZoom);
-  const sampler = await loadTiles(tilesForBBox(bbox, z));
+  const plan = terrainPlan(intersect(view, gridBBox(forecast.grid)));
+  if (!plan) return null;
+  const { spec } = plan;
+  const sampler = await loadTiles(plan.tiles);
   const fromForecast = (lat: number, lon: number) =>
     bilinear(forecast.grid, forecast.elevation, lat, lon);
   if (!sampler) return { terrain: buildTerrainGrid(spec, fromForecast), source: 'forecast' };

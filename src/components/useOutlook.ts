@@ -27,6 +27,14 @@ function outlookFor(key: Key): Outlook {
   return value;
 }
 
+/** The forecast or the terrain for the area on the map is still on its way. */
+export function useAreaLoading(): boolean {
+  const status = useForecastStore((s) => s.status);
+  const view = useForecastStore((s) => s.view);
+  const terrainView = useTerrainStore((s) => s.view);
+  return status === 'idle' || status === 'loading' || (status === 'ready' && terrainView !== view);
+}
+
 /** The selected day for the visible area (null until forecast and terrain are loaded). */
 export function useOutlook(): Outlook | null {
   const forecast = useForecastStore((s) => s.forecast);
@@ -35,10 +43,16 @@ export function useOutlook(): Outlook | null {
   const date = useForecastStore((s) => s.date);
   const terrain = useTerrainStore((s) => s.terrain);
   const hotspots = useHotspotStore((s) => s.provider);
+  // A new area's forecast is here, its terrain is not yet: figures from both would be wrong.
+  const ready = useForecastStore((s) => s.status === 'ready');
+  const mixed = useAreaLoading() && ready;
   return useMemo(() => {
     if (!forecast || !terrain) return null;
-    const value = outlookFor({ forecast, comparison, staleSince, date, terrain, hotspots });
+    const value =
+      mixed && last?.key.date === date
+        ? last.value
+        : outlookFor({ forecast, comparison, staleSince, date, terrain, hotspots });
     // While another day loads, the old forecast has no hours for it.
     return value.hours.some((h) => Number.isFinite(h.score)) ? value : null;
-  }, [forecast, comparison, staleSince, date, terrain, hotspots]);
+  }, [forecast, comparison, staleSince, date, terrain, hotspots, mixed]);
 }

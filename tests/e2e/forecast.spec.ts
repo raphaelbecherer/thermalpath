@@ -148,3 +148,54 @@ test('without terrain tiles the score falls back to forecast elevations', async 
     )
     .toBe('visible');
 });
+
+test('the first forecast is asked for once, without waiting for the map', async ({ page }) => {
+  const grids: Array<{ lats: number[]; lons: number[] }> = [];
+  page.on('request', (r) => {
+    const q = new URL(r.url()).searchParams;
+    if (q.get('models') !== 'icon_d2') return;
+    const numbers = (key: string) => q.get(key)!.split(',').map(Number);
+    // The launch sites are asked for as a short list, one day range at a time.
+    if (q.get('start_date') === q.get('end_date'))
+      grids.push({ lats: numbers('latitude'), lons: numbers('longitude') });
+  });
+  await mockNetwork(page, [], { ok: true });
+  // The map's code only arrives once the forecast has been asked for.
+  const asked = page.waitForRequest((r) => r.url().includes('models=icon_d2'));
+  await page.route(/\/assets\/MapView-[^/]*\.js$/, async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.goto('./');
+  await expect(page.getByTestId('forecast-status')).toContainText('ICON-D2', { timeout: 20_000 });
+  await expect(page.getByTestId('map').locator('canvas')).toBeVisible();
+  await page.waitForFunction(() =>
+    (
+      globalThis as unknown as { __thermalpathMap?: { loaded: () => boolean } }
+    ).__thermalpathMap?.loaded(),
+  );
+  // Longer than the map waits before it reports a view.
+  await page.waitForTimeout(600);
+  expect(grids).toHaveLength(1);
+  // It covers exactly what the map shows, no more than one grid step around it.
+  const [w, s, e, n] = await page.evaluate(() => {
+    type Bounds = Record<'getWest' | 'getSouth' | 'getEast' | 'getNorth', () => number>;
+    const b = (
+      globalThis as unknown as { __thermalpathMap: { getBounds: () => Bounds } }
+    ).__thermalpathMap.getBounds();
+    return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] as const;
+  });
+  const { lats, lons } = grids[0]!;
+  const step = [...new Set(lats)]
+    .sort((a, b) => a - b)
+    .reduce((d, x, i, xs) => (i ? x - xs[i - 1]! : d), 0);
+  for (const [gap, name] of [
+    [w - Math.min(...lons), 'west'],
+    [s - Math.min(...lats), 'south'],
+    [Math.max(...lons) - e, 'east'],
+    [Math.max(...lats) - n, 'north'],
+  ] as const) {
+    expect(gap, name).toBeGreaterThanOrEqual(0);
+    expect(gap, name).toBeLessThanOrEqual(step + 1e-6);
+  }
+});

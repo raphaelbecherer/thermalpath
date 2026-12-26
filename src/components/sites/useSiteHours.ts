@@ -67,6 +67,11 @@ function useAllSiteDays(): Record<string, SiteDays> {
   );
 }
 
+/** The launch sites' forecasts are still on their way (they follow the map's forecast). */
+export function useSitesLoading(): boolean {
+  return useSitesStore((s) => s.forecastStatus === 'idle' || s.forecastStatus === 'loading');
+}
+
 const NONE: SiteDays = {};
 
 /** Hourly scores and the rating of every site for the selected day (empty until loaded). */
