@@ -12,6 +12,7 @@ import {
   useReroute,
   useWakeLock,
 } from './hooks';
+import '../../components/fly/fly.css';
 
 /** Fly tab (SPEC §5 Phase 4). Loaded lazily with its own chunk. */
 export default function FlyPage() {

@@ -65,7 +65,7 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fly' }));
     // Fly mode starts with the big disclaimer (once per session).
     expect(
-      await screen.findByRole('heading', { name: /Before you fly/ }, { timeout: 5000 }),
+      await screen.findByRole('heading', { name: /NOT a certified/ }, { timeout: 5000 }),
     ).toBeInTheDocument();
   });
 

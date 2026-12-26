@@ -35,6 +35,7 @@ import {
   needsResubscribe,
   parseRelayMessage,
   relativeBearing,
+  shortWay,
   relaySocketUrl,
   replayAt,
   replayTrack,
@@ -140,6 +141,11 @@ describe('heading and bearing', () => {
     expect(relativeBearing(10, 350)).toBe(20);
     expect(relativeBearing(350, 10)).toBe(-20);
     expect(relativeBearing(90, null)).toBe(90);
+    // A needle turns the short way: over north, not back through south.
+    expect(shortWay(350, 10)).toBe(370);
+    expect(shortWay(370, 350)).toBe(350);
+    expect(shortWay(-730, 0)).toBe(-720);
+    expect(shortWay(100, 100 + 1e-9)).toBe(100);
     expect(bearingLabel(0.2)).toBe(360);
     expect(bearingLabel(239.6)).toBe(240);
   });

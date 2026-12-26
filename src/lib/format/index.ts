@@ -52,6 +52,14 @@ export function grouped(x: number, step: number, lang: string): string {
   return new Intl.NumberFormat(lang, { useGrouping: 'min2' }).format(r === 0 ? 0 : r);
 }
 
+/** A distance at a glance, as value and unit: "560 m", "2.4 km", "12 km". */
+export function distanceParts(m: number, lang: string): { value: string; unit: 'm' | 'km' } {
+  const near = Math.round(m / 10) * 10;
+  if (near < 1000) return { value: String(near), unit: 'm' };
+  const km = m / 1000;
+  return { value: decimal(km, km < 9.95 ? 1 : 0, lang), unit: 'km' };
+}
+
 /** A time span at a glance: "2:05 h", "12 min" or "45 s". */
 export function durationText(seconds: number): string {
   if (!Number.isFinite(seconds)) return '–';

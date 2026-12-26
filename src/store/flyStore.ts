@@ -20,6 +20,10 @@ import { useTerrainStore } from './terrainStore';
 
 export type FlySource = 'gps' | 'demo';
 export type GpsError = 'denied' | 'unavailable' | 'unsupported' | 'timeout';
+/** No position will come any more, unlike when the GPS is only slow. */
+export function isFinal(e: GpsError | null): e is 'denied' | 'unsupported' {
+  return e === 'denied' || e === 'unsupported';
+}
 export type LiveStatus = 'off' | 'connecting' | 'connected' | 'error';
 export type WakeLockStatus = 'idle' | 'active' | 'unsupported' | 'error';
 /** 'none' = best reachable thermal; 'current' = the Plan tab's task; else a saved plan id. */

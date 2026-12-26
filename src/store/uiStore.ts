@@ -42,6 +42,8 @@ function savedTheme(): ThemeSetting {
 
 interface UiState {
   tab: Tab;
+  /** The in-flight display is on screen: on phones the tab bar gives it the room. */
+  inFlight: boolean;
   terrain3d: boolean;
   aboutOpen: boolean;
   /** Layer sheet on the map tabs. */
@@ -63,6 +65,7 @@ const initialTheme = savedTheme();
 
 export const useUiStore = create<UiState>((set) => ({
   tab: 'map',
+  inFlight: false,
   terrain3d: false,
   aboutOpen: false,
   layersOpen: false,

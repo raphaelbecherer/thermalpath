@@ -18,11 +18,16 @@ export function BottomTabBar() {
   const { t } = useTranslation();
   const tab = useUiStore((s) => s.tab);
   const setTab = useUiStore((s) => s.setTab);
+  const inFlight = useUiStore((s) => s.inFlight);
   const aboutOpen = useUiStore((s) => s.aboutOpen);
   const setAboutOpen = useUiStore((s) => s.setAboutOpen);
 
   return (
-    <div className="relative z-30 order-last flex shrink-0 flex-col border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] lg:order-first lg:w-21 lg:items-center lg:border-t-0 lg:border-r lg:px-1 lg:py-3">
+    <div
+      className={`relative z-30 order-last shrink-0 flex-col border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] lg:order-first lg:flex lg:w-21 lg:items-center lg:border-t-0 lg:border-r lg:px-1 lg:py-3 ${
+        inFlight ? 'hidden' : 'flex'
+      }`}
+    >
       <div className="hidden pb-4 lg:block" title="ThermalPath">
         <BrandMark size={36} />
       </div>

@@ -118,10 +118,10 @@ test('fly mode demo: disclaimer once per session, replayed flight, guidance HUD'
   expect(st.kind).toMatch(/thermal|live/);
   await expect(page.getByTestId('fly-arrow')).toHaveAttribute('data-rotation', /^-?\d+$/);
   await expect(page.getByTestId('fly-distance')).toContainText(/\d+(\.\d)? (m|km)/);
-  await expect(page.getByTestId('fly-distance')).toContainText(/Bearing \d+°/);
+  await expect(page.getByTestId('fly-bearing')).toContainText(/\d+° (N|NE|E|SE|S|SW|W|NW)$/);
   await expect(page.getByTestId('fly-climb')).toContainText(/\+\d\.\d/);
   await expect(page.getByTestId('fly-margin')).toHaveAttribute('data-margin', /green|amber|red/);
-  await expect(page.getByTestId('fly-mode')).toHaveText('Best reachable thermal (no plan)');
+  await expect(page.getByTestId('fly-mode')).toHaveText('Best reachable thermal, no plan');
   // The spoken cue is also shown as text.
   await expect(page.getByTestId('fly-cue')).toContainText(
     /Next thermal [\d.]+ (kilo)?metres, bearing \d+, expected [\d.]+ metres\./,
@@ -148,7 +148,7 @@ test('fly mode demo: disclaimer once per session, replayed flight, guidance HUD'
   await page.getByRole('navigation').getByRole('button', { name: 'Map' }).click();
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: 'Fly' }).click();
-  await expect(page.getByRole('button', { name: 'Use device GPS' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start with GPS' })).toBeVisible();
   await expect(page.getByTestId('fly-disclaimer')).toHaveCount(0);
 });
 
@@ -158,12 +158,12 @@ test('fly mode with mocked GPS: altitude, vario, plan re-routing', async ({ page
   await mockNetwork(page, [], { ok: false }, { strongDay: true });
   await openFly(page);
   await page.getByRole('button', { name: /I understand/ }).click();
-  await page.getByRole('button', { name: 'Use device GPS' }).click();
+  await page.getByRole('button', { name: 'Start with GPS' }).click();
   await expect(page.getByTestId('fly-demo-banner')).toHaveCount(0);
   await expect(page.getByTestId('fly-altitude')).toContainText(/17\d\d|18\d\d/);
   // 1.2 m/s sink from the scripted GPS.
   await expect(page.getByTestId('fly-vario')).toContainText(/−1\.\d/, { timeout: 15_000 });
-  await expect(page.getByTestId('fly-info')).toContainText('Arrow relative to your GPS course');
+  await expect(page.getByTestId('fly-info')).toContainText('Relative to your GPS course');
   await expect.poll(async () => (await flyState(page)).mode, { timeout: 30_000 }).toBe('best');
 
   // Follow a task: a goal 6 km east, set in the Plan store (as from the Plan tab).
@@ -199,17 +199,19 @@ test('fly mode GPS: permission denied, and Playwright geolocation without altitu
   browser,
 }) => {
   test.setTimeout(90_000);
-  // 1. Denied: a clear message, demo offered after stopping.
+  // 1. Denied: a clear message in place of the arrow, with the demo right there.
   const denied = await browser.newContext();
   const p1 = await denied.newPage();
   await fakeGps(p1, 'denied');
   await mockNetwork(p1, [], { ok: false });
   await openFly(p1);
   await p1.getByRole('button', { name: /I understand/ }).click();
-  await p1.getByRole('button', { name: 'Use device GPS' }).click();
-  await expect(p1.getByTestId('fly-hud')).toContainText('Location permission denied');
+  await p1.getByRole('button', { name: 'Start with GPS' }).click();
+  await expect(p1.getByTestId('fly-no-target')).toContainText('Location permission denied');
+  await p1.getByRole('button', { name: /Demo/ }).click();
+  await expect(p1.getByTestId('fly-demo-banner')).toContainText('DEMO');
   await p1.getByRole('button', { name: 'Stop' }).click();
-  await expect(p1.getByRole('button', { name: /Demo/ })).toBeVisible();
+  await expect(p1.getByRole('button', { name: 'Start with GPS' })).toBeVisible();
   await denied.close();
 
   // 2. Real geolocation API with a mocked position (no altitude from Playwright).
@@ -223,10 +225,57 @@ test('fly mode GPS: permission denied, and Playwright geolocation without altitu
   // A new session: the disclaimer is shown again.
   await expect(p2.getByTestId('fly-disclaimer')).toBeVisible();
   await p2.getByRole('button', { name: /I understand/ }).click();
-  await p2.getByRole('button', { name: 'Use device GPS' }).click();
+  await p2.getByRole('button', { name: 'Start with GPS' }).click();
   await expect(p2.getByTestId('fly-no-target')).toHaveText('Waiting for GPS altitude…', {
     timeout: 30_000,
   });
-  await expect(p2.getByTestId('fly-altitude')).toContainText('—');
+  await expect(p2.getByTestId('fly-altitude')).toContainText('–');
   await ctx.close();
+});
+
+test('fly mode on a phone: the instrument has the screen, nothing important needs scrolling', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await fakeGps(page, 'glide');
+  await mockNetwork(page, [], { ok: false }, { strongDay: true });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openFly(page);
+  const tabs = page.getByRole('navigation');
+  await expect(tabs).toBeVisible();
+  await page.getByRole('button', { name: /I understand/ }).click();
+  await page.getByRole('button', { name: 'Start with GPS' }).click();
+  await expect(page.getByTestId('fly-arrow')).toBeVisible({ timeout: 30_000 });
+  // The tab bar gives way; the persistent disclaimer does not.
+  await expect(tabs).toBeHidden();
+  await expect(page.getByRole('note')).toContainText('estimates, not guarantees');
+
+  // On the small phone and held sideways: all figures are above the keys, without scrolling.
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    const keys = (await page.getByRole('toolbar', { name: 'Fly mode controls' }).boundingBox())!;
+    expect(Math.round(keys.y + keys.height)).toBeLessThanOrEqual(size.height);
+    for (const id of ['fly-arrow', 'fly-distance', 'fly-climb', 'fly-margin']) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.y, `${id} at ${size.width}×${size.height}`).toBeGreaterThan(0);
+      expect(box.y + box.height, `${id} at ${size.width}×${size.height}`).toBeLessThan(keys.y + 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    }
+    for (const id of ['fly-altitude', 'fly-vario']) {
+      const value = page.getByTestId(id).locator('.hud-value');
+      const box = (await value.boundingBox())!;
+      expect(box.y + box.height, `${id} at ${size.width}×${size.height}`).toBeLessThan(keys.y + 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    }
+  }
+
+  // The map is one key away, and the flight goes on.
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(tabs).toBeVisible();
+  await tabs.getByRole('button', { name: 'Fly' }).click();
+  await expect(page.getByTestId('fly-arrow')).toBeVisible();
 });

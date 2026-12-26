@@ -52,7 +52,7 @@ export function ToggleRow({
       <Icon size={22} className={`shrink-0 ${on ? 'text-text' : 'text-subtle'}`} />
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-5 font-semibold">{label}</span>
-        <span id={`layer-desc-${id}`} className="block text-xs leading-4 text-muted">
+        <span id={`layer-desc-${id}`} className="block text-xs leading-4 text-pretty text-muted">
           {desc}
         </span>
       </span>

@@ -102,16 +102,18 @@
   --color-focus: #7cc0ff;
   --color-scrim: rgb(3 6 9 / 0.62);
 
-  /* Fly HUD: always dark, maximum contrast */
+  /* In-flight display: always on black, maximum contrast */
   --color-hud-bg: #000000;
-  --color-hud-panel: #0d1318;
-  --color-hud-line: #55656f;
+  --color-hud-panel: #0c1115;
+  --color-hud-rule: #27323a;
+  --color-hud-line: #61717c;
   --color-hud-text: #ffffff;
-  --color-hud-muted: #c2ccd3;
-  --color-hud-ok: #3fd17f;
+  --color-hud-muted: #b9c4cc;
+  --color-hud-ok: #45d785;
   --color-hud-warn: #ffc53d;
+  --color-hud-warn-bg: #241c06;
   --color-hud-bad: #d32f24;
-  --color-hud-demo: #3b6fd8;
+  --color-hud-demo: #2b5cc4;
 
   /* Radii */
   --radius-chip: 0.375rem;

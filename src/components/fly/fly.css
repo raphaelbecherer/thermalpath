@@ -1,0 +1,399 @@
+/* The demo notice and warnings, always on top. */
+.hud-top {
+  flex-shrink: 0;
+}
+
+/*
+ * The in-flight display: one instrument that fills the space it gets. `--u` is a pixel of the
+ * drawing made for a phone, and grows with the screen, so nothing has to be scrolled into view.
+ * Upright, the arrow and the target stand side by side with the rest below; sideways and on wide
+ * screens the arrow takes the left half.
+ */
+.hud-view {
+  container: hud / size;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hud-main {
+  --u: clamp(0.76px, min(100cqw / 390, (100cqh - var(--peek)) / 520), 1.9px);
+  --pad: calc(16 * var(--u));
+  --peek: 3.25rem;
+  display: grid;
+  grid-template:
+    'target target' auto
+    'dial figures' 1fr
+    'glide glide' auto
+    'own own' auto
+    / minmax(0, 1fr) auto;
+  /* The next section looks in from below: there is more to scroll to. */
+  min-height: calc(100cqh - var(--peek));
+}
+@container hud (max-height: 30rem) {
+  .hud-main {
+    --peek: 0px;
+  }
+}
+.hud-main[data-waiting='true'] {
+  grid-template:
+    'wait' 1fr
+    'own' auto
+    / minmax(0, 1fr);
+}
+.hud-target {
+  grid-area: target;
+  padding: calc(14 * var(--u)) calc(var(--pad) + 3rem) 0 var(--pad);
+}
+.hud-expand {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.375rem;
+}
+.hud-title {
+  font-size: calc(21 * var(--u));
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.hud-note {
+  margin-top: calc(2 * var(--u));
+  font-size: max(0.8125rem, calc(13 * var(--u)));
+  line-height: 1.35;
+  color: var(--color-hud-muted);
+}
+.hud-note-warn {
+  font-weight: 600;
+  color: var(--color-hud-warn);
+}
+
+.hud-dial {
+  grid-area: dial;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: calc(12 * var(--u)) 0 var(--pad) var(--pad);
+}
+.hud-dial > svg {
+  width: min(100%, calc(236 * var(--u)));
+  aspect-ratio: 1;
+}
+
+.hud-figures {
+  grid-area: figures;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(15 * var(--u));
+  min-width: calc(140 * var(--u));
+  padding: calc(12 * var(--u)) var(--pad) var(--pad) calc(14 * var(--u));
+}
+
+/* No target (yet): what the pilot needs to know instead. */
+.hud-wait {
+  grid-area: wait;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(14 * var(--u));
+  padding: calc(24 * var(--u)) var(--pad);
+}
+.hud-wait p {
+  max-width: 22em;
+  font-size: calc(25 * var(--u));
+  font-weight: 650;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.hud-glide {
+  grid-area: glide;
+}
+.hud-own {
+  grid-area: own;
+}
+.hud-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: calc(14 * var(--u));
+  padding: calc(12 * var(--u)) var(--pad) calc(13 * var(--u));
+  border-top: 1px solid var(--color-hud-rule);
+}
+
+/* A figure: a quiet label, a loud value. */
+.hud-label {
+  font-size: max(0.75rem, calc(13 * var(--u)));
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.004em;
+  color: var(--color-hud-muted);
+}
+.hud-value {
+  margin-top: calc(3 * var(--u));
+  font-size: calc(29 * var(--u));
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.hud-value-lg {
+  font-size: calc(43 * var(--u));
+}
+.hud-value-xl {
+  font-size: calc(50 * var(--u));
+}
+.hud-unit {
+  font-size: max(0.8125rem, 0.48em);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-hud-muted);
+}
+
+/*
+ * The glide margin speaks up the more it matters: a quiet green word while all is well, a full
+ * amber band when it gets tight, a full red one when it does not work out.
+ */
+.hud-glide[data-margin='green'] .hud-state {
+  color: var(--color-hud-ok);
+}
+.hud-glide[data-margin='amber'] {
+  border-color: var(--color-hud-warn);
+  background: var(--color-hud-warn);
+  color: var(--color-black);
+}
+.hud-glide[data-margin='red'] {
+  border-color: var(--color-hud-bad);
+  background: var(--color-hud-bad);
+  color: var(--color-white);
+}
+.hud-glide:is([data-margin='amber'], [data-margin='red']) :is(.hud-label, .hud-unit) {
+  color: inherit;
+}
+
+/* Climb and sink as a bar from the middle: read without reading. */
+.hud-vario {
+  position: relative;
+  height: calc(5 * var(--u));
+  margin-top: calc(9 * var(--u));
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--color-hud-rule);
+}
+.hud-vario > span {
+  position: absolute;
+  inset: 0 0 0 50%;
+  transform-origin: left;
+}
+.hud-vario::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 1px);
+  width: 2px;
+  background: var(--color-hud-text);
+}
+
+.hud-bar {
+  display: grid;
+  flex-shrink: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border-top: 1px solid var(--color-hud-rule);
+  background: var(--color-hud-panel);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.hud-key {
+  display: flex;
+  min-height: 4.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  padding-inline: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 140ms var(--ease-standard);
+}
+.hud-key + .hud-key {
+  border-left: 1px solid var(--color-hud-rule);
+}
+.hud-key:hover {
+  background: var(--color-raised);
+}
+.hud-key:focus-visible {
+  outline-offset: -3px;
+}
+.hud-key[aria-pressed='true'] {
+  background: var(--color-hud-text);
+  color: var(--color-black);
+}
+
+@container hud (min-aspect-ratio: 23 / 20) {
+  .hud-main {
+    --u: clamp(0.76px, min(100cqw / 780, 100cqh / 336), 1.75px);
+    grid-template:
+      'dial target' auto
+      'dial figures' 1fr
+      'dial glide' auto
+      'dial own' auto
+      / minmax(0, 0.82fr) minmax(0, 1fr);
+  }
+  /* In view as long as any of the figures is. */
+  .hud-dial {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: calc(100cqh - var(--peek));
+    padding: calc(12 * var(--u));
+  }
+  .hud-dial > svg {
+    width: min(100%, 100cqh - var(--peek) - 24 * var(--u));
+  }
+  .hud-figures {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: calc(16 * var(--u)) var(--pad);
+  }
+  .hud-figures > * {
+    flex: 1 1 0;
+  }
+  .hud-figures > :first-child {
+    flex-grow: 1.35;
+  }
+  .hud-main[data-waiting='false'] > :not(.hud-dial) {
+    border-left: 1px solid var(--color-hud-rule);
+  }
+}
+
+/* On a phone held sideways everything moves closer, so that no figure drops below the edge. */
+@container hud (min-aspect-ratio: 23 / 20) and (max-height: 21rem) {
+  .hud-main {
+    --u: clamp(0.72px, 100cqh / 316, 1.1px);
+  }
+  .hud-target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding-top: calc(10 * var(--u));
+  }
+  .hud-figures {
+    padding-block: calc(9 * var(--u)) calc(11 * var(--u));
+  }
+  .hud-pair {
+    padding-block: calc(8 * var(--u)) calc(9 * var(--u));
+  }
+  .hud-vario {
+    margin-top: calc(6 * var(--u));
+  }
+}
+
+/* A phone held sideways has little height to give away: notices share a line. */
+@media (max-height: 30rem) {
+  .hud-top,
+  .hud-alerts {
+    display: flex;
+    flex-flow: row wrap;
+  }
+  .hud-top > *,
+  .hud-alerts > * {
+    flex: 1 1 18rem;
+  }
+  .hud-alerts > * {
+    align-items: center;
+  }
+  .hud-key {
+    min-height: 3rem;
+    flex-direction: row;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/*
+ * Before the flight, on a phone held sideways: headline and button on the left, the points or
+ * options on the right, so that nothing hides below the edge.
+ */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .fly-page {
+    padding: 0;
+  }
+  .fly-card {
+    height: 100%;
+    max-width: 60rem;
+    max-height: none;
+    margin-inline: auto;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .fly-notice {
+    display: grid;
+    grid-template:
+      'lead points' auto
+      'head points' 1fr
+      'ack points' auto
+      / minmax(0, 4fr) minmax(0, 5fr);
+    column-gap: 2rem;
+    padding-inline: 1.5rem;
+  }
+  .fly-notice-body {
+    display: contents;
+  }
+  .fly-notice-lead {
+    grid-area: lead;
+    padding-top: 1.25rem;
+  }
+  .fly-notice-head {
+    grid-area: head;
+    margin-top: 0.5rem;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  .fly-notice-ack {
+    grid-area: ack;
+    padding: 0 0 0.75rem;
+    border-top: 0;
+  }
+  .fly-notice-points {
+    grid-area: points;
+    align-self: center;
+    max-height: 100%;
+    margin: 0;
+    overflow-y: auto;
+  }
+  .fly-notice-points > li {
+    padding-block: 0.625rem;
+  }
+  .fly-notice-points > li:first-child {
+    border-top: 0;
+  }
+  .fly-notice-points span {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+  .fly-start > img {
+    display: none;
+  }
+  .fly-start-body {
+    display: grid;
+    flex: 1;
+    grid-template:
+      'lead options' 1fr
+      'go options' auto
+      / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+    padding: 1.25rem 1.5rem;
+  }
+  .fly-start-options {
+    grid-area: options;
+    align-self: center;
+    margin: 0;
+  }
+}

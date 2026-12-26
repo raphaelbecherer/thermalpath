@@ -102,7 +102,10 @@ export const HUD_PAIRS = [
   ['#000000', 'hud-warn', 7],
   ['#ffffff', 'hud-bad', TEXT],
   ['#ffffff', 'hud-demo', TEXT],
-  ['#000000', 'accent', 7],
+  ['hud-text', 'hud-warn-bg', 7],
+  ['hud-muted', 'hud-warn-bg', TEXT],
+  ['hud-warn', 'hud-warn-bg', TEXT],
+  ['hud-ok', 'hud-bg', 7],
   ['hud-line', 'hud-bg', UI],
 ];
 

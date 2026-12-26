@@ -28,6 +28,15 @@ export function relativeBearing(bearingDeg: number, headingDeg: number | null): 
 }
 
 /**
+ * The direction `to`, written so that turning there from `from` goes the short way round: from
+ * 350° to 10° is 370°. Keeps a turning needle from spinning back through a whole circle.
+ */
+export function shortWay(from: number, to: number): number {
+  const turn = relativeBearing(to, from);
+  return Math.abs(turn) < 1e-6 ? from : from + turn;
+}
+
+/**
  * Compass heading (degrees from north) from a deviceorientation event: iOS gives
  * `webkitCompassHeading`; elsewhere an absolute event's alpha is counter-clockwise from north.
  * `screenAngle` corrects for a rotated screen. Null when the event is not absolute.

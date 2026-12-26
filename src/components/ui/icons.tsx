@@ -269,6 +269,13 @@ export const IconGps = make(
     <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" />
   </>,
 );
+export const IconEye = make(
+  'Eye',
+  <>
+    <path d="M2.5 12c1.8-3.6 5.3-6.5 9.5-6.5s7.7 2.9 9.5 6.5c-1.8 3.6-5.3 6.5-9.5 6.5S4.3 15.6 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
+);
 export const IconGlobe = make(
   'Globe',
   <>

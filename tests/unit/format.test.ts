@@ -2,6 +2,7 @@ import {
   clock,
   dateText,
   decimal,
+  distanceParts,
   durationText,
   grouped,
   hh,
@@ -19,6 +20,19 @@ describe('format', () => {
     expect(hourSpans([14])).toBe('14:00–15:00');
     expect(hourSpans([16, 17, 10, 18, 17])).toBe('10:00–11:00, 16:00–19:00');
     expect(hourSpans([])).toBe('');
+  });
+
+  it('distances change from metres to kilometres without "1000 m"', () => {
+    const text = (m: number, lang = 'en') => Object.values(distanceParts(m, lang)).join(' ');
+    expect(text(4)).toBe('0 m');
+    expect(text(563)).toBe('560 m');
+    expect(text(994)).toBe('990 m');
+    expect(text(996)).toBe('1.0 km');
+    expect(text(2440, 'de')).toBe('2,4 km');
+    expect(text(9940)).toBe('9.9 km');
+    expect(text(9960)).toBe('10 km');
+    expect(text(12_400)).toBe('12 km');
+    expect(text(NaN)).toBe('– km');
   });
 
   it('decimals follow the language', () => {

@@ -1,11 +1,24 @@
 import { useTranslation } from 'react-i18next';
 import { config } from '../../config';
 import type { FlyTarget, GpsFix, LiveAircraft, LiveThermal } from '../../lib/fly';
+import { climbColor } from '../../lib/igc';
 import { LocalProjection } from '../../lib/routing';
 
+/** Climbing and thermals in the colour of a good climb, as everywhere in the app. */
+const CLIMB = climbColor(1.8, 'dark');
+const PILOT = 'var(--color-hud-muted)';
+
+/** The marks of the radar, for its legend. */
+export const RADAR_MARKS = {
+  target: <path d="M0 -5 5 0 0 5-5 0Z" fill="#fff" />,
+  thermal: <circle r="4.4" fill="none" stroke={CLIMB} strokeWidth="2" />,
+  climbing: <circle r="3" fill={CLIMB} />,
+  pilot: <circle r="3" fill={PILOT} />,
+} as const;
+
 /**
- * Small north-up "radar" instead of a map (cheap SVG): the pilot in the centre, the target,
- * nearby live pilots (climbing ones green) and live thermals. Hidden in battery saver mode.
+ * Who and what is around, north up, instead of a map (cheap to draw): the pilot in the middle,
+ * the target, live pilots and live thermals. Not shown in battery saver mode.
  */
 export function Radar({
   fix,
@@ -21,61 +34,49 @@ export function Radar({
   const { t } = useTranslation();
   const km = config.fly.radarKm;
   const proj = new LocalProjection(fix.lat, fix.lon);
-  const scale = 45 / (km * 1000);
+  const scale = 90 / (km * 1000);
+  /** Farther away than the radar reaches: at its edge, in the right direction. */
   const at = (p: { lat: number; lon: number }) => {
     const x = proj.x(p.lon) * scale;
     const y = -proj.y(p.lat) * scale;
-    const r = Math.hypot(x, y);
-    // Clamp to the edge so far targets still show their direction.
-    return r > 46 ? { x: (x / r) * 46, y: (y / r) * 46, edge: true } : { x, y, edge: false };
+    const k = Math.min(1, 90 / Math.max(Math.hypot(x, y), 1));
+    return `translate(${(x * k).toFixed(1)} ${(y * k).toFixed(1)})`;
   };
-  const tg = target ? at(target) : null;
   return (
     <svg
-      viewBox="-50 -50 100 100"
+      viewBox="-100 -100 200 200"
       role="img"
       aria-label={t('fly.radar', { km })}
       data-testid="fly-radar"
-      className="h-full w-full"
+      className="block h-full w-full"
     >
-      <circle r="47" fill="#0d1720" stroke="#4b6a7d" />
-      <circle r="23.5" fill="none" stroke="#284152" />
-      <text x="0" y="-40" fill="#c4d0d4" fontSize="8" textAnchor="middle">
-        N
+      <circle r="98.5" fill="var(--color-hud-panel)" stroke="var(--color-hud-line)" />
+      <circle r="45" fill="none" stroke="var(--color-hud-rule)" />
+      <circle r="90" fill="none" stroke="var(--color-hud-rule)" />
+      <text y="-71" fill="var(--color-hud-text)" fontSize="15" fontWeight="700" textAnchor="middle">
+        {t('compass.N')}
       </text>
-      {thermals.map((th, i) => {
-        const p = at(th);
-        return (
-          <circle
-            key={`t${i}`}
-            cx={p.x}
-            cy={p.y}
-            r="4"
-            fill="none"
-            stroke="#4ade80"
-            strokeWidth="1.5"
-          />
-        );
-      })}
-      {aircraft.map((a) => {
-        const p = at(a);
-        return (
-          <circle
-            key={a.id}
-            cx={p.x}
-            cy={p.y}
-            r="2.2"
-            fill={(a.climbMs ?? 0) > 0.5 ? '#4ade80' : '#cbd5e1'}
-          />
-        );
-      })}
-      {tg && (
-        <g>
-          <line x1="0" y1="0" x2={tg.x} y2={tg.y} stroke="#f28c28" strokeDasharray="3 2" />
-          <circle cx={tg.x} cy={tg.y} r="4" fill="#f28c28" />
+      <text y="59" fill="var(--color-hud-muted)" fontSize="11" textAnchor="middle">
+        {km / 2} km
+      </text>
+      {thermals.map((th, i) => (
+        <g key={`t${i}`} transform={at(th)}>
+          <g transform="scale(1.5)">{RADAR_MARKS.thermal}</g>
+        </g>
+      ))}
+      {aircraft.map((a) => (
+        <g key={a.id} transform={at(a)}>
+          <g transform="scale(1.35)">
+            {RADAR_MARKS[(a.climbMs ?? 0) > 0.5 ? 'climbing' : 'pilot']}
+          </g>
+        </g>
+      ))}
+      {target && (
+        <g transform={at(target)}>
+          <g transform="scale(1.5)">{RADAR_MARKS.target}</g>
         </g>
       )}
-      <path d="M0,-5 L4,4 L0,2 L-4,4 Z" fill="#fff" />
+      <path d="M0 -10 7.5 8 0 4-7.5 8Z" fill="#fff" stroke="var(--color-hud-panel)" />
     </svg>
   );
 }

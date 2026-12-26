@@ -238,9 +238,9 @@ for (const lang of LANGS) {
         await page.getByTestId('fly-disclaimer').getByRole('button').click();
         await expect(page.getByTestId('fly-start')).toBeVisible();
         await shot(page, n('15-fly-start'));
-        await page.getByTestId('fly-start').getByRole('button').nth(1).click();
+        await page.getByTestId('fly-start').getByRole('button', { name: /Demo/ }).click();
         await expect(page.getByTestId('fly-hud')).toBeVisible();
-        await expect(page.getByTestId('fly-distance')).not.toContainText('—', { timeout: 30_000 });
+        await expect(page.getByTestId('fly-distance')).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(1500);
         await shot(
           page,
