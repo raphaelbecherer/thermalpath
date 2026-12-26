@@ -173,6 +173,27 @@ describe('heatmap', () => {
     expect([...alphas][0]).toBeGreaterThan(150);
   });
 
+  it('fades out towards the edges of an area that ends within the view', () => {
+    const conf = new Float32Array(16).fill(0.9);
+    const size = 40;
+    const hard = renderScoreHeatmap(g, score, conf, size, size);
+    const soft = renderScoreHeatmap(g, score, conf, size, size, {
+      ...DEFAULT_HEATMAP,
+      fadeCells: 1,
+    });
+    const alpha = (px: Uint8ClampedArray, row: number, col: number) =>
+      px[(row * size + col) * 4 + 3]!;
+    // Untouched one cell (10 px) inside, gone at the edge, and never a step in between.
+    expect(alpha(soft, 20, 20)).toBe(alpha(hard, 20, 20));
+    expect(alpha(soft, 20, 0)).toBeLessThan(5);
+    expect(alpha(soft, 39, 20)).toBeLessThan(5);
+    const share = Array.from({ length: 12 }, (_, c) => alpha(soft, 20, c) / alpha(hard, 20, c));
+    for (let c = 1; c < share.length; c++) {
+      expect(share[c]!).toBeGreaterThanOrEqual(share[c - 1]! - 0.01);
+      expect(share[c]! - share[c - 1]!).toBeLessThan(0.2);
+    }
+  });
+
   it('stripes low-confidence cells in the heat colour itself', () => {
     const px = renderScoreHeatmap(g, score, new Float32Array(16).fill(0.2), 16, 16);
     const full = renderScoreHeatmap(g, score, new Float32Array(16).fill(0.9), 16, 16);

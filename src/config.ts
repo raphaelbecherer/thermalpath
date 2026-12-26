@@ -147,8 +147,12 @@ export const config = {
     flightsStoreName: 'flights',
     /** Refuse files larger than this (bytes); a 10 h flight at 1 s is ~1.5 MB. */
     maxFileBytes: 20 * 1024 * 1024,
-    /** Padding around the flown track for the forecast and terrain (degrees). */
-    areaPadDeg: 0.05,
+    /**
+     * Padding around the flown track for the forecast and terrain (degrees). Leaves room for
+     * thermals off the track (6 km) and the soft edge of the heatmap (cells of ~500 m).
+     */
+    areaPadDeg: 0.08,
+    heatmapFadeCells: 6,
   },
   airspace: {
     openAipBaseUrl: 'https://api.core.openaip.net/api',

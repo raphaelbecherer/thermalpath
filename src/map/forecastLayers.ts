@@ -161,6 +161,8 @@ export interface OverlayState {
   t: number;
   ceiling: boolean;
   cloud: boolean;
+  /** The area ends within the view (the flight's surroundings): let the score fade out there. */
+  softEdge?: boolean;
 }
 
 /** Redraw the forecast rasters. Returns the elapsed time in ms. */
@@ -193,6 +195,7 @@ export function updateForecastLayers(map: MlMap, s: OverlayState): number {
       ...DEFAULT_HEATMAP,
       contrast: scoreContrast(grid.score),
       lowConfidence: DEFAULT_SCORE_CONFIG.confidence.lowThreshold,
+      fadeCells: s.softEdge ? config.learn.heatmapFadeCells : 0,
     });
     (map.getSource(SCORE) as ImageSource).updateImage({
       url: rasterUrl(px, width, height),

@@ -120,6 +120,8 @@ export interface HeatmapOptions {
   lowConfidenceAlpha: number;
   /** Stripe period in pixels (measured across the image, diagonal stripes). */
   hatchPeriod: number;
+  /** Fade out over this many cells towards the edges, where the area ends within the view. */
+  fadeCells?: number;
 }
 
 export const DEFAULT_HEATMAP: HeatmapOptions = {
@@ -161,6 +163,12 @@ function sampleCells(g: CellGridSpec, v: Float32Array, lat: number, lon: number)
   return wsum === 0 ? NaN : sum / wsum;
 }
 
+/** 0 at both ends of `n` pixels, 1 from `width` pixels inwards, eased in between. */
+function edgeFade(i: number, n: number, width: number): number {
+  const x = Math.min(i + 0.5, n - i - 0.5) / width;
+  return x >= 1 ? 1 : x * x * (3 - 2 * x);
+}
+
 /**
  * Render a score grid to RGBA pixels covering the grid's bbox (rows spaced in Web Mercator,
  * so the image lines up when the map stretches it between its corners). Low confidence is
@@ -179,8 +187,13 @@ export function renderScoreHeatmap(
   const north = g.latMin + g.ny * g.dLat;
   const east = g.lonMin + g.nx * g.dLon;
   const c: Rgba = [0, 0, 0, 0];
+  const cells = opts.fadeCells ?? 0;
+  const fadeX = Array.from({ length: width }, (_, col) =>
+    cells > 0 ? edgeFade(col, width, (cells * width) / g.nx) : 1,
+  );
   for (let row = 0; row < height; row++) {
     const lat = mercatorLat(north, g.latMin, (row + 0.5) / height);
+    const fadeY = cells > 0 ? edgeFade(row, height, (cells * height) / g.ny) : 1;
     for (let col = 0; col < width; col++) {
       const lon = g.lonMin + ((east - g.lonMin) * (col + 0.5)) / width;
       const s = sampleCells(g, score, lat, lon);
@@ -188,6 +201,7 @@ export function renderScoreHeatmap(
       if (c[3] === 0) continue;
       let alpha = c[3];
       if (opts.contrast) alpha *= contrastFactor(opts.contrast, s);
+      alpha *= fadeX[col]! * fadeY;
       if (
         sampleCells(g, conf, lat, lon) < opts.lowConfidence &&
         (row + col) % opts.hatchPeriod >= opts.hatchPeriod / 2
