@@ -22,12 +22,13 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       workbox: {
         // The app shell only: code, styles, icons, sites and the font (UI and map labels). Brand
-        // illustrations are cached at runtime on first use (workbox.ts).
+        // illustrations are cached at runtime on first use (workbox.ts), and the sample flight
+        // only makes sense with its forecast, so online.
         globPatterns: [
           '**/*.{js,mjs,css,html,svg,png,ico,json,webmanifest}',
           'assets/inter-thermalpath-*.woff2',
         ],
-        globIgnores: ['brand/**'],
+        globIgnores: ['brand/**', 'assets/sample-flight-*.js'],
         // MapLibre's chunk is ~1.1 MB; keep some head room.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: `${base}index.html`,

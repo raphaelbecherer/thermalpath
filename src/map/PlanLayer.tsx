@@ -44,7 +44,7 @@ function themePaint(theme: BasemapTheme): Record<string, Record<string, string |
     [LAYERS.bestCasing]: { 'line-color': c.casing },
     [LAYERS.best]: { 'line-color': c.route },
     [LAYERS.wpts]: { 'circle-color': c.route, 'circle-stroke-color': c.casing },
-    [LAYERS.wptLabels]: overlayLabelPaint(theme, 'neutral'),
+    [LAYERS.wptLabels]: overlayLabelPaint(theme),
   };
 }
 
@@ -206,7 +206,7 @@ export function PlanLayer({ map }: { map: MlMap }) {
         'text-justify': 'auto',
         'text-padding': 4,
       },
-      paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
+      paint: overlayLabelPaint(useUiStore.getState().theme),
     });
     map.addLayer({
       id: LAYERS.taskPts,

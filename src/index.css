@@ -622,6 +622,14 @@
     letter-spacing: -0.025em;
   }
 
+  /* Labels that lines run through: an edge in the colour of the surface keeps them readable. */
+  .halo {
+    text-shadow:
+      0 0 2px var(--color-surface),
+      0 0 2px var(--color-surface),
+      0 0 4px var(--color-surface);
+  }
+
   .scroll-area {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border-strong) transparent;

@@ -7,6 +7,10 @@ interface Props {
   label: string;
   testId: string;
   title: ReactNode;
+  /** A second, quieter line under the title. */
+  subtitle?: ReactNode;
+  /** A button at the end of the header. */
+  action?: ReactNode;
   /** Leads from an inner view back to the first one; shows a back button before the title. */
   back?: { label: string; onClick: () => void };
   /** Name of the view shown; each starts at the top and takes over the keyboard focus. */
@@ -31,6 +35,8 @@ export function PanelShell({
   label,
   testId,
   title,
+  subtitle,
+  action,
   back,
   view = '',
   pinned,
@@ -81,9 +87,15 @@ export function PanelShell({
             <IconBack size={20} />
           </button>
         )}
-        <h1 className="flex min-h-12 min-w-0 flex-1 items-center text-lg font-semibold lg:text-xl">
-          <span className="truncate">{title}</span>
-        </h1>
+        <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
+          <h1 className="truncate text-lg font-semibold lg:text-xl">{title}</h1>
+          {subtitle && (
+            <p className="-mt-0.5 truncate text-[0.8125rem] leading-5 text-muted tabular-nums">
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {action}
         {!docked && (
           <button
             type="button"

@@ -111,14 +111,15 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
   }, [map]);
 
   useEffect(() => {
-    if (!selected) {
+    // Only the Map tab has the card that goes with it.
+    if (!selected || tab !== 'map') {
       markerRef.current?.remove();
       markerRef.current = null;
       return;
     }
     markerRef.current ??= new maplibregl.Marker({ element: pointMarker(), anchor: 'center' });
     markerRef.current.setLngLat([selected.lon, selected.lat]).addTo(map);
-  }, [map, selected]);
+  }, [map, selected, tab]);
 
   useEffect(
     () => () => {
@@ -165,6 +166,7 @@ export function ForecastOverlay({ map }: { map: MlMap }) {
         score: learnScore,
         ceiling: false,
         cloud: false,
+        softEdge: true,
       });
       return;
     }

@@ -577,32 +577,20 @@ export function applyBasemapTheme(map: MlMap, theme: BasemapTheme): void {
     if (!map.getLayer(id)) continue;
     for (const [k, v] of Object.entries(props)) map.setPaintProperty(id, k as never, v as never);
   }
-  for (const [id, kind] of Object.entries(OVERLAY_LABEL_LAYERS)) {
-    if (!map.getLayer(id)) continue;
-    for (const [k, v] of Object.entries(overlayLabelPaint(theme, kind)))
-      map.setPaintProperty(id, k as never, v as never);
-  }
+  if (map.getLayer(SITE_LABELS))
+    for (const [k, v] of Object.entries(overlayLabelPaint(theme)))
+      map.setPaintProperty(SITE_LABELS, k as never, v as never);
 }
 
-/** Overlay labels (sites, plan, learn): text and halo that read on the current basemap. */
-export type OverlayLabelKind = 'neutral' | 'thermal' | 'missed';
-const OVERLAY_LABELS: Record<BasemapTheme, Record<OverlayLabelKind, string> & { halo: string }> = {
-  dark: { neutral: '#f4f7f9', thermal: '#ffc49b', missed: '#9ee8f7', halo: 'rgba(7,13,19,0.9)' },
-  light: {
-    neutral: '#0c1a25',
-    thermal: '#7c2d12',
-    missed: '#155e75',
-    halo: 'rgba(255,255,255,0.92)',
-  },
-};
-const OVERLAY_LABEL_LAYERS: Record<string, OverlayLabelKind> = {
-  'sites-label': 'neutral',
-  'plan-wpt-labels': 'neutral',
-  'learn-thermal-labels': 'thermal',
-  'learn-missed-labels': 'missed',
+/** Names of the launch sites; the plan and flight layers restyle their labels themselves. */
+const SITE_LABELS = 'sites-label';
+const OVERLAY_LABELS: Record<BasemapTheme, { text: string; halo: string }> = {
+  dark: { text: '#f4f7f9', halo: 'rgba(7,13,19,0.9)' },
+  light: { text: '#0c1a25', halo: 'rgba(255,255,255,0.92)' },
 };
 
-export function overlayLabelPaint(theme: BasemapTheme, kind: OverlayLabelKind) {
-  const p = OVERLAY_LABELS[theme];
-  return { 'text-color': p[kind], 'text-halo-color': p.halo, 'text-halo-width': 1.4 };
+/** Overlay labels (sites, plan, learn): text and halo that read on the current basemap. */
+export function overlayLabelPaint(theme: BasemapTheme) {
+  const { text, halo } = OVERLAY_LABELS[theme];
+  return { 'text-color': text, 'text-halo-color': halo, 'text-halo-width': 1.4 };
 }

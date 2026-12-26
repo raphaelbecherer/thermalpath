@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, type CSSProperties, type DragEvent } from 'react';
+import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DayPanel } from '../components/day/DayPanel';
 import { TimeDock } from '../components/dock/TimeDock';
+import { FileDrop } from '../components/FileDrop';
 import { InfoCard } from '../components/InfoCard';
 import { LayerSheet } from '../components/LayerSheet';
 import { MapControls } from '../components/MapControls';
@@ -23,6 +24,7 @@ const PlanPanel = lazy(() => import('../components/plan/PlanPanel'));
 const PlanDock = lazy(() => import('../components/plan/PlanDock'));
 // Learn mode (IGC analysis) is only needed on the Learn tab.
 const LearnPanel = lazy(() => import('../components/learn/LearnPanel'));
+const LearnDock = lazy(() => import('../components/learn/LearnDock'));
 
 /** The map's own ground colour while MapLibre loads. */
 function MapLoading() {
@@ -60,22 +62,6 @@ export function MapPage() {
   const inset = useMapStore((s) => s.inset);
   useSiteForecasts();
 
-  const learnDrop =
-    tab === 'learn'
-      ? {
-          onDragOver: (e: DragEvent<HTMLDivElement>) => e.preventDefault(),
-          onDrop: (e: DragEvent<HTMLDivElement>) => {
-            e.preventDefault();
-            const f = e.dataTransfer.files[0];
-            // Loaded lazily, like the Learn panel, to keep the main bundle small.
-            if (f)
-              void import('../store/learnStore').then((m) =>
-                m.useLearnStore.getState().loadFile(f),
-              );
-          },
-        }
-      : {};
-
   // Fly hides this page but keeps the map alive, with the Map tab's panels behind it.
   const tool = tab === 'plan' || tab === 'learn' ? tab : null;
   const panel = tool && (
@@ -85,7 +71,7 @@ export function MapPage() {
   );
 
   return (
-    <div className="absolute inset-0 flex" data-tab={tab} {...learnDrop}>
+    <div className="absolute inset-0 flex" data-tab={tab}>
       {desktop && (
         <aside className="panel relative z-20 w-96 shrink-0 border-r border-border">
           {panel ?? <DayPanel />}
@@ -135,18 +121,17 @@ export function MapPage() {
             {!desktop && <SitesPanel />}
           </>
         )}
-        {desktop && tool === 'plan' && (
+        {desktop && tool && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-3">
             <div className="w-full max-w-6xl">
-              <Suspense fallback={null}>
-                <PlanDock />
-              </Suspense>
+              <Suspense fallback={null}>{tool === 'learn' ? <LearnDock /> : <PlanDock />}</Suspense>
             </div>
           </div>
         )}
         {!desktop && panel}
         <LayerSheet />
       </div>
+      <FileDrop />
     </div>
   );
 }

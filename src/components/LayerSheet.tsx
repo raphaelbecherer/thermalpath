@@ -1,89 +1,15 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useForecastStore, type ForecastLayer } from '../store/forecastStore';
+import type { ForecastLayer } from '../store/forecastStore';
 import { useUiStore } from '../store/uiStore';
-import type { WindLevel } from '../lib/forecast';
-import { Switch } from './ui/Switch';
+import { ForecastLayerRow, LayerGroup, ToggleRow } from './LayerRow';
+import { IconClose, IconMountain } from './ui/icons';
 import { useDialog } from './ui/useDialog';
-import {
-  IconAirspace,
-  IconCeiling,
-  IconClose,
-  IconCloud,
-  IconHotspot,
-  IconMountain,
-  IconThermal,
-  IconUser,
-  IconWind,
-} from './ui/icons';
 
-const GROUPS: Array<{ key: 'forecast' | 'overlays'; layers: ForecastLayer[] }> = [
-  { key: 'forecast', layers: ['score', 'ceiling', 'cloud', 'wind'] },
-  { key: 'overlays', layers: ['airspace', 'hotspots', 'personal'] },
-];
-const ICONS: Record<ForecastLayer, typeof IconWind> = {
-  score: IconThermal,
-  ceiling: IconCeiling,
-  cloud: IconCloud,
-  wind: IconWind,
-  hotspots: IconHotspot,
-  personal: IconUser,
-  airspace: IconAirspace,
-};
-const WIND_LEVELS: WindLevel[] = ['10m', '850hPa', '700hPa'];
-
-function ToggleRow({
-  id,
-  on,
-  label,
-  desc,
-  icon: Icon,
-  onClick,
-}: {
-  id: string;
-  on: boolean;
-  label: string;
-  desc: string;
-  icon: typeof IconWind;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      aria-describedby={`layer-desc-${id}`}
-      onClick={onClick}
-      className="flex min-h-14 w-full items-center gap-3.5 rounded-control px-2 py-2 text-left transition-colors hover:bg-raised"
-    >
-      <Icon size={22} className={`shrink-0 ${on ? 'text-text' : 'text-subtle'}`} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] leading-5 font-semibold">{label}</span>
-        <span id={`layer-desc-${id}`} className="block text-xs leading-4 text-muted">
-          {desc}
-        </span>
-      </span>
-      <Switch on={on} />
-    </button>
-  );
-}
-
-function Group({
-  title,
-  label = title,
-  children,
-}: {
-  title: string;
-  label?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div role="group" aria-label={label}>
-      <h3 className="eyebrow px-2 pb-0.5">{title}</h3>
-      {children}
-    </div>
-  );
-}
+const FORECAST: ForecastLayer[] = ['score', 'ceiling', 'cloud', 'wind'];
+const OVERLAYS: ForecastLayer[] = ['airspace', 'hotspots', 'personal'];
+// The flight's own layers come with the Learn tab.
+const LearnLayers = lazy(() => import('./learn/LearnLayers'));
 
 /**
  * Map layer toggles: a bottom sheet on phones, a floating panel next to the map controls on
@@ -93,12 +19,9 @@ export function LayerSheet() {
   const { t } = useTranslation();
   const open = useUiStore((s) => s.layersOpen);
   const setOpen = useUiStore((s) => s.setLayersOpen);
+  const learn = useUiStore((s) => s.tab === 'learn');
   const terrain3d = useUiStore((s) => s.terrain3d);
   const toggleTerrain3d = useUiStore((s) => s.toggleTerrain3d);
-  const layers = useForecastStore((s) => s.layers);
-  const toggleLayer = useForecastStore((s) => s.toggleLayer);
-  const windLevel = useForecastStore((s) => s.windLevel);
-  const setWindLevel = useForecastStore((s) => s.setWindLevel);
   const ref = useDialog<HTMLElement>(open, () => setOpen(false));
   if (!open) return null;
 
@@ -132,47 +55,23 @@ export function LayerSheet() {
           </button>
         </header>
         <div className="space-y-4 px-3 pt-1 pb-5">
-          {GROUPS.map((g) => (
-            <Group
-              key={g.key}
-              title={t(`layers.${g.key}`)}
-              label={g.key === 'forecast' ? t('forecast.layers') : t('layers.overlays')}
-            >
-              {g.layers.map((l) => (
-                <div key={l}>
-                  <ToggleRow
-                    id={l}
-                    on={layers[l]}
-                    label={t(`forecast.layer.${l}`)}
-                    desc={t(`layers.desc.${l}`)}
-                    icon={ICONS[l]}
-                    onClick={() => toggleLayer(l)}
-                  />
-                  {l === 'wind' && layers.wind && (
-                    <div
-                      role="group"
-                      aria-label={t('forecast.windLevel')}
-                      className="segmented mt-0.5 mr-2 mb-1.5 ml-11.5"
-                    >
-                      {WIND_LEVELS.map((lv) => (
-                        <button
-                          key={lv}
-                          type="button"
-                          aria-pressed={windLevel === lv}
-                          title={t(`forecast.levelHint.${lv}`)}
-                          onClick={() => setWindLevel(lv)}
-                          className="seg"
-                        >
-                          {t(`forecast.level.${lv}`)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+          {learn ? (
+            <Suspense fallback={null}>
+              <LearnLayers />
+            </Suspense>
+          ) : (
+            <LayerGroup title={t('layers.forecast')} label={t('forecast.layers')}>
+              {FORECAST.map((l) => (
+                <ForecastLayerRow key={l} layer={l} />
               ))}
-            </Group>
-          ))}
-          <Group title={t('layers.view')}>
+            </LayerGroup>
+          )}
+          <LayerGroup title={t('layers.overlays')}>
+            {OVERLAYS.map((l) => (
+              <ForecastLayerRow key={l} layer={l} />
+            ))}
+          </LayerGroup>
+          <LayerGroup title={t('layers.view')}>
             <ToggleRow
               id="terrain3d"
               on={terrain3d}
@@ -181,7 +80,7 @@ export function LayerSheet() {
               icon={IconMountain}
               onClick={toggleTerrain3d}
             />
-          </Group>
+          </LayerGroup>
           <p className="border-t border-border px-2 pt-3 text-xs leading-4 text-subtle">
             {t('layers.safety')}
           </p>

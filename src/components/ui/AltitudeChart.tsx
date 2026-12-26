@@ -23,6 +23,7 @@ interface Props {
   bands?: readonly AltitudeBand[];
   /** Highlighted band. */
   selected?: number | null;
+  /** A band was tapped (dragging across it only moves the cursor). */
   onBand?: (i: number) => void;
   xTicks: readonly { at: number; label: string }[];
   /** Point worth marking (index), with the height between terrain and path written beside it. */
@@ -43,6 +44,8 @@ interface Props {
 const W = 1000;
 /** Share of the plot kept free above the highest point, for the labels of the climbs. */
 const HEADROOM = 0.17;
+/** A pointer that moves less than this between down and up tapped (px). */
+const TAP_PX = 6;
 
 /**
  * Altitude over time with the terrain below: a planned route or a recorded flight. Climbs rise
@@ -67,6 +70,7 @@ export function AltitudeChart({
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const downX = useRef<number | null>(null);
   const n = points.length;
   const x0 = points[0]?.x ?? 0;
   const span = Math.max(1e-9, (points[n - 1]?.x ?? 1) - x0);
@@ -140,10 +144,16 @@ export function AltitudeChart({
     if (e.button !== 0 || n === 0) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     input.current?.focus({ preventScroll: true });
-    const i = indexAt(e.clientX);
-    onCursor(i);
-    const band = bands.findIndex((b) => points[i]!.x >= b.from && points[i]!.x <= b.to);
-    if (band >= 0) onBand?.(band);
+    downX.current = e.clientX;
+    onCursor(indexAt(e.clientX));
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const tapped = downX.current !== null && Math.abs(e.clientX - downX.current) < TAP_PX;
+    downX.current = null;
+    if (!tapped || !onBand) return;
+    const x = points[indexAt(e.clientX)]!.x;
+    const band = bands.findIndex((b) => x >= b.from && x <= b.to);
+    if (band >= 0) onBand(band);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (n === 0) return;
@@ -160,6 +170,8 @@ export function AltitudeChart({
       <div
         onPointerDown={down}
         onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={() => (downX.current = null)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && onCursor(null)}
         className="relative cursor-crosshair touch-pan-y rounded-chip select-none has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-4 has-[input:focus-visible]:outline-focus"
       >
@@ -253,7 +265,7 @@ export function AltitudeChart({
             <span
               key={i}
               aria-hidden
-              className={`pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-2xs leading-none font-semibold tabular-nums ${
+              className={`halo pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-2xs leading-none font-semibold tabular-nums ${
                 i === selected ? 'text-text' : 'text-muted'
               }`}
               style={{

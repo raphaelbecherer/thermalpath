@@ -18,7 +18,10 @@ const LABEL = 'sites-label';
 /** The pin's body sits above the launch point; the touch target follows it (px). */
 const HIT_SHIFT = -9;
 
-/** Launch sites as pins with the best launchable score of the selected day. */
+/**
+ * Launch sites as pins with the best launchable score of the selected day. The Learn tab shows
+ * another day, so there they are plain dots with a name.
+ */
 export function SitesLayer({ map }: { map: MlMap }) {
   const sites = useSitesStore((s) => s.sites);
   const selectedId = useSitesStore((s) => s.selectedId);
@@ -28,6 +31,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
   // On the Plan tab the task's own marks stand in for the pins of its sites.
   const inTask = usePlanStore((s) => [s.launch, ...s.points].map((p) => p?.siteId ?? '').join());
   const planning = useUiStore((s) => s.tab === 'plan');
+  const learning = useUiStore((s) => s.tab === 'learn');
   const [fontReady, setFontReady] = useState(false);
 
   useEffect(() => {
@@ -42,15 +46,14 @@ export function SitesLayer({ map }: { map: MlMap }) {
   const pins = useMemo(() => {
     const marked = new Set(planning ? inTask.split(',') : []);
     return sites.map((site) => {
-      const best = days[site.id]?.rating.best;
       const look = {
-        score: best ? best.score : null,
-        selected: site.id === selectedId,
+        score: learning ? null : (days[site.id]?.rating.best?.score ?? null),
+        selected: !learning && site.id === selectedId,
         theme,
       };
       return { site, look, marked: marked.has(site.id) };
     });
-  }, [sites, days, selectedId, theme, inTask, planning]);
+  }, [sites, days, selectedId, theme, inTask, planning, learning]);
 
   useEffect(() => {
     if (!fontReady) return;
@@ -110,7 +113,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
         // Better launches get their name first where there is no room for all.
         'symbol-sort-key': ['-', 0, ['get', 'rank']],
       },
-      paint: overlayLabelPaint(useUiStore.getState().theme, 'neutral'),
+      paint: overlayLabelPaint(useUiStore.getState().theme),
     });
     add({
       id: PIN,
@@ -128,6 +131,7 @@ export function SitesLayer({ map }: { map: MlMap }) {
 
   useEffect(() => {
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useUiStore.getState().tab === 'learn') return;
       // Of several sites under one finger, the nearest pin wins.
       let id: string | null = null;
       let nearest = Infinity;
@@ -158,8 +162,11 @@ export function SitesLayer({ map }: { map: MlMap }) {
       useForecastStore.getState().setSelected(null);
       useSitesStore.getState().selectSite(site.id);
     };
-    const enter = () => (map.getCanvas().style.cursor = 'pointer');
-    const leave = () => (map.getCanvas().style.cursor = '');
+    const cursor = (c: string) => {
+      if (useUiStore.getState().tab !== 'learn') map.getCanvas().style.cursor = c;
+    };
+    const enter = () => cursor('pointer');
+    const leave = () => cursor('');
     map.on('click', SITES_HIT_LAYER, onClick);
     map.on('mouseenter', SITES_HIT_LAYER, enter);
     map.on('mouseleave', SITES_HIT_LAYER, leave);
